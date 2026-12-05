@@ -1,0 +1,36 @@
+{
+  "flyovers": [
+    {
+      "name": "Acharya Shri Tulsi Setu",
+      "lat": 26.905214,
+      "lon": 75.776219
+    },
+    {
+      "name": "Elevated Hawa Sadak",
+      "lat": 26.901411,
+      "lon": 75.780195
+    },
+    {
+      "name": "Durgapura Flyover",
+      "lat": 26.848126,
+      "lon": 75.793774
+    }
+  ],
+  "roads": [
+    {
+      "name": "Jaipur Delhi Road",
+      "lat": 27.046487,
+      "lon": 75.832922
+    },
+    {
+      "name": "Jaipur Kishangarh Expressway",
+      "lat": 26.883561,
+      "lon": 75.726418
+    },
+    {
+      "name": "Mahal Road",
+      "lat": 26.791974,
+      "lon": 75.860738
+    }
+  ]
+}

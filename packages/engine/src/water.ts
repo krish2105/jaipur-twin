@@ -8,7 +8,7 @@
 
 import earcut from 'earcut';
 import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Sphere, Vector3, type DataTexture } from 'three';
-import { FOG, HEIGHT_SAMPLER, LIGHT_UNIFORMS, type SharedLight } from './shaders';
+import { FOG, HASH, HEIGHT_SAMPLER, LIGHT_UNIFORMS, WET, type SharedLight } from './shaders';
 
 export const WATER_STEP_M = 20;
 /** Relief (10th to 90th percentile) under which an area is drawn as a flat lake. */
@@ -104,6 +104,8 @@ const fragment = /* glsl */ `
   in vec3 vWorld;
   ${LIGHT_UNIFORMS}
   ${FOG}
+  ${HASH}
+  ${WET}
   void main() {
     vec3 toEye = cameraPosition - vWorld;
     float dist = length(toEye);
@@ -111,6 +113,7 @@ const fragment = /* glsl */ `
     // Slow generated ripples; time is frozen under reduced motion.
     vec2 p = vWorld.xz;
     float fade = 1.0 - smoothstep(300.0, 2500.0, dist);
+    fade *= motion;
     vec3 n = normalize(vec3(
       (sin(p.x * 0.11 + time * 0.9) + sin(p.y * 0.07 - time * 0.6) * 0.6) * 0.035 * fade,
       1.0,
@@ -124,6 +127,8 @@ const fragment = /* glsl */ `
     float glint = pow(max(dot(r, sunDir), 0.0), 180.0) * (1.0 - night);
     colour += sunColor * glint * 1.5;
     colour += vec3(1.0, 0.6, 0.3) * night * 0.01;
+    // Rain on the lakes: ripple rings (none under reduced motion).
+    colour += sky * rain * motion * ripples(vWorld.xz) * 0.25 * fade;
     gl_FragColor = vec4(applyFog(colour, vWorld), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

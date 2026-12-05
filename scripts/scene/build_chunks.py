@@ -15,11 +15,12 @@ from typing import Any
 
 import numpy as np
 import shapely
+from pyproj import Transformer
 from shapely.ops import substring
 
 from scripts.scene import jtc1
 from scripts.scene.build_heights import Buildings
-from scripts.scene.common import extent_m, load_city
+from scripts.scene.common import extent_m, grid_crs, load_city
 from scripts.scene.geo import (
     osm_elements,
     osm_geometry,
@@ -69,6 +70,9 @@ class Roads:
     flags: np.ndarray  # uint8 JTC1 road flags
     level: np.ndarray  # int8
     names: np.ndarray
+    names_hi: np.ndarray | None = None
+    #: Length in metres of the whole Overture segment each piece came from (for road cards).
+    segment_m: np.ndarray | None = None
     stats: dict[str, Any] = field(default_factory=dict)
 
 
@@ -139,11 +143,13 @@ def read_roads(city: dict[str, Any] | None = None) -> Roads:
         ],
         margin_deg=0.01,
     )
-    primary, _ = overture_names(rows["names"])
+    primary, hindi = overture_names(rows["names"])
     geoms = project(rows["geometry"], to_grid())
     detail = extent_m("detail", city)
     box = shapely.box(*detail)
-    out: dict[str, list] = {k: [] for k in ("geoms", "cls", "width", "flags", "level", "names")}
+    out: dict[str, list] = {
+        k: [] for k in ("geoms", "cls", "width", "flags", "level", "names", "names_hi", "segment_m")
+    }
     skipped = {"subway_in_metro_json": 0, "outside": 0}
     for i, geom in enumerate(geoms):
         subtype, cls = rows["subtype"][i], rows["class"][i] or "unknown"
@@ -190,6 +196,8 @@ def read_roads(city: dict[str, Any] | None = None) -> Roads:
                 out["flags"].append(flags)
                 out["level"].append(max(-128, min(127, level)))
                 out["names"].append(primary[i])
+                out["names_hi"].append(hindi[i])
+                out["segment_m"].append(float(geom.length))
     roads = Roads(
         np.array(out["geoms"], dtype=object),
         np.array(out["cls"], np.uint8),
@@ -197,6 +205,8 @@ def read_roads(city: dict[str, Any] | None = None) -> Roads:
         np.array(out["flags"], np.uint8),
         np.array(out["level"], np.int8),
         np.array(out["names"], dtype=object),
+        np.array(out["names_hi"], dtype=object),
+        np.array(out["segment_m"], np.float32),
     )
     km = {}
     lengths = shapely.length(roads.geoms)
@@ -292,6 +302,9 @@ class EncodedBuildings:
     blocks: dict[tuple[int, int, int], bytes]
     counts: dict[tuple[int, int, int], int]
     kept: np.ndarray  # bool per input building
+    #: Per input building: global tile id (ty * tiles_x + tx) and index inside that tile, or -1.
+    tile_id: np.ndarray | None = None
+    slot: np.ndarray | None = None
 
 
 def encode_building_tiles(
@@ -338,8 +351,12 @@ def encode_building_tiles(
     rings_by_owner = np.split(np.arange(len(kept_rings)), np.flatnonzero(np.diff(ring_owner)) + 1)
     owner_first_ring = {int(ring_owner[g[0]]): g for g in rings_by_owner if len(g)}
     blocks, counts = {}, {}
+    tile_id = np.full(n, -1, np.int32)
+    slot = np.full(n, -1, np.int32)
     for a, b in zip(breaks[:-1], breaks[1:], strict=True):
         members = order[a:b]
+        tile_id[members] = ty[members] * grid.tiles_x + tx[members]
+        slot[members] = np.arange(len(members))
         ring_ids = np.concatenate([owner_first_ring[int(m)] for m in members])
         lengths = ring_len[kept_rings[ring_ids]]
         verts = np.concatenate(
@@ -359,7 +376,7 @@ def encode_building_tiles(
             q[verts],
         )
         counts[k] = len(members)
-    return EncodedBuildings(blocks, counts, building_ok)
+    return EncodedBuildings(blocks, counts, building_ok, tile_id, slot)
 
 
 def encode_road_tiles(
@@ -369,11 +386,16 @@ def encode_road_tiles(
     flags: np.ndarray,
     level: np.ndarray,
     grid: TileGrid,
-) -> tuple[dict[tuple[int, int, int], bytes], dict[tuple[int, int, int], int]]:
-    """Cut lines at tile edges and encode each tile's roads block."""
+) -> tuple[
+    dict[tuple[int, int, int], bytes],
+    dict[tuple[int, int, int], int],
+    dict[tuple[int, int, int], np.ndarray],
+]:
+    """Cut lines at tile edges and encode each tile's roads block. Also returns, per tile, the road
+    each piece in the block came from (block order), so names can be looked up per piece."""
     tree = shapely.STRtree(lines)
     width = np.clip(np.rint(width_m / WIDTH_UNIT_M), 1, 255).astype(np.int64)
-    blocks, counts = {}, {}
+    blocks, counts, sources = {}, {}, {}
     for ty in range(grid.files_y * grid.per_file):
         for tx in range(grid.tiles_x):
             ox, oy = grid.origin(tx, ty)
@@ -408,7 +430,8 @@ def encode_road_tiles(
             )
             blocks[k] = jtc1.encode_roads(cls[sel], width[sel], flags[sel], level[sel], npts[ok], q)
             counts[k] = len(sel)
-    return blocks, counts
+            sources[k] = sel
+    return blocks, counts, sources
 
 
 def building_flags(buildings: Buildings) -> np.ndarray:
@@ -433,7 +456,7 @@ def write_chunks(
         grid,
         zmin,
     )
-    road_blocks, road_counts = encode_road_tiles(
+    road_blocks, road_counts, road_sources = encode_road_tiles(
         roads.geoms, roads.cls, roads.width_m, roads.flags, roads.level, grid
     )
     tiles = grid.per_file * grid.per_file
@@ -458,7 +481,115 @@ def write_chunks(
                     "r": [road_counts.get((cx, cy, t), 0) for t in range(tiles)],
                 }
             )
-    return {"chunks": chunks, "kept": encoded.kept, "building_bytes": building_bytes}
+    return {
+        "chunks": chunks,
+        "kept": encoded.kept,
+        "building_bytes": building_bytes,
+        "tile_id": encoded.tile_id,
+        "slot": encoded.slot,
+        "road_sources": road_sources,
+    }
+
+
+# ---- road and bridge names (Phase 4R: cards) ----
+
+STRUCTURES = ("", "flyover", "bridge", "rail_overbridge", "rail_bridge", "underpass", "rail_tunnel")
+
+
+def structure_kinds(roads: Roads, water: np.ndarray) -> np.ndarray:
+    """What each bridge or tunnel piece is (an index into STRUCTURES; 0 for plain road): a road
+    bridge over a railway is a rail overbridge, over water a bridge, otherwise a flyover."""
+    kinds = np.zeros(len(roads.geoms), np.uint8)
+    rail = roads.cls == CLASS_CODE["rail"]
+    bridge = (roads.flags & jtc1.ROAD_BRIDGE) > 0
+    tunnel = (roads.flags & jtc1.ROAD_TUNNEL) > 0
+    rail_tree = shapely.STRtree(roads.geoms[rail & ~bridge & ~tunnel])
+    water_tree = shapely.STRtree(water) if len(water) else None
+    for i in np.flatnonzero(bridge | tunnel):
+        if tunnel[i]:
+            kinds[i] = STRUCTURES.index("rail_tunnel" if rail[i] else "underpass")
+        elif rail[i]:
+            kinds[i] = STRUCTURES.index("rail_bridge")
+        elif len(rail_tree.query(roads.geoms[i], predicate="intersects")):
+            kinds[i] = STRUCTURES.index("rail_overbridge")
+        elif water_tree is not None and len(
+            water_tree.query(roads.geoms[i], predicate="intersects")
+        ):
+            kinds[i] = STRUCTURES.index("bridge")
+        else:
+            kinds[i] = STRUCTURES.index("flyover")
+    return kinds
+
+
+def road_samples(roads: Roads, kinds: np.ndarray, count: int = 3) -> dict[str, list[dict]]:
+    """Points on the longest named flyovers and named main roads, for the probe to click (the
+    acceptance check "three flyovers and three roads return the names the map has")."""
+    to_lonlat = Transformer.from_crs(grid_crs(), "EPSG:4326", always_xy=True)
+    lengths = shapely.length(roads.geoms)
+    named = np.array([bool(n) for n in roads.names])
+    main = np.isin(roads.cls, [CLASS_CODE[c] for c in ("trunk", "primary", "secondary")])
+    out: dict[str, list[dict]] = {}
+    for key, mask in (
+        ("flyovers", named & (kinds == STRUCTURES.index("flyover"))),
+        ("roads", named & main & (kinds == 0)),
+    ):
+        seen: set[str] = set()
+        rows = []
+        for i in np.flatnonzero(mask)[np.argsort(-lengths[mask])]:
+            if roads.names[i] in seen:
+                continue
+            seen.add(roads.names[i])
+            mid = roads.geoms[i].interpolate(0.5, normalized=True)
+            lon, lat = to_lonlat.transform(mid.x, mid.y)
+            rows.append({"name": roads.names[i], "lat": round(lat, 6), "lon": round(lon, 6)})
+            if len(rows) == count:
+                break
+        out[key] = rows
+    return out
+
+
+def write_road_names(
+    out: Path, roads: Roads, sources: dict[tuple[int, int, int], np.ndarray], kinds: np.ndarray
+) -> dict[str, Any]:
+    """roads_{cx}_{cy}.json: for every piece that has a name or is a structure, by tile and piece
+    index in the chunk's roads block: [piece, name index or -1, structure index, segment metres].
+    Names come from the map (Overture), never written by hand."""
+    by_chunk: dict[tuple[int, int], dict[str, Any]] = {}
+    named = 0
+    for (cx, cy, t), sel in sorted(sources.items()):
+        entry = by_chunk.setdefault((cx, cy), {"names": [], "index": {}, "tiles": {}})
+        rows = []
+        for piece, r in enumerate(sel):
+            name = roads.names[r] or ""
+            kind = int(kinds[r])
+            if not name and not kind:
+                continue
+            ni = -1
+            if name:
+                hi = (roads.names_hi[r] if roads.names_hi is not None else "") or ""
+                key = (name, hi)
+                if key not in entry["index"]:
+                    entry["index"][key] = len(entry["names"])
+                    entry["names"].append([name, hi])
+                ni = entry["index"][key]
+                named += 1
+            seg = round(float(roads.segment_m[r]), 1) if roads.segment_m is not None else None
+            rows.append([piece, ni, kind, seg])
+        if rows:
+            entry["tiles"][str(t)] = rows
+    total = 0
+    for (cx, cy), entry in by_chunk.items():
+        total += write_json(
+            out / f"roads_{cx}_{cy}.json",
+            {"structures": list(STRUCTURES), "names": entry["names"], "tiles": entry["tiles"]},
+        )
+    counts = np.bincount(kinds, minlength=len(STRUCTURES))
+    return {
+        "named_pieces": named,
+        "files": len(by_chunk),
+        "bytes": total,
+        "structures": {k: int(c) for k, c in zip(STRUCTURES, counts, strict=True) if k},
+    }
 
 
 # ---- water ----

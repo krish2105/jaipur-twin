@@ -15,6 +15,7 @@ import {
   ShaderMaterial,
   Sphere,
   UnsignedByteType,
+  Vector2,
   Vector3,
 } from 'three';
 import { DEFAULT_SKIRT_DM, meshBytes, type TileMesh } from './mesh';
@@ -30,6 +31,8 @@ export interface TileObject {
 export class BuildingMaterials {
   /** 1 where a tile's real buildings are on screen; the far LOD skips those cells. */
   readonly resident: DataTexture;
+  /** The highlighted building: (global tile id, index in tile); -1 for none. */
+  readonly highlight = { value: new Vector2(-1, -1) };
   private readonly residentData: Uint8Array;
 
   constructor(
@@ -56,7 +59,7 @@ export class BuildingMaterials {
     this.resident.needsUpdate = true;
   }
 
-  material(data: DataTexture, dataWidth: number, far: boolean): ShaderMaterial {
+  material(data: DataTexture, dataWidth: number, far: boolean, tileId = -2): ShaderMaterial {
     return new ShaderMaterial({
       vertexShader: buildingVertex,
       fragmentShader: buildingFragment,
@@ -67,6 +70,8 @@ export class BuildingMaterials {
         residentTex: { value: this.resident },
         residentGrid: { value: new Vector3(this.gridWest, this.gridSouth, this.tileM) },
         skirtM: { value: SKIRT_M },
+        tileId: { value: tileId },
+        highlight: this.highlight,
         ...this.light,
       },
     });
@@ -76,7 +81,7 @@ export class BuildingMaterials {
    * Put a worker-built mesh on the GPU at its tile's south-west corner.
    * `originX`, `originZ`: scene corner; `zmin`: the manifest's elevation origin in metres.
    */
-  createTile(mesh: TileMesh, originX: number, originZ: number, zmin: number, far = false): TileObject {
+  createTile(mesh: TileMesh, originX: number, originZ: number, zmin: number, far = false, tileId = -2): TileObject {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(mesh.position, 3));
     geometry.setAttribute('aN', new BufferAttribute(mesh.normal, 2));
@@ -95,7 +100,8 @@ export class BuildingMaterials {
     data.flipY = false;
     data.generateMipmaps = false;
     data.needsUpdate = true;
-    const object = new Mesh(geometry, this.material(data, mesh.dataWidth, far));
+    const object = new Mesh(geometry, this.material(data, mesh.dataWidth, far, tileId));
+    object.userData = { kind: far ? 'far' : 'building', tile: tileId };
     object.position.set(originX, zmin + mesh.yMinDm / 10, originZ);
     object.scale.set(mesh.planarM, 0.1, mesh.planarM);
     object.updateMatrix();
@@ -117,3 +123,12 @@ export class BuildingMaterials {
 
 /** Height added above the terrain range when testing a tile against the frustum (tallest is 150 m). */
 export const TILE_Y_ALLOWANCE_M = 160;
+
+/** Height (decimetres), height source code, class code and flags of building `index` of a tile. */
+export function buildingData(tile: TileObject, index: number): { heightDm: number; source: number; cls: number; flags: number } | null {
+  const material = tile.mesh.material as ShaderMaterial;
+  const data = (material.uniforms.dataTex?.value as DataTexture | undefined)?.image.data as Uint8Array | undefined;
+  if (!data || index * 8 + 7 >= data.length) return null;
+  const o = index * 8;
+  return { heightDm: (data[o + 4] ?? 0) + (data[o + 5] ?? 0) * 256, source: (data[o + 3] ?? 0) & 3, cls: data[o + 7] ?? 0, flags: data[o + 3] ?? 0 };
+}

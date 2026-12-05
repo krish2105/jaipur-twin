@@ -341,3 +341,65 @@ over 5 % of the radius, or tiles or models arrive. Draped solids (walls) do not 
 **#72 About text lives in `config/about.yaml`, in English and Hindi.** The bake fills each
 placeholder with its own numbers and writes both languages into `manifest.about`; the panel only
 displays them. The Hindi needs a native reviewer before public use.
+
+## Phase 4R, Session A (6 Dec 2026)
+
+**#73 Places follow the taxonomy that is actually in the extract.** The match lists in
+`config/pois.yaml` were rewritten from the 2026-11-18.0 places inside DETAIL
+(`eval/results/scene/places_taxonomy.json`). Overture leaves `operating_status` empty for 73,605
+of 73,688 Jaipur places, so a place is kept unless it is marked closed (keeping only "open" would
+keep 82). Military sites and police stations are not baked. A place joins the first group, in
+config order, that lists one of its categories; rank is by kind, never by quality.
+
+**#74 Icons per chunk, details per 1 km tile, cards in two steps.** Icons (`pois_{cx}_{cy}.json`,
+capped at 120 per tile, largest 36.9 KB gzip) load with the chunks near the camera. Details
+(`poi_details_{cx}_{cy}_{t}.json`) load per tile on click: per chunk they reached 235 KB gzip. A
+card opens at once with what the icon or the search hit knows (name, group, source line) and fills
+in when the details arrive.
+
+**#75 Places link to their building, or the nearest within 10 m.** Many places are geocoded to
+the street front; a point outside every footprint links to the nearest one within 10 m.
+
+**#76 Curated names match by name only, strictly.** Exact name first, then the seed inside a
+longer name (fewest extra words), then a shorter name only when it carries 60 % of the seed's
+distinctive words. Loose matches ("Trident Jaipur" to a place called "Jaipur") were the reason.
+Unmatched seeds are reported in `eval/results/scene/unmatched_pois.json` and dropped.
+
+**#77 No star classifications.** Matched luxury hotels show "Luxury hotel (classification not
+confirmed)" until a classification source is added per hotel.
+
+**#78 Bus stops and routes are not shown.** Overture has 44 bus stations and no stops for Jaipur;
+the only stop and route feed found (GTFS, docs/03 D12) has no licence. Metro stations come from the
+map's metro data as Transit places; Overture copies named "... metro station" within 150 m are
+dropped in their favour.
+
+**#79 Weather is one parameter set and one wetness.** Presets from `config/realism.yaml`
+(carried in the manifest), cross-faded over 8 s, combined each frame with the sun's look: dimmer
+sun, greyer sky and cloud layer, thicker or cooler haze, softer shadows, more exposure under cloud.
+Wetness rises over 60 s of rain and dries over 3 minutes. Reactions: head lights on and traffic
+20 % slower in rain (a traffic clock, so slowing never jumps), kites grounded. Cloud shadows move
+over the ground on clear and haze days.
+
+**#80 Wet streets without a reflection pass.** Darker albedo, a sky-coloured Fresnel sheen,
+puddles where paving x flatness x noise passes a threshold that falls with wetness, ripple rings
+in rain. The night "light smear" is a streaked warm reflection along the view direction at High
+and Ultra, not a blur of the real emissive buffer (docs/16 allows plain sky colour below High).
+
+**#81 Rain streaks are wrapped in the vertex shader.** A box of 60 x 40 x 60 m follows the eye;
+each streak's position is taken modulo the box, so nothing is recycled on the CPU. Count by tier
+from config; off under reduced motion.
+
+**#82 Picking draws one pixel again.** Buildings, road ribbons, bridges, bridge structures and
+landmark models write their kind, tile and index as a colour into a 1 x 1 target; terrain writes
+nothing but hides what is behind a hill. Exact for every shape the shaders move (draped roads,
+decks), which a CPU ray test would not be.
+
+**#83 Road and bridge names are baked per chunk; structures are told apart by what they cross.**
+`roads_{cx}_{cy}.json` lists each named or structural piece by its index in the chunk's roads
+block, with the name from the map and the mapped segment length. A road bridge crossing a railway
+is a rail overbridge, crossing water a bridge, otherwise a flyover; tunnels are underpasses.
+
+**#84 Bridge structures follow the deck formula.** Deck sides, 1.1 m parapets and piers every
+28 m (config: 25 to 30) are computed in the vertex shader from the same deck height as the bridge
+ribbon, with ramps eased over 120 m (config `bridges.ramp_ease_m`); a pier folds away where the
+deck is less than 2.5 m above the ground.

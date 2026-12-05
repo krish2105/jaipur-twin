@@ -88,6 +88,7 @@ export class Atmosphere {
   readonly group = new Group();
   private readonly kites: Mesh;
   private preset: 'normal' | 'sankranti' | 'diwali' = 'normal';
+  private raining = false;
   private readonly material: ShaderMaterial;
 
   constructor(
@@ -137,9 +138,14 @@ export class Atmosphere {
     this.material.uniforms.ground!.value = groundY;
   }
 
+  /** Rain grounds the kites (docs/16 section 1, reactions). */
+  setRain(raining: boolean): void {
+    this.raining = raining;
+  }
+
   /** Kites only by day, never under reduced motion (docs/05 section 14, docs/09 Accessibility). */
   kitesShown(): boolean {
-    return this.preset === 'sankranti' && !this.reducedMotion && this.light.night.value < 0.5;
+    return this.preset === 'sankranti' && !this.reducedMotion && !this.raining && this.light.night.value < 0.5;
   }
 
   update(camera: PerspectiveCamera): void {

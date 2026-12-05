@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 6 December 2026 (Phase 4 finished).
+Last updated: 6 December 2026 (Phase 4 finished; Phase 4R Session A finished).
 Update this file at the end of every working session.
 
 ## Summary
@@ -10,9 +10,11 @@ at night, shadows, water, roads, trees, illustrative traffic, the metro with tra
 battlements on the mapped wall lines, 13 landmark models on their mapped outlines, labels in
 English and Hindi, layer toggles, landmark chips, date presets and an About panel read from the
 manifest. The Phase 3 gap is closed: the first view now costs 0.97 MB and the first building
-appears in 1.92 s on a 20 Mbit/s link. Next: Phase 4R (realism pass).
+appears in 1.92 s on a 20 Mbit/s link. **Phase 4R Session A is done too:** weather with rain and
+wet streets, 21,361 clickable places with cards and search, clickable roads, bridges and stations,
+bridge decks with piers and parapets. Next: Phase 4R Session B (vehicles, people, look-around).
 
-**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `0ee2c40de5`).
+**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `4304d7c2d9`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
 parent was replaced by its parts and four multipolygons were split. This is the number the UI shows.
 
@@ -29,12 +31,49 @@ emulation; the Hindi text needs a native reviewer.
 | 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | **Done** (5 Dec 2026) |
 | 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Done** (5 Dec 2026; phone figure emulated; first-view gap closed in Phase 4) |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | **Done** (6 Dec 2026; pink wash waits for an outline; phone emulated) |
-| 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | Not started |
+| 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | **Session A done** (6 Dec 2026: weather, places, roads, bridges); Session B next |
 | 5 | Network, forecast, simulator | API with tested invariants | Not started |
 | 6 | Agent team | Verified plans, red-team and safety gates | Not started |
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 4R Session A in detail
+Code: `packages/engine/src/` (new: `weather`, `rain`, `places`, `cards`, `pick`; changed: `shaders`
+(wetness, puddles, ripples, cloud shadows, cloud layer, night smear), `roads`, `roadObjects`
+(bridge structures, piece ids), `water`, `life`, `engine`); `apps/web/src/` (weather control,
+places bar with search and chips, card panel); bake: `scripts/scene/build_places.py`, road names
+and structure kinds in `build_chunks.py`. Decisions #73-#84 in `docs/14`. Scene `4304d7c2d9`.
+
+### Acceptance (`eval/results/ui/realism.json`; docs/16 section 13, the parts Session A builds)
+| Check | Result |
+|---|---|
+| Light rain at 19:00 in Johari Bazaar: wet road with light smear, slower traffic, readable labels, frame rate within the tier's target | **Pass.** Desktop High 59.9 fps median (5th percentile 59.9); emulated phone at Lite 59.9 fps median (5th percentile 59.9). Head lights on, wetness 0.8, labels on screen. Umbrellas come with people in Session B |
+| 30 test places (10 landmarks, 5 hospitals, 5 hotels, 5 malls, 5 restaurants): card within 150 ms with a source line; footprint highlights | **Pass.** 30 of 30 found; every card opened at once with its source line (slowest 0.3 ms; details follow from a small per-tile file); 12 of the 30 have a linked footprint and all 12 highlighted |
+| Three flyovers and three roads return the names the map has | **Pass.** 6 of 6: Acharya Shri Tulsi Setu, Elevated Hawa Sadak, Durgapura Flyover; Jaipur Delhi Road, Jaipur Kishangarh Expressway, Mahal Road (points chosen by the bake from the data, `eval/results/scene/road_samples.json`) |
+| Curated names that did not match are reported | **Pass.** 12 of 41 in `eval/results/scene/unmatched_pois.json` (for example Sisodia Rani Garden, Ram Niwas Garden, Sodala Elevated Road), dropped, never placed by guess |
+| No logo, brand, plate or star classification in generated content | **Pass.** Nothing generated carries text; no hotel shows a star rating |
+| First view still within budget after Session A (20 Mbit/s, production build) | **Pass.** First paint 0.98 MB (budget 3), first building 2.04 s (budget 2.5), Walled City view 6.08 MB (budget 12) |
+| `make test`, `make lint`, `make scene-check`, `make ui-test` | **Pass.** Python 110 and 1 expected failure, engine 94, web 20 tests; all 17 scene checks; `make ui-test` 13 of 13 (Phase 4 checks still pass on the new scene) |
+
+### What the data showed
+- Places: 73,682 inside DETAIL; 42,452 under confidence 0.6; 9,874 in groups the project does not
+  show (services and business, mostly) or sensitive; **21,361 kept**, 15,965 as icons (at most 120
+  per km2), **16,449 linked to a building** (6,253 inside a footprint, 10,201 within 10 m).
+- `operating_status` is empty for almost every Jaipur place (#73).
+- Roads: 13,383 road pieces carry a name in the map; structures: 426 flyovers, 56 bridges over
+  water, 65 rail overbridges, 26 railway bridges, 129 underpasses.
+- Bus stops: none in Overture; the GTFS feed has no licence. Not shown (#78).
+
+### Remaining work (Session A)
+1. **Night light smear** on wet paving is a generated streak along the view, not a reflection of
+   the actual lights (#80).
+2. **Place details are machine-collected** (Meta, Microsoft, Foursquare via Overture): some names
+   carry marketing words from the data (one hospital's name includes "Best Hospital"); cards show
+   names as the data gives them.
+3. **Bus stops and routes** wait for a licensed source (owner).
+4. Session B: vehicles with the local mix, buses, people with umbrellas, metro station models,
+   street-level look-around, panorama export, About lines for them.
 
 ## Phase 4 in detail
 Code: `packages/engine/src/` (new: `sun`, `look`, `sky`, `shaders`, `roads`, `roadObjects`,
@@ -306,3 +345,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Open items finished at the owner's request: satellite height rule loosened to 1 m and 2 pixels on measured evidence (#51); re-baked as scene 02a995daae, all scene checks passed; OSM ward relations checked and not used (no source or date) |
 | 2026-12-05 | Phase 3 finished: engine and shell built with tests; scene re-baked as cb90cc4783 (tier table in the manifest); `make ui-test` passed 3 of 3; first-view size over budget, recorded as remaining work |
 | 2026-12-06 | Phase 4 finished: first view cut from 5.07 MB to 0.97 MB and first building to 1.92 s at 20 Mbit/s (per-chunk raster tiles, scene re-baked as 0ee2c40de5); sun, sky, facades, shadows, water, roads, trees, traffic, metro and trains, walls, 13 landmark models, labels, layers, date presets, About from the manifest in English and Hindi; acceptance checks run with `make ui-test` |
+| 2026-12-06 | Phase 4R Session A finished: weather presets with 8 s cross-fades, wetness, puddles, ripples, rain streaks, cloud layer and cloud shadows, reactions; 21,361 places with icons, two-step cards, search and building highlight; clickable roads, bridges, landmarks and stations by GPU picking; bridge decks, parapets and piers; scene re-baked as 4304d7c2d9; Session A acceptance passed |

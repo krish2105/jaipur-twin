@@ -7,6 +7,7 @@ contact sheet eval/results/scene/contact_<hash>.png. Exit status 1 when any chec
 
 from __future__ import annotations
 
+import gzip
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -266,6 +267,34 @@ def check_rasters(folder: Path, manifest: dict[str, Any]) -> Check:
     )
 
 
+def check_places(folder: Path, manifest: dict[str, Any]) -> Check:
+    """Phase 4R: icon files within budget, details beside them, road names, search index."""
+    places = manifest.get("places")
+    if not places:
+        return Check("places and road names baked", False, "manifest has no places block")
+    budget_kb = 60
+    problems, largest = [], 0.0
+    for chunk in manifest["chunks"]:
+        key = f"{chunk['cx']}_{chunk['cy']}"
+        icons = folder / f"pois_{key}.json"
+        if icons.exists():
+            kb = len(gzip.compress(icons.read_bytes(), 6)) / 1024
+            largest = max(largest, kb)
+            if kb > budget_kb:
+                problems.append(f"{icons.name} {kb:.1f} KB")
+            if not any(folder.glob(f"poi_details_{key}_*.json")):
+                problems.append(f"poi_details_{key}_*.json missing")
+        if sum(chunk["r"]) and not (folder / f"roads_{key}.json").exists():
+            problems.append(f"roads_{key}.json missing")
+    if not (folder / places["search"]).exists():
+        problems.append("search.json missing")
+    return Check(
+        "places and road names baked, icons within 60 KB gzip a chunk",
+        not problems,
+        f"largest icon file {largest:.1f} KB; problems: {problems or 'none'}",
+    )
+
+
 # ---- contact sheet ----
 
 
@@ -345,6 +374,7 @@ def main() -> int:
         check_wards(folder),
         attribution,
         check_rasters(folder, manifest),
+        check_places(folder, manifest),
     ]
     for c in checks:
         print(f"  {'PASS' if c.passed else 'FAIL'}  {c.name}: {c.detail}")

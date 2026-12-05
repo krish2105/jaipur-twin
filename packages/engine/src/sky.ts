@@ -65,7 +65,7 @@ export class Sky {
     const starMaterial = new ShaderMaterial({
       vertexShader: starsVertex,
       fragmentShader: starsFragment,
-      uniforms: { stars: light.stars },
+      uniforms: { stars: light.stars, clouds: light.clouds },
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false,

@@ -91,8 +91,8 @@ const trafficVertex = /* glsl */ `
   in vec4 aSeg;   // ax, az, bx, bz (scene metres)
   in vec4 aMove;  // lane offset, phase, speed m/s, class + random
   uniform float clockMinutes;
+  uniform float trafficClock;
   ${HEIGHT_SAMPLER}
-  uniform float time;
   out vec3 vWorld;
   out vec3 vLocal;
   out vec3 vNormal;
@@ -116,7 +116,7 @@ const trafficVertex = /* glsl */ `
     float len = max(length(d), 1.0);
     vec2 dir = d / len;
     vec2 side = vec2(-dir.y, dir.x);
-    float t = fract(aMove.y + time * aMove.z / len);
+    float t = fract(aMove.y + trafficClock * aMove.z / len);
     // Only a share of the slots is on the road at this hour; ends fade so loops do not pop.
     float shown = step(seed, rush(clockMinutes)) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.92, 1.0, t));
     vec2 p = a + d * t + side * abs(aMove.x);
@@ -139,6 +139,7 @@ const trafficFragment = /* glsl */ `
   in vec3 vNormal;
   flat in float vSeed;
   ${LIGHT_UNIFORMS}
+  uniform float vehicleLights;
   ${FOG}
   void main() {
     // Generic paint: whites and silvers mostly, some colours; no logos, no plates (docs/16).
@@ -150,7 +151,7 @@ const trafficFragment = /* glsl */ `
     // Head lights at the front, tail lights at the back, after dark.
     float front = step(2.05, vLocal.x);
     float back = step(vLocal.x, -2.05);
-    colour += night * (front * vec3(1.0, 0.92, 0.75) * 3.0 + back * vec3(1.0, 0.05, 0.02) * 1.5);
+    colour += vehicleLights * (front * vec3(1.0, 0.92, 0.75) * 3.0 + back * vec3(1.0, 0.05, 0.02) * 1.5);
     gl_FragColor = vec4(applyFog(colour, vWorld), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -179,13 +180,17 @@ export class Life {
   private readonly treeShape = treeGeometry();
   private readonly carShape: BufferGeometry;
   readonly clockMinutes = { value: 720 };
+  /** Seconds of traffic movement: advanced each frame, slower in rain (docs/16 section 1). */
+  readonly trafficClock = { value: 0 };
+  /** Head and tail lights: on after dark and in rain. */
+  readonly vehicleLights = { value: 0 };
 
   constructor(light: SharedLight, heightUniforms: HeightUniforms) {
     this.treeMaterial = new ShaderMaterial({ vertexShader: treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...heightUniforms } });
     this.trafficMaterial = new ShaderMaterial({
       vertexShader: trafficVertex,
       fragmentShader: trafficFragment,
-      uniforms: { ...light, ...heightUniforms, clockMinutes: this.clockMinutes },
+      uniforms: { ...light, ...heightUniforms, clockMinutes: this.clockMinutes, trafficClock: this.trafficClock, vehicleLights: this.vehicleLights },
     });
     const car = new BoxGeometry(4.2, 1.45, 1.8);
     car.translate(0, 0.72, 0);

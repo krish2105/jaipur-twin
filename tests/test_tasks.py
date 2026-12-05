@@ -9,8 +9,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # "Commands (keep these working)" in CLAUDE.md.
 DOCUMENTED = {
-    "fetch", "scene", "scene-check", "web", "build", "synth", "api",
-    "eval", "eval-fast", "ui-test", "snapshot", "test",
+    "fetch",
+    "scene",
+    "scene-check",
+    "web",
+    "build",
+    "synth",
+    "api",
+    "eval",
+    "eval-fast",
+    "ui-test",
+    "snapshot",
+    "test",
 }
 
 

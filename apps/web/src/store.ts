@@ -4,10 +4,12 @@
  */
 
 import { create } from 'zustand';
-import type { AboutData, CameraInfo, DatePreset, EngineError, LandmarkChip, LayerId, LoadStage, QualityTier } from './engine';
+import type { AboutData, CameraInfo, Card, DatePreset, EngineError, LandmarkChip, LayerId, LoadStage, PlaceGroupInfo, QualityTier } from './engine';
 import type { Lang } from './i18n';
 
 export type TimePreset = 'sunrise' | 'midday' | 'golden' | 'night';
+export const WEATHERS = ['clear', 'haze', 'overcast', 'light_rain'] as const;
+export type WeatherId = (typeof WEATHERS)[number];
 
 export interface ShellState {
   lang: Lang;
@@ -26,6 +28,10 @@ export interface ShellState {
   timePresets: Record<TimePreset, number> | null;
   layers: Record<LayerId, boolean>;
   datePreset: DatePreset;
+  weather: WeatherId;
+  placeGroups: PlaceGroupInfo[];
+  placesOn: string[];
+  card: Card | null;
   autoOrbit: boolean;
   reducedMotion: boolean;
   chips: LandmarkChip[];
@@ -54,6 +60,10 @@ export const useShell = create<ShellState>((set) => ({
   timePresets: null,
   layers: { ...DEFAULT_LAYERS },
   datePreset: 'normal',
+  weather: 'clear',
+  placeGroups: [],
+  placesOn: [],
+  card: null,
   autoOrbit: false,
   reducedMotion: false,
   chips: [],

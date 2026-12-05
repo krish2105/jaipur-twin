@@ -39,7 +39,10 @@ Thumbs.db
 # scene builds stay out of git (owner's decision, docs/14 #40): baked on the machine that holds
 # data/raw/, uploaded to the host at deploy.
 apps/web/public/scene/
-eval/results/scene/
+eval/results/scene/*
+!eval/results/scene/unmatched_pois.json
+!eval/results/scene/places_taxonomy.json
+!eval/results/scene/road_samples.json
 
 # build leftovers
 *.egg-info/

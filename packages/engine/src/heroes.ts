@@ -20,6 +20,7 @@ import type { LandmarkHit, LandmarkMode, LandmarkOutline } from './footprints';
 import { boxOf, insideRing } from './footprints';
 import { JAIPUR_PINK } from './look';
 import { PATTERN, rectRing, signedArea, SolidBuilder, solidMesh } from './solids';
+import { PICK_LAYER } from './pick';
 import { CASTER_LAYER } from './shadows';
 import { addWall } from './walls';
 
@@ -319,6 +320,8 @@ export class Heroes {
         mesh.position.set(hx, base, hz);
         mesh.updateMatrix();
         mesh.layers.enable(CASTER_LAYER);
+        mesh.layers.enable(PICK_LAYER);
+        mesh.userData.kind = 'landmark';
         mesh.name = hero.record.id;
         this.meshes.push(mesh);
         this.group.add(mesh);

@@ -65,7 +65,7 @@ def write_far(
     )
     major = np.isin(roads.cls, [CLASS_CODE[c] for c in FAR_ROAD_CLASSES])
     lines = shapely.simplify(roads.geoms[major], FAR_ROAD_SIMPLIFY_M)
-    road_blocks, road_counts = encode_road_tiles(
+    road_blocks, road_counts, _ = encode_road_tiles(
         lines, roads.cls[major], roads.width_m[major], roads.flags[major], roads.level[major], grid
     )
     n = grid.per_file

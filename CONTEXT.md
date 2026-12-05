@@ -33,7 +33,8 @@ project is positioned as a crowd-rehearsal planner and a public open-data view, 
 **Planning kit complete; Phases 0 to 4 done: data fetched, scene baked, and the 3D city streams in
 the browser with sun and sky for any time of day, facades with lit windows, shadows, water, roads,
 trees, traffic, the metro, walls, landmark models, labels in English and Hindi, and an About panel
-read from the manifest. The realism pass (Phase 4R) and the whole planner are not built yet. The
+read from the manifest. Phase 4R Session A added weather and rain, clickable places, roads and bridges; people, vehicles
+and the look-around (Session B) and the whole planner are not built yet. The
 repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
 for the checklist and `HANDOFF.md` for what to do next.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CAMERA_ACTIONS,
   createEngine,
@@ -10,6 +10,9 @@ import {
   setEngine,
   type CameraAction,
   type CameraInfo,
+  type Card,
+  type CardField,
+  type SearchResult,
   type DatePreset,
   type Engine,
   type EngineError,
@@ -21,7 +24,7 @@ import {
 } from './engine';
 import { clock, distance, formatLink, indianNumber, latLon, parseLink } from './format';
 import { t, type Lang, type MessageKey } from './i18n';
-import { useShell, type TimePreset } from './store';
+import { useShell, WEATHERS, type TimePreset, type WeatherId } from './store';
 
 const SCENE_ROOT = '/scene/';
 const LINK_EVERY_MS = 1000;
@@ -66,7 +69,8 @@ function CityCanvas() {
         const { stage, fraction } = p as ProgressInfo;
         set({ stage, fraction });
         if (stage === 'terrain' && fraction >= 1) {
-          set({ buildings: e.summary()?.buildings ?? null, timePresets: e.timePresets(), chips: e.chips(), about: e.about(), time: e.getTime() });
+          const places = e.placeGroups();
+          set({ buildings: e.summary()?.buildings ?? null, timePresets: e.timePresets(), chips: e.chips(), about: e.about(), time: e.getTime(), placeGroups: places.groups, placesOn: places.on });
           const { layers, lang: current } = useShell.getState();
           for (const id of LAYER_IDS) if (id !== 'region') e.setLayer(id, layers[id]);
           e.setLanguage(current);
@@ -81,6 +85,7 @@ function CityCanvas() {
         }
       }),
       e.on('time', (info) => set({ time: (info as TimeInfo).minutes })),
+      e.on('pick', (card) => set({ card: card as Card | null })),
       e.on('tier', (p) => set({ tier: (p as TierInfo).tier, auto: (p as TierInfo).auto })),
       e.on('error', (err) => set({ error: err as EngineError })),
     ];
@@ -122,6 +127,8 @@ function CityCanvas() {
       if (state.lang !== previous.lang) e.setLanguage(state.lang);
       if (state.time !== previous.time && state.time !== e.getTime()) e.setTime(state.time);
       if (state.datePreset !== previous.datePreset) e.setDatePreset(state.datePreset);
+      if (state.weather !== previous.weather) e.setWeather(state.weather);
+      if (state.placesOn !== previous.placesOn) e.setPlaceGroups(state.placesOn);
       for (const id of LAYER_IDS) if (state.layers[id] !== previous.layers[id]) e.setLayer(id, state.layers[id]);
     });
     return unsubscribe;
@@ -250,7 +257,7 @@ function Controls() {
 }
 
 function Dock() {
-  const { lang, chips, time, timePresets, datePreset, set, stage } = useShell();
+  const { lang, chips, time, timePresets, datePreset, weather, set, stage } = useShell();
   if (stage === 'terrain') return null;
   const about = useShell.getState().about;
   return (
@@ -279,6 +286,13 @@ function Dock() {
               onClick={() => timePresets && set({ time: timePresets[p] })}
             >
               {t(`preset_${p}` as MessageKey, lang)}
+            </button>
+          ))}
+        </div>
+        <div className="dock__weather" role="group" aria-label={t('weather_label', lang)}>
+          {WEATHERS.map((w) => (
+            <button key={w} type="button" aria-pressed={weather === w} onClick={() => set({ weather: w as WeatherId })}>
+              {t(`weather_${w}` as MessageKey, lang)}
             </button>
           ))}
         </div>
@@ -434,6 +448,152 @@ function AboutPanel() {
   );
 }
 
+function PlacesBar() {
+  const { lang, placeGroups, placesOn, set, stage } = useShell();
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<{ query: string; results: SearchResult[] } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ask = (text: string) => {
+    setQuery(text);
+    if (timer.current) clearTimeout(timer.current);
+    if (text.trim().length < 2) return;
+    timer.current = setTimeout(() => void engine()?.search(text).then((results) => setFound({ query: text, results })), 150);
+  };
+  const results = query.trim().length >= 2 && found?.query === query ? found.results : null;
+  if (stage === 'terrain' || !placeGroups.length) return null;
+  const go = async (r: SearchResult) => {
+    const e = engine();
+    if (!e) return;
+    setFound(null);
+    setQuery('');
+    await e.flyToPoint(r.x, r.z, r.kind === 'locality' ? 1200 : 450);
+    const card = r.ref ? await e.openCard(r.kind === 'landmark' ? `l:${r.ref}` : r.ref) : null;
+    if (card) set({ card });
+  };
+  return (
+    <section className="panel places-bar" aria-label={t('places_label', lang)}>
+      <div className="places-bar__search">
+        <input
+          type="search"
+          value={query}
+          placeholder={t('search_placeholder', lang)}
+          aria-label={t('search_placeholder', lang)}
+          onChange={(e) => ask(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && results?.[0]) void go(results[0]);
+            if (e.key === 'Escape') setQuery('');
+          }}
+        />
+        {results && (
+          <ul className="places-bar__results" role="listbox">
+            {results.length === 0 && <li className="places-bar__none">{t('search_none', lang)}</li>}
+            {results.map((r, i) => (
+              <li key={`${r.ref}-${i}`} role="option" aria-selected={false}>
+                <button type="button" onClick={() => void go(r)}>
+                  <span lang={lang === 'hi' && r.nameHi ? 'hi' : 'en'}>{lang === 'hi' && r.nameHi ? r.nameHi : r.name}</span>
+                  <small>{groupLabel(placeGroups, r.kind, lang) ?? t(`kind_${r.kind}` as MessageKey, lang)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="places-bar__chips" role="group" aria-label={t('places_label', lang)}>
+        {placeGroups.filter((g) => g.chip).map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            aria-pressed={placesOn.includes(g.id)}
+            onClick={() => set({ placesOn: placesOn.includes(g.id) ? placesOn.filter((x) => x !== g.id) : [...placesOn, g.id] })}
+          >
+            <span aria-hidden="true" className={`jt-place jt-place--${g.id} jt-place--chip`}>{g.glyph}</span> {lang === 'hi' ? g.label_hi : g.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function groupLabel(groups: { id: string; label: string; label_hi: string }[], id: string, lang: Lang): string | null {
+  const g = groups.find((x) => x.id === id);
+  return g ? (lang === 'hi' ? g.label_hi : g.label) : null;
+}
+
+function formatField(f: CardField, lang: Lang): string {
+  if (f.translate) return t(String(f.value) as MessageKey, lang);
+  if (typeof f.value === 'number') {
+    if (f.unit === 'km') return `${(f.value / 1000).toFixed(1)} km`;
+    return `${indianNumber(f.value)}${f.value % 1 ? `.${String(f.value).split('.')[1]}` : ''}${f.unit ? ` ${f.unit}` : ''}`;
+  }
+  return f.value;
+}
+
+function CardPanel() {
+  const { card, lang, placeGroups, set } = useShell();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!card) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        set({ card: null });
+        engine()?.clearHighlight();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [card, set]);
+  if (!card) return null;
+  const close = () => {
+    set({ card: null });
+    engine()?.clearHighlight();
+  };
+  const title =
+    (lang === 'hi' && card.titleHi) || card.title || (card.kind === 'building' ? t('building', lang) : card.kind === 'road' || card.kind === 'bridge' ? t('unnamed_road', lang) : '');
+  const type = card.typeKey.startsWith('group_')
+    ? groupLabel(placeGroups, card.typeKey.slice(6), lang)
+    : t(card.typeKey as MessageKey, lang);
+  return (
+    <section className="panel card" role="dialog" aria-label={t('card_label', lang)} data-testid="card">
+      <header className="card__head">
+        <div>
+          <h2 lang={lang === 'hi' && card.titleHi ? 'hi' : 'en'}>{title}</h2>
+          <p className="card__type">
+            {type}
+            {card.typeText ? <span lang="en"> · {card.typeText}</span> : null}
+          </p>
+        </div>
+        <button ref={closeRef} type="button" aria-label={t('close', lang)} onClick={close}>
+          ×
+        </button>
+      </header>
+      <dl className="card__fields">
+        {card.fields.map((f, i) => (
+          <div key={i}>
+            <dt>{t(f.key as MessageKey, lang)}</dt>
+            <dd>{f.href ? <a href={f.href} target="_blank" rel="noopener noreferrer">{formatField(f, lang)}</a> : formatField(f, lang)}</dd>
+          </div>
+        ))}
+        {card.confidence && (
+          <div>
+            <dt>{t('card_confidence', lang)}</dt>
+            <dd>
+              {t(`band_${card.confidence.band}` as MessageKey, lang)} ({card.confidence.value.toFixed(2)})
+            </dd>
+          </div>
+        )}
+      </dl>
+      <p className="card__source" data-testid="card-source">
+        {t('card_source', lang)}: <span lang="en">{card.source}</span>
+      </p>
+      <div className="card__actions">
+        <button type="button" onClick={() => void engine()?.orbitAround(card.x, card.z)}>
+          {t('card_orbit', lang)}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Readout() {
   const { camera, lang } = useShell();
   if (!camera) return null;
@@ -487,6 +647,8 @@ export function App() {
       <TitleCard />
       <Controls />
       <CameraButtons />
+      <PlacesBar />
+      <CardPanel />
       <Readout />
       <Dock />
       <Hint />

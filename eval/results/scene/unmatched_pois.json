@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-06",
+  "overture_release": "2026-11-18.0",
+  "rule": "A curated name that does not match a place (or, for bridges, a road) in the map is reported here and dropped. config/pois.yaml curated.",
+  "unmatched": {
+    "luxury_hotels": [
+      "Jaipur Marriott Hotel",
+      "Trident Jaipur"
+    ],
+    "malls": [],
+    "hospitals": [
+      "CK Birla Hospital"
+    ],
+    "sightseeing_extra": [
+      "Sisodia Rani Garden",
+      "Gaitore Ki Chhatriyan",
+      "Anokhi Museum of Hand Printing",
+      "Jhalana Leopard Reserve",
+      "Ram Niwas Garden"
+    ],
+    "bridges_and_flyovers": [
+      "Sodala Elevated Road",
+      "Ajmer Road Elevated Road",
+      "Ajmeri Pulia",
+      "Triveni Nagar Flyover"
+    ]
+  },
+  "matched": {
+    "luxury_hotels": {
+      "Rambagh Palace": "Rambagh Palace",
+      "Jai Mahal Palace": "Jai Mahal Palace",
+      "Rajmahal Palace": "Rajmahal Palace",
+      "The Oberoi Rajvilas": "The Oberoi Rajvilas, Jaipur",
+      "Fairmont Jaipur": "Fairmont Jaipur",
+      "ITC Rajputana": "ITC Rajputana",
+      "The Leela Palace Jaipur": "The Leela Palace Jaipur",
+      "Hilton Jaipur": "Hilton Jaipur",
+      "Samode Haveli": "Samode Haveli",
+      "Hotel Clarks Amer": "Hotel Clarks Amer"
+    },
+    "malls": {
+      "World Trade Park": "World Trade Park",
+      "Pink Square Mall": "Pink Square Mall",
+      "GT Central": "GT Central",
+      "Triton Mall": "Triton Mall",
+      "Crystal Palm": "Crystal Palm"
+    },
+    "hospitals": {
+      "Sawai Man Singh Hospital": "Sawai Man Singh Hospital",
+      "Fortis Escorts Hospital": "Fortis Escorts Hospital - Best Hospital",
+      "Eternal Hospital": "Eternal Hospital",
+      "Narayana Multispeciality Hospital": "Narayana Multispeciality Hospital",
+      "Mahatma Gandhi Hospital": "Mahatma Gandhi Hospital",
+      "Santokba Durlabhji Memorial Hospital": "Santokba Durlabhji Memorial Hospital",
+      "Manipal Hospital": "Manipal Hospital Jaipur",
+      "JK Lon Hospital": "Dr.Umesh Chhabadi JK Lon Hospital Jaipur",
+      "Bhagwan Mahaveer Cancer Hospital": "Bhagwan Mahaveer Cancer Hospital and Research Centre Blood Bank"
+    },
+    "sightseeing_extra": {
+      "Kanak Vrindavan": "Kanak Vrindavan",
+      "Ishwar Lat": "Ishwar Lat",
+      "Panna Meena Ka Kund": "Panna Meena Ka Kund",
+      "Jawahar Circle Garden": "Patrika Gate, Jawahar Circle Garden, Jaipur."
+    },
+    "bridges_and_flyovers": {
+      "Durgapura Flyover": "Durgapura Flyover"
+    }
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "suite": "realism_session_a",
+  "timestamp": "2026-12-06T03:51:29+05:30",
+  "rain_desktop_high": {
+    "frames": 902,
+    "fps_median": 59.9,
+    "fps_p5": 59.9,
+    "weather": {
+      "id": "light_rain",
+      "wetness": 0.8
+    },
+    "headlights": 1,
+    "labels_on_screen": 11,
+    "tier": "high",
+    "viewport": "1600x900",
+    "console_errors": []
+  },
+  "rain_phone_lite": {
+    "frames": 901,
+    "fps_median": 59.9,
+    "fps_p5": 59.9,
+    "weather": {
+      "id": "light_rain",
+      "wetness": 0.8
+    },
+    "headlights": 1,
+    "labels_on_screen": 4,
+    "tier": "lite",
+    "viewport": "390x844 @3x, touch, CPU slowed 4x",
+    "note": "Emulated phone on this machine's GPU, not a real phone",
+    "console_errors": []
+  },
+  "places": {
+    "tested": 30,
+    "found": 30,
+    "within_150_ms": 30,
+    "with_source_line": 30,
+    "with_footprint": 12,
+    "footprint_highlighted": 12,
+    "rows": [
+      {
+        "kind": "landmark",
+        "ref": "l:hawa_mahal",
+        "found": true,
+        "ms": 0.3,
+        "title": "Hawa Mahal",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:node/542886858 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:city_palace",
+        "found": true,
+        "ms": 0,
+        "title": "City Palace",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/455720627 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:jantar_mantar",
+        "found": true,
+        "ms": 0,
+        "title": "Jantar Mantar",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/102879535 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:amer_fort",
+        "found": true,
+        "ms": 0,
+        "title": "Amer Fort",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:relation/2591473 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 0,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:nahargarh_fort",
+        "found": true,
+        "ms": 0,
+        "title": "Nahargarh Fort",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:node/4394275790 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:jal_mahal",
+        "found": true,
+        "ms": 0,
+        "title": "Jal Mahal",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/134990320 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:albert_hall",
+        "found": true,
+        "ms": 0,
+        "title": "Albert Hall Museum",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/229590208 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:birla_mandir",
+        "found": true,
+        "ms": 0,
+        "title": "Birla Mandir",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/230927032 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:patrika_gate",
+        "found": true,
+        "ms": 0,
+        "title": "Patrika Gate",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/864605414 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 0,
+        "footprint": null
+      },
+      {
+        "kind": "landmark",
+        "ref": "l:sms_stadium",
+        "found": true,
+        "ms": 0,
+        "title": "Sawai Mansingh Stadium",
+        "source": "Name and place: config/landmarks.yaml, placed on the map feature osm:way/612211645 (OpenStreetMap). The 3D model is generated.",
+        "details_fields": 1,
+        "footprint": null
+      },
+      {
+        "kind": "hospital",
+        "name": "Sawai Man Singh Hospital",
+        "group": "health",
+        "ref": "4_4_11_102",
+        "found": true,
+        "ms": 0.3,
+        "title": "Sawai Man Singh Hospital",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 3,
+        "footprint": true
+      },
+      {
+        "kind": "hospital",
+        "name": "Fortis Escorts Hospital - Best Hospital",
+        "group": "health",
+        "ref": "4_2_14_4",
+        "found": true,
+        "ms": 0.3,
+        "title": "Fortis Escorts Hospital - Best Hospital",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 3,
+        "footprint": null
+      },
+      {
+        "kind": "hospital",
+        "name": "Eternal Hospital",
+        "group": "health",
+        "ref": "4_2_14_2",
+        "found": true,
+        "ms": 0,
+        "title": "Eternal Hospital",
+        "source": "Overture Maps places 2026-11-18.0, from meta",
+        "details_fields": 3,
+        "footprint": null
+      },
+      {
+        "kind": "hospital",
+        "name": "Narayana Multispeciality Hospital",
+        "group": "health",
+        "ref": "4_1_14_11",
+        "found": true,
+        "ms": 0.2,
+        "title": "Narayana Multispeciality Hospital",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 2,
+        "footprint": true
+      },
+      {
+        "kind": "hospital",
+        "name": "Mahatma Gandhi Hospital",
+        "group": "health",
+        "ref": "5_4_5_42",
+        "found": true,
+        "ms": 0.2,
+        "title": "Mahatma Gandhi Hospital",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 2,
+        "footprint": true
+      },
+      {
+        "kind": "hotel",
+        "name": "Rambagh Palace",
+        "group": "hotels",
+        "ref": "4_4_6_1",
+        "found": true,
+        "ms": 0.1,
+        "title": "Rambagh Palace",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 5,
+        "footprint": true
+      },
+      {
+        "kind": "hotel",
+        "name": "Jai Mahal Palace",
+        "group": "hotels",
+        "ref": "4_4_12_3",
+        "found": true,
+        "ms": 0.2,
+        "title": "Jai Mahal Palace",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 5,
+        "footprint": true
+      },
+      {
+        "kind": "hotel",
+        "name": "Rajmahal Palace",
+        "group": "hotels",
+        "ref": "4_4_9_6",
+        "found": true,
+        "ms": 0.2,
+        "title": "Rajmahal Palace",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 5,
+        "footprint": null
+      },
+      {
+        "kind": "hotel",
+        "name": "The Oberoi Rajvilas, Jaipur",
+        "group": "hotels",
+        "ref": "6_3_14_0",
+        "found": true,
+        "ms": 0.2,
+        "title": "The Oberoi Rajvilas, Jaipur",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": null
+      },
+      {
+        "kind": "hotel",
+        "name": "Fairmont Jaipur",
+        "group": "hotels",
+        "ref": "6_8_3_0",
+        "found": true,
+        "ms": 0.1,
+        "title": "Fairmont Jaipur",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": true
+      },
+      {
+        "kind": "mall",
+        "name": "World Trade Park",
+        "group": "shopping",
+        "ref": "4_3_2_52",
+        "found": true,
+        "ms": 0.2,
+        "title": "World Trade Park",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": null
+      },
+      {
+        "kind": "mall",
+        "name": "Pink Square Mall",
+        "group": "shopping",
+        "ref": "5_4_9_2",
+        "found": true,
+        "ms": 0.2,
+        "title": "Pink Square Mall",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": null
+      },
+      {
+        "kind": "mall",
+        "name": "GT Central",
+        "group": "shopping",
+        "ref": "4_3_6_18",
+        "found": true,
+        "ms": 0.2,
+        "title": "GT Central",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 3,
+        "footprint": true
+      },
+      {
+        "kind": "mall",
+        "name": "Triton Mall",
+        "group": "shopping",
+        "ref": "3_5_11_4",
+        "found": true,
+        "ms": 0.1,
+        "title": "Triton Mall",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": true
+      },
+      {
+        "kind": "mall",
+        "name": "Crystal Palm",
+        "group": "shopping",
+        "ref": "4_4_9_28",
+        "found": true,
+        "ms": 0,
+        "title": "Crystal Palm",
+        "source": "Overture Maps places 2026-11-18.0, from meta",
+        "details_fields": 4,
+        "footprint": true
+      },
+      {
+        "kind": "restaurant",
+        "ref": "4_4_3_1668",
+        "name": "NR Restaurant",
+        "found": true,
+        "ms": 0.2,
+        "title": "NR Restaurant",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": null
+      },
+      {
+        "kind": "restaurant",
+        "ref": "4_5_6_1425",
+        "name": "DMB Restaurant",
+        "found": true,
+        "ms": 0.2,
+        "title": "DMB Restaurant",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 4,
+        "footprint": true
+      },
+      {
+        "kind": "restaurant",
+        "ref": "5_5_0_658",
+        "name": "Lmd Restaurant",
+        "found": true,
+        "ms": 0.2,
+        "title": "Lmd Restaurant",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 2,
+        "footprint": true
+      },
+      {
+        "kind": "restaurant",
+        "ref": "5_5_9_883",
+        "name": "TVG Restaurant",
+        "found": true,
+        "ms": 0.2,
+        "title": "TVG Restaurant",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 3,
+        "footprint": true
+      },
+      {
+        "kind": "restaurant",
+        "ref": "3_6_15_782",
+        "name": "Pari Restaurant",
+        "found": true,
+        "ms": 0.1,
+        "title": "Pari Restaurant",
+        "source": "Overture Maps places 2026-11-18.0",
+        "details_fields": 2,
+        "footprint": null
+      }
+    ],
+    "console_errors": []
+  },
+  "roads": {
+    "rows": [
+      {
+        "kind": "flyovers",
+        "expected": "Acharya Shri Tulsi Setu",
+        "got": "Acharya Shri Tulsi Setu",
+        "card_kind": "bridge",
+        "match": true
+      },
+      {
+        "kind": "flyovers",
+        "expected": "Elevated Hawa Sadak",
+        "got": "Elevated Hawa Sadak",
+        "card_kind": "bridge",
+        "match": true
+      },
+      {
+        "kind": "flyovers",
+        "expected": "Durgapura Flyover",
+        "got": "Durgapura Flyover",
+        "card_kind": "bridge",
+        "match": true
+      },
+      {
+        "kind": "roads",
+        "expected": "Jaipur Delhi Road",
+        "got": "Jaipur Delhi Road",
+        "card_kind": "road",
+        "match": true
+      },
+      {
+        "kind": "roads",
+        "expected": "Jaipur Kishangarh Expressway",
+        "got": "Jaipur Kishangarh Expressway",
+        "card_kind": "road",
+        "match": true
+      },
+      {
+        "kind": "roads",
+        "expected": "Mahal Road",
+        "got": "Mahal Road",
+        "card_kind": "road",
+        "match": true
+      }
+    ],
+    "matched": 6,
+    "console_errors": []
+  }
+}

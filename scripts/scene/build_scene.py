@@ -25,10 +25,12 @@ import numpy as np
 import yaml
 
 from scripts.scene import build_chunks, build_grid, build_heights, build_rasters
+from scripts.scene import build_places as build_places_module
 from scripts.scene.build_boundaries import build_boundaries
 from scripts.scene.build_far_lod import write_far
 from scripts.scene.build_labels import build_labels
 from scripts.scene.build_landmarks import snap_landmarks, write_landmarks
+from scripts.scene.build_places import build_places
 from scripts.scene.common import RAW, ROOT, extent_m, load_city, read_records
 from scripts.scene.geo import write_json
 
@@ -179,6 +181,7 @@ def about_values(
     landmark_stats: dict,
     landmark_items: list[dict[str, Any]],
     sun_date: str,
+    places: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Every number and condition the About text (config/about.yaml) may use, from this bake."""
     total = stats["total"]
@@ -214,7 +217,15 @@ def about_values(
         "heroes_without_outline_en": ", ".join(i["name"] for i in heroes),
         "heroes_without_outline_hi": ", ".join(i.get("name_hi") or i["name"] for i in heroes),
         "sun_date": sun_date,
+        "places_kept": indian((places or {}).get("places", 0)),
+        "places_linked": indian((places or {}).get("linked", 0)),
+        "places_min_confidence": load_city_pois_min_confidence(),
+        "curated_unmatched": (places or {}).get("curated_unmatched", 0),
     }
+
+
+def load_city_pois_min_confidence() -> float:
+    return float(build_places_module.load_pois()["filters"]["min_confidence"])
 
 
 def about_text(values: dict[str, Any], config: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -287,6 +298,26 @@ def build(city: dict[str, Any] | None = None) -> Path:
             json.loads((tmp / "metro.json").read_text(encoding="utf-8"))["stations"],
             city,
         )
+        step("places and road names")
+        road_kinds = build_chunks.structure_kinds(roads, water_polygons)
+        road_names = build_chunks.write_road_names(tmp, roads, chunked["road_sources"], road_kinds)
+        samples = build_chunks.road_samples(roads, road_kinds)
+        (ROOT / "eval" / "results" / "scene").mkdir(parents=True, exist_ok=True)
+        (ROOT / "eval" / "results" / "scene" / "road_samples.json").write_text(
+            json.dumps(samples, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        kept = chunked["kept"]
+        places = build_places(
+            tmp,
+            buildings.geoms,
+            chunked["tile_id"][kept],
+            chunked["slot"][kept],
+            json.loads((tmp / "metro.json").read_text(encoding="utf-8"))["stations"],
+            json.loads((tmp / "labels.json").read_text(encoding="utf-8")),
+            landmarks.items,
+            {str(n) for n in roads.names if n},
+            city,
+        )
         step("manifest")
         manifest = make_manifest(
             city,
@@ -308,6 +339,8 @@ def build(city: dict[str, Any] | None = None) -> Path:
             water_stats,
             labels,
             tmp,
+            places=places,
+            road_names=road_names,
         )
         write_json(tmp / "manifest.json", manifest)
         digest = scene_hash(tmp)
@@ -345,6 +378,8 @@ def make_manifest(
     water,
     labels,
     folder: Path,
+    places: dict[str, Any] | None = None,
+    road_names: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     rasters, chunking = city["rasters"], city["chunking"]
     detail, region = extent_m("detail", city), extent_m("region", city)
@@ -407,8 +442,15 @@ def make_manifest(
             landmarks.stats,
             landmarks.items,
             city["sun"]["date"],
+            places,
         )
     )
+    if places is not None:
+        stats["places"] = places
+    if road_names is not None:
+        stats["road_names"] = road_names
+    pois = build_places_module.load_pois()
+    realism = yaml.safe_load((ROOT / "config" / "realism.yaml").read_text(encoding="utf-8"))
     return {
         "version": 1,
         "city": city["city"]["id"],
@@ -497,6 +539,28 @@ def make_manifest(
             "wall_skirt_m": city["buildings"]["wall_skirt_m"],
         },
         "metro_service": metro_service(),
+        # Phase 4R: weather, rain, reactions and bridge drawing values, from config/realism.yaml.
+        "realism": {k: realism[k] for k in ("weather", "bridges", "lookaround") if k in realism},
+        "places": {
+            "groups": [
+                {
+                    "id": gid,
+                    "label": g["label"],
+                    "label_hi": g["label_hi"],
+                    "glyph": g.get("glyph", "·"),
+                    "default_on": bool(g.get("default_on")),
+                    "chip": bool(g.get("chip", True)),
+                }
+                for gid, g in pois["groups"].items()
+            ],
+            "confidence_bands": pois["confidence_bands"],
+            "never_show": pois["card"]["never_show"],
+            "icons": "pois_{cx}_{cy}.json",
+            "details": "poi_details_{cx}_{cy}_{t}.json",
+            "roads": "roads_{cx}_{cy}.json",
+            "search": "search.json",
+            "source": "Overture Maps places",
+        },
         "sun": {
             "date": city["sun"]["date"],
             "lat": city["sun"]["location"]["lat"],

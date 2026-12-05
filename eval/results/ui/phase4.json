@@ -1,7 +1,7 @@
 {
   "suite": "ui",
-  "git_sha": "0c0f768a3ac216c3fe7a30a33d9fd03e10a114e5",
-  "timestamp": "2026-12-06T03:07:19+05:30",
+  "git_sha": "7d4e3500144705f2f56543fd7b7fe76603b99381",
+  "timestamp": "2026-12-06T03:47:48+05:30",
   "landmark_views": {
     "views": [
       "hawa_mahal",
@@ -59,7 +59,7 @@
       "limits": true,
       "data": true
     },
-    "scene": "0ee2c40de5",
+    "scene": "4304d7c2d9",
     "console_errors": []
   },
   "reduced_motion": {

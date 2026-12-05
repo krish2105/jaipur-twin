@@ -5,9 +5,10 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phases 0 to 4 are done: data fetched, scene baked, and the 3D city streams in the browser
-(`make web`) with light for any hour, facades, shadows, water, trees, traffic, metro, walls,
-landmark models, labels in English and Hindi and an About panel. Baked scenes are not in the repo:
+Phases 0 to 4 and Phase 4R Session A are done: data fetched, scene baked, and the 3D city streams
+in the browser (`make web`) with light for any hour, weather and rain, facades, shadows, water,
+trees, traffic, metro, walls, landmark models, clickable places, roads and bridges with cards and
+search, labels in English and Hindi and an About panel. Baked scenes are not in the repo:
 after `make fetch`, run `make scene` and `make scene-check` (about two minutes). The repo is public at
 `https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the measured results and the
 remaining work.
@@ -35,19 +36,21 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It does the first half of the realism pass (Phase 4R):
+Then paste this as the first message. It does the second half of the realism pass (Phase 4R):
 
 ```
 Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/16_REALISM_SPEC.md,
-config/realism.yaml, config/pois.yaml and the city-twin-realism skill.
-Phases 0-4 are done. If apps/web/public/scene/current.json is missing, run make fetch, make scene
-and make scene-check first (data and scenes are not in git).
-1. Do Phase 4R Session A from MASTER_BUILD_PROMPT.md: weather and wet streets, clickable places,
-   clickable roads, bridges and flyovers.
+config/realism.yaml and the city-twin-realism skill.
+Phases 0-4 and Phase 4R Session A are done. If apps/web/public/scene/current.json is missing,
+run make fetch, make scene and make scene-check first (data and scenes are not in git).
+1. Do Phase 4R Session B from MASTER_BUILD_PROMPT.md: vehicles with the configured mix and
+   parked vehicles along bazaars, metro station models and trains with dwell, people with
+   umbrellas in rain, the street-level look-around with panorama export, and the About lines.
+   Bus routes stay out until a licensed feed exists (docs/14 #78).
 2. Check with make test, make lint, make scene-check and make ui-test.
 3. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Session A's checks. Session B (vehicles, people, look-around) is the next session.
+Stop after Phase 4R's acceptance checks (docs/16 section 13).
 ```
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from

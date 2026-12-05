@@ -47,6 +47,22 @@ export function sharedLight() {
     shadowMap: { value: null as Texture | null },
     shadowMatrix: { value: new Matrix4() },
     shadowTexel: { value: 1 / 2048 },
+    /** Weather (docs/16 section 1): how dark shadows are (1 sharp, 0 none under thick cloud). */
+    shadowStrength: { value: 1 },
+    /** 0 dry to 1 soaked: darker, glossier ground, roads and roofs; puddles on flat paving. */
+    wetness: { value: 0 },
+    /** Rain falling now (0 to 1): ripples, streaks. */
+    rain: { value: 0 },
+    /** Cloud cover in the sky (0 to 1) and moving cloud shadows on the ground (0 to 1). */
+    clouds: { value: 0.08 },
+    cloudShadow: { value: 0 },
+    /** Puddles start where paving x flatness x noise passes this (config/realism.yaml). */
+    puddleThreshold: { value: 0.55 },
+    wetAlbedo: { value: 0.7 },
+    /** 0 under reduced motion: no ripples. */
+    motion: { value: 1 },
+    /** 1 at High and Ultra: wet paving shows smeared reflections of street lights at night. */
+    smear: { value: 0 },
     /** Depth bias in the map's 0-1 depth units (about half a metre, set per update). */
     shadowBias: { value: 0.0001 },
   };
@@ -69,6 +85,14 @@ export const LIGHT_UNIFORMS = /* glsl */ `
   uniform float night;
   uniform float time;
   uniform float imageryGain;
+  uniform float wetness;
+  uniform float rain;
+  uniform float clouds;
+  uniform float cloudShadow;
+  uniform float puddleThreshold;
+  uniform float wetAlbedo;
+  uniform float motion;
+  uniform float smear;
 `;
 
 /** Height haze, integrated along the view ray, with a warm glow toward the sun. */
@@ -88,7 +112,8 @@ export const FOG = /* glsl */ `
   }
 `;
 
-/** Small integer hashes for generated variety (stable per building, floor and bay). */
+/** Small integer hashes for generated variety (stable per building, floor and bay), and value
+ * noise built on them. */
 export const HASH = /* glsl */ `
   float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -99,6 +124,70 @@ export const HASH = /* glsl */ `
     p3 = fract(p3 * 0.1031);
     p3 += dot(p3, p3.zyx + 31.32);
     return fract((p3.x + p3.y) * p3.z);
+  }
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash12(i);
+    float b = hash12(i + vec2(1.0, 0.0));
+    float c = hash12(i + vec2(0.0, 1.0));
+    float d = hash12(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+`;
+
+/** Moving cloud shadows on clear and haze days (docs/16 section 2): a slow noise mask on the sun.
+ * Needs HASH and LIGHT_UNIFORMS. */
+export const CLOUD_SHADE = /* glsl */ `
+  float cloudShade(vec3 world) {
+    if (cloudShadow < 0.01) return 1.0;
+    vec2 p = world.xz / 1400.0 + vec2(time * 0.004, time * 0.0025) * motion;
+    float n = valueNoise(p) * 0.65 + valueNoise(p * 2.7) * 0.35;
+    return 1.0 - cloudShadow * 0.5 * smoothstep(0.52, 0.72, n);
+  }
+`;
+
+/**
+ * Wet surfaces (docs/16 section 1): darker albedo, a sky-coloured sheen by the Fresnel term, and
+ * puddles where paving x flatness x noise passes a threshold that falls as wetness rises; ripple
+ * rings while it rains (none under reduced motion); at night a warm smear of street light.
+ * Needs HASH and LIGHT_UNIFORMS. `paved` 0 to 1, `flatness` 0 to 1.
+ */
+export const WET = /* glsl */ `
+  float ripples(vec2 p) {
+    vec2 cell = floor(p / 1.3);
+    float rings = 0.0;
+    for (int j = 0; j < 2; j++) {
+      vec2 c = cell + vec2(float(j), 0.0);
+      float h = hash12(c);
+      vec2 centre = (c + vec2(h, fract(h * 7.3))) * 1.3;
+      float t = fract(time * 0.9 + h);
+      float d = distance(p, centre);
+      rings += (1.0 - smoothstep(0.0, 0.05, abs(d - t * 0.6))) * (1.0 - t);
+    }
+    return rings;
+  }
+  vec3 wetten(vec3 lit, vec3 world, float paved, float flatness) {
+    if (wetness < 0.002) return lit;
+    vec3 v = normalize(cameraPosition - world);
+    float fresnel = 0.03 + 0.97 * pow(1.0 - max(v.y, 0.0), 5.0);
+    float n = valueNoise(world.xz * 0.28) * 0.6 + valueNoise(world.xz * 0.07) * 0.4;
+    float pool = smoothstep(0.0, 0.08, n * paved * flatness - (1.0 - puddleThreshold * wetness));
+    vec3 colour = lit * mix(1.0, wetAlbedo, wetness) * mix(1.0, 0.55, pool);
+    vec3 sky = mix(horizon, zenith, 0.35) * 0.85 + vec3(1.0, 0.55, 0.22) * night * 0.05;
+    float gloss = wetness * mix(0.35 * paved + 0.1, 1.0, pool);
+    colour = mix(colour, sky, clamp(gloss * fresnel, 0.0, 0.9));
+    colour += sky * pool * rain * motion * ripples(world.xz) * 0.35;
+    // At night, lights smear across wet paving toward the eye (generated, High and Ultra).
+    if (smear > 0.5 && night > 0.05) {
+      vec2 fwd = normalize(world.xz - cameraPosition.xz + vec2(1e-4));
+      vec2 rgt = vec2(-fwd.y, fwd.x);
+      vec2 q = vec2(dot(world.xz, rgt) * 0.22, dot(world.xz, fwd) * 0.018);
+      float streak = smoothstep(0.58, 0.92, valueNoise(q)) * (0.5 + 0.5 * valueNoise(q * 3.1));
+      colour += vec3(1.0, 0.58, 0.26) * night * wetness * (0.3 * paved + pool) * streak * 0.55 * fresnel * 4.0;
+    }
+    return colour;
   }
 `;
 
@@ -130,6 +219,7 @@ export const SHADOW = /* glsl */ `
   uniform mat4 shadowMatrix;
   uniform float shadowTexel;
   uniform float shadowBias;
+  uniform float shadowStrength;
   float unpackDepth(vec4 c) {
     return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0));
   }
@@ -148,7 +238,7 @@ export const SHADOW = /* glsl */ `
     // Fade out toward the edge of the shadow box so its border never shows.
     vec2 e = min(s.xy, 1.0 - s.xy);
     float edge = smoothstep(0.0, 0.08, min(e.x, e.y));
-    return mix(1.0, lit / 9.0, edge);
+    return mix(1.0, lit / 9.0, edge * shadowStrength);
   }
 `;
 
@@ -168,6 +258,9 @@ export const buildingVertex = /* glsl */ `
   uniform highp sampler2D dataTex;
   uniform int dataWidth;
   uniform float skirtM;
+  uniform float tileId;
+  uniform vec2 highlight;
+  flat out float vHi;
   out vec3 vWorld;
   out vec3 vNormal;
   out vec2 vFacade;
@@ -187,6 +280,7 @@ export const buildingVertex = /* glsl */ `
     vNormal = roof ? vec3(0.0, 1.0, 0.0) : normalize(vec3(aN.x, 0.0, aN.y));
     vRoof = vec4(pow(d0.rgb, vec3(2.2)), floor(d0.a * 255.0 + 0.5));
     vInfo = vec4(height, d1.b, floor(d1.a * 255.0 + 0.5), roof ? 1.0 : 0.0);
+    vHi = abs(tileId - highlight.x) < 0.5 && abs(aB - highlight.y) < 0.5 ? 1.0 : 0.0;
     vec4 world = modelMatrix * vec4(position, 1.0);
     vWorld = world.xyz;
     gl_Position = projectionMatrix * viewMatrix * world;
@@ -201,6 +295,7 @@ export const buildingFragment = /* glsl */ `
   in vec2 vFacade;
   flat in vec4 vRoof;
   flat in vec4 vInfo;
+  flat in float vHi;
   ${LIGHT_UNIFORMS}
   uniform float farMode;
   uniform highp sampler2D residentTex;
@@ -217,6 +312,8 @@ export const buildingFragment = /* glsl */ `
   ${FOG}
   ${HASH}
   ${SHADOW}
+  ${CLOUD_SHADE}
+  ${WET}
 
   // Jaipur wall colours (generated): lime plaster, sandstone, ochre, terracotta, whitewash, concrete.
   vec3 wallColour(float seed, float cls) {
@@ -332,10 +429,15 @@ export const buildingFragment = /* glsl */ `
       // Wall ambient occlusion: the bottom 3 m darken toward the street (docs/05 section 9).
       albedo *= mix(0.55, 1.0, smoothstep(0.0, 3.0, vFacade.y));
     }
-    float shade = sunShadow(vWorld, n);
+    float shade = sunShadow(vWorld, n) * cloudShade(vWorld);
     float ndl = max(dot(n, sunDir), 0.0);
     vec3 ambient = mix(groundAmbient, skyAmbient, 0.5 + 0.5 * n.y);
-    vec3 colour = albedo * (sunColor * ndl * shade + ambient) + emit;
+    vec3 colour = albedo * (sunColor * ndl * shade + ambient);
+    // Rain darkens roofs (flat, no puddles drawn) and, less, the walls.
+    colour = roof ? wetten(colour, vWorld, 0.3, 0.0) : colour * mix(1.0, 0.85, wetness);
+    colour += emit;
+    // The selected or hovered building (docs/16 section 3.4): marigold, readable day and night.
+    colour = mix(colour, vec3(0.94, 0.55, 0.06) * (0.6 + 0.6 * max(dot(n, sunDir), 0.0)) + vec3(0.25, 0.12, 0.0), vHi * 0.75);
     gl_FragColor = vec4(applyFog(colour, vWorld), 1.0);
     ${OUTPUT}
   }
@@ -387,6 +489,8 @@ export const groundFragment = /* glsl */ `
   ${FOG}
   ${HASH}
   ${SHADOW}
+  ${CLOUD_SHADE}
+  ${WET}
 
   vec2 rectUv(vec4 r) {
     return vec2((vGrid.x - r.x) / r.z, (r.y - vGrid.y) / r.w);
@@ -403,9 +507,10 @@ export const groundFragment = /* glsl */ `
     float ao = aoOn > 0.5 ? texture(aoTex, rectUv(aoRect)).r : 1.0;
     vec3 mask = maskOn > 0.5 ? texture(maskTex, rectUv(maskRect)).rgb : vec3(0.0);
     vec3 n = normalize(vNormal);
-    float shade = sunShadow(vWorld, n);
+    float shade = sunShadow(vWorld, n) * cloudShade(vWorld);
     vec3 light = sunColor * max(dot(n, sunDir), 0.0) * shade + skyAmbient * (0.55 + 0.45 * n.y);
     vec3 colour = albedo * light * mix(1.0, ao, 0.85);
+    colour = wetten(colour, vWorld, mask.b, smoothstep(0.985, 0.998, n.y));
     // Night: paved surfaces darken a little more, and streets glow sodium-warm (generated).
     float paved = mask.b * mask.b;
     colour *= 1.0 - 0.25 * paved * night;
@@ -432,6 +537,7 @@ export const skyFragment = /* glsl */ `
   precision highp float;
   in vec3 vDir;
   ${LIGHT_UNIFORMS}
+  ${HASH}
   void main() {
     vec3 d = normalize(vDir);
     float up = max(d.y, 0.0);
@@ -442,8 +548,16 @@ export const skyFragment = /* glsl */ `
     float mu = max(dot(d, sunDir), 0.0);
     float day = 1.0 - night;
     sky += sunColor * (0.06 * pow(mu, 8.0) + 0.22 * pow(mu, 64.0)) * day;
-    // The sun's disc, a little larger than life so it reads on screen.
-    sky += sunColor * 6.0 * smoothstep(0.99955, 0.99975, mu) * step(-0.02, sunDir.y);
+    // The sun's disc, a little larger than life so it reads on screen, hidden by thick cloud.
+    sky += sunColor * 6.0 * smoothstep(0.99955, 0.99975, mu) * step(-0.02, sunDir.y) * (1.0 - smoothstep(0.4, 0.8, clouds));
+    // A cloud layer: noise on a plane above the city, drifting with time (generated).
+    if (d.y > 0.0 && clouds > 0.01) {
+      vec2 p = d.xz / (d.y + 0.08) * 1.6 + vec2(time * 0.006, time * 0.003) * motion;
+      float n = valueNoise(p) * 0.55 + valueNoise(p * 2.3) * 0.3 + valueNoise(p * 5.1) * 0.15;
+      float cover = smoothstep(1.0 - clouds, 1.0 - clouds + 0.25, n) * smoothstep(0.0, 0.12, d.y);
+      vec3 cloud = mix(skyAmbient * 0.9, sunColor * 0.35 + skyAmbient * 0.6, 0.5 + 0.5 * mu) * (1.0 - night * 0.7);
+      sky = mix(sky, cloud, cover * 0.9);
+    }
     gl_FragColor = vec4(sky, 1.0);
     ${OUTPUT}
   }
@@ -453,9 +567,10 @@ export const starsVertex = /* glsl */ `
   precision highp float;
   in float aBright;
   uniform float stars;
+  uniform float clouds;
   out float vAlpha;
   void main() {
-    vAlpha = stars * aBright;
+    vAlpha = stars * aBright * (1.0 - smoothstep(0.3, 0.7, clouds));
     vec4 world = modelMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * viewMatrix * world;
     gl_Position.z = 0.0;

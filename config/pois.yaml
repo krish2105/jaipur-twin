@@ -1,32 +1,45 @@
 # Clickable places (docs/16 section 3).
-# Source: Overture Maps places, current schema (basic_category, taxonomy.hierarchy).
-# The category keys below are MATCH HINTS. In Phase 4R, list the real taxonomy values present in the
-# Jaipur extract and correct these lists before baking. Do not assume a value exists.
+# Source: Overture Maps places, current schema (basic_category, taxonomy.primary, taxonomy.hierarchy).
+# The match lists below were written in Phase 4R (6 Dec 2026) from the values ACTUALLY PRESENT in the
+# Jaipur extract (eval/results/scene/places_taxonomy.json lists them with counts). A place joins the
+# first group, in the order below, whose list holds its primary category, its basic category or any
+# level of its hierarchy.
 
 filters:
   min_confidence: 0.6
-  operating_status: [open]
+  # Overture leaves operating_status empty for almost every Jaipur place (73,605 of 73,688 in the
+  # 2026-11-18.0 extract; 82 open, 1 temporarily closed). Keeping only "open" would drop nearly all
+  # of them, so a place is kept unless it is marked closed.
+  exclude_operating_status: [permanently_closed, temporarily_closed, closed]
   require_name: true
-  max_per_tile: 120                  # by rank, per 1 km tile
+  max_per_tile: 120                  # icons, by rank, per 1 km tile (all kept places stay clickable)
   chunk_budget_kb_compressed: 60
+  # Sensitive sites (docs/16 section 3.2): not baked at all.
+  exclude_categories: [military_site, police_station, prison, correctional_facility]
 
 confidence_bands:                    # shown on the card
   high: 0.85
   medium: 0.7
   low: 0.6
 
-groups:                              # chip → taxonomy match hints (top-level or basic categories)
-  sights:    { label: "Sights",    label_hi: "दर्शनीय स्थल", default_on: true,  match: [attractions_and_activities, landmark_and_historical_building, museum, monument, fort, palace, viewpoint, zoo, garden] }
-  hotels:    { label: "Hotels",    label_hi: "होटल",        default_on: false, match: [accommodation, hotel, resort, heritage_hotel, guest_house, hostel] }
-  food:      { label: "Food",      label_hi: "खान-पान",     default_on: false, match: [food_and_drink, restaurant, cafe, sweet_shop, bakery, street_food] }
-  shopping:  { label: "Shopping",  label_hi: "खरीदारी",     default_on: false, match: [shopping, shopping_mall, market, jewelry_store, textile_store, handicrafts] }
-  health:    { label: "Health",    label_hi: "स्वास्थ्य",     default_on: false, match: [health_and_medical, hospital, clinic, pharmacy] }
-  transit:   { label: "Transit",   label_hi: "परिवहन",      default_on: true,  match: [travel_and_transportation, metro_station, train_station, bus_station, airport] }
-  education: { label: "Education", label_hi: "शिक्षा",       default_on: false, match: [education, university, college, school] }
-  worship:   { label: "Worship",   label_hi: "पूजा स्थल",    default_on: false, match: [religious_organization, hindu_temple, mosque, church, gurudwara, jain_temple] }
-  parks:     { label: "Parks",     label_hi: "उद्यान",       default_on: false, match: [park, garden, stadium, sports_complex] }
+groups:                              # chip -> categories present in the extract
+  health:    { label: "Health",    label_hi: "स्वास्थ्य",     glyph: "+", default_on: false, match: [health_care, pharmacy_and_drug_store, pharmacy] }
+  transit:   { label: "Transit",   label_hi: "परिवहन",      glyph: "T", default_on: true,  match: [bus_station, train_station, airport, airport_terminal, public_transit_facility_or_service, air_transport_facility_or_service] }
+  sights:    { label: "Sights",    label_hi: "दर्शनीय स्थल", glyph: "★", default_on: true,  match: [historic_site, monument, fort, palace, museum, history_museum, art_museum, civilization_museum, textile_museum, art_gallery, zoo, wildlife_sanctuary, observatory, sculpture_statue, memorial_site, cultural_center, amusement_park, water_park, public_fountain] }
+  worship:   { label: "Worship",   label_hi: "पूजा स्थल",    glyph: "W", default_on: false, match: [place_of_worship, religious_organization] }
+  parks:     { label: "Parks",     label_hi: "उद्यान",       glyph: "P", default_on: false, match: [park, national_park, stadium_arena, cricket_ground] }
+  hotels:    { label: "Hotels",    label_hi: "होटल",        glyph: "H", default_on: false, match: [lodging] }
+  food:      { label: "Food",      label_hi: "खान-पान",     glyph: "F", default_on: false, match: [food_and_drink] }
+  education: { label: "Education", label_hi: "शिक्षा",       glyph: "E", default_on: false, match: [education] }
+  shopping:  { label: "Shopping",  label_hi: "खरीदारी",     glyph: "S", default_on: false, match: [shopping] }
+  # Clickable through their building and findable by search, but no chip (docs/16 section 3.1).
+  other:     { label: "Other",     label_hi: "अन्य",        glyph: "·", default_on: false, chip: false, match: [government_office, bank_or_credit_union, atm, gas_station, fueling_station, movie_theater, library] }
 
-rank_order: [hero_landmark, hospital, metro_station, sights, hotels, shopping_mall, everything_else]
+# Rank for icons (1 first): hospitals, metro and train stations and sights with high confidence;
+# then hotels and malls; then the rest. No place is ranked by quality: only by kind.
+rank:
+  1: [hospital, train_station, airport, metro_station, historic_site, monument, fort, palace, museum]
+  2: [hotel, resort, shopping_mall, market, stadium_arena, park, bus_station]
 
 card:
   fields: [name, name_hi, category, address, phone, website, source, confidence_band, nearest_metro, building_height]

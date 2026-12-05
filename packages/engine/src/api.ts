@@ -99,6 +99,8 @@ export interface MountOptions {
   reducedMotion?: boolean;
   /** Start at this time of day (minutes IST); default the Golden hour preset. */
   minutesIST?: number;
+  /** Start in this weather, without a cross-fade (deep links). */
+  weather?: 'clear' | 'haze' | 'overcast' | 'light_rain';
 }
 
 /** Counters for tests and the Playwright probe. Measured values only. */
@@ -159,6 +161,30 @@ export interface AboutData {
   sunDate: string;
 }
 
+export type { Card, CardField } from './cards';
+
+/** A place category chip, from the manifest (config/pois.yaml). */
+export interface PlaceGroupInfo {
+  id: string;
+  label: string;
+  label_hi: string;
+  glyph: string;
+  default_on: boolean;
+  chip: boolean;
+}
+
+/** A search hit (docs/16 section 3.4): a landmark, a label or a place, with where it is. */
+export interface SearchResult {
+  name: string;
+  nameHi: string;
+  /** landmark, locality, ward, water, bazaar, gate, or a place group id. */
+  kind: string;
+  x: number;
+  z: number;
+  /** A place reference for openCard, a landmark id, or empty. */
+  ref: string;
+}
+
 /** A landmark fly-to chip (config/landmarks.yaml `chip: true`). */
 export interface LandmarkChip {
   id: string;
@@ -184,6 +210,21 @@ export interface Engine {
   timePresets(): Record<'sunrise' | 'midday' | 'golden' | 'night', number> | null;
   setDatePreset(preset: DatePreset): void;
   setLayer(id: LayerId, on: boolean): void;
+  /** Weather preset (docs/16 section 1), cross-faded over 8 s unless `instant`. */
+  setWeather(id: 'clear' | 'haze' | 'overcast' | 'light_rain', instant?: boolean): void;
+  /** Place groups shown as icons (docs/16 section 3.4). */
+  setPlaceGroups(ids: string[]): void;
+  placeGroups(): { groups: PlaceGroupInfo[]; on: string[] };
+  /** The card for a place ("cx_cy_i") or a landmark ("l:<id>"); also highlights its building. */
+  openCard(ref: string): Promise<import('./cards').Card | null>;
+  /** The card for what is under a screen point (buildings, places, roads, bridges, landmarks). */
+  pickAt(clientX: number, clientY: number): Promise<import('./cards').Card | null>;
+  clearHighlight(): void;
+  search(text: string): Promise<SearchResult[]>;
+  flyToPoint(x: number, z: number, eye?: number): Promise<void>;
+  /** Fly to a point and circle it once; a cut and no orbit under reduced motion. */
+  orbitAround(x: number, z: number): Promise<void>;
+  getWeather(): { id: 'clear' | 'haze' | 'overcast' | 'light_rain'; wetness: number } | null;
   /** Label language; Hindi falls back to English where the map has no Hindi name. */
   setLanguage(lang: 'en' | 'hi'): void;
   /** Slow automatic orbit. Refused (returns false) under reduced motion. */

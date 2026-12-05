@@ -1,19 +1,19 @@
 {
   "link": "20 Mbit/s, 40 ms latency, gzip for .js .css .html .json .bin (apps/web/scripts/serve.mjs)",
   "viewport": "1600x900",
-  "first_paint_s": 0.93,
-  "time_to_first_building_s": 1.92,
-  "first_view_complete_s": 3.02,
-  "first_paint_mb": 0.97,
-  "first_view_complete_mb": 5.74,
+  "first_paint_s": 1.03,
+  "time_to_first_building_s": 2.04,
+  "first_view_complete_s": 3.27,
+  "first_paint_mb": 0.98,
+  "first_view_complete_mb": 6.08,
   "files_before_first_paint": [
     {
       "file": "scene/sat_lo.jpg",
       "kb": 293.6
     },
     {
-      "file": "/assets/index-DbqhrwtU.js",
-      "kb": 248
+      "file": "/assets/index-DXfRjGNt.js",
+      "kb": 260
     },
     {
       "file": "scene/height_lo.png",
@@ -33,7 +33,7 @@
     },
     {
       "file": "scene/manifest.json",
-      "kb": 13.2
+      "kb": 15.4
     },
     {
       "file": "scene/labels.json",
@@ -52,8 +52,8 @@
       "kb": 6.3
     },
     {
-      "file": "/assets/index-DPNVNTkR.css",
-      "kb": 2.8
+      "file": "/assets/index-JDDrUu4Q.css",
+      "kb": 3.5
     },
     {
       "file": "/",
@@ -68,19 +68,19 @@
       "kb": 0.3
     },
     {
-      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "file": "/assets/chunk.worker-cNOGc2yi.js",
       "kb": 0.3
     },
     {
-      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "file": "/assets/chunk.worker-cNOGc2yi.js",
       "kb": 0
     },
     {
-      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "file": "/assets/chunk.worker-cNOGc2yi.js",
       "kb": 0
     },
     {
-      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "file": "/assets/chunk.worker-cNOGc2yi.js",
       "kb": 0
     }
   ],
@@ -118,8 +118,8 @@
       "kb": 293.6
     },
     {
-      "file": "/assets/index-DbqhrwtU.js",
-      "kb": 248
+      "file": "/assets/index-DXfRjGNt.js",
+      "kb": 260
     },
     {
       "file": "scene/height_lo.png",
@@ -186,12 +186,28 @@
       "kb": 42.3
     },
     {
+      "file": "scene/pois_4_4.json",
+      "kb": 41.2
+    },
+    {
+      "file": "scene/pois_3_4.json",
+      "kb": 39.9
+    },
+    {
       "file": "scene/h_6_5.png",
       "kb": 38.8
     },
     {
       "file": "/assets/poppins-devanagari-600-normal-STEjXBNN.woff2",
       "kb": 38.6
+    },
+    {
+      "file": "scene/pois_4_3.json",
+      "kb": 37.5
+    },
+    {
+      "file": "scene/pois_3_3.json",
+      "kb": 37
     },
     {
       "file": "scene/h_4_5.png",
@@ -214,6 +230,10 @@
       "kb": 30.1
     },
     {
+      "file": "scene/pois_4_5.json",
+      "kb": 29.7
+    },
+    {
       "file": "scene/h_6_6.png",
       "kb": 29.4
     },
@@ -224,26 +244,6 @@
     {
       "file": "scene/h_3_5.png",
       "kb": 28.5
-    },
-    {
-      "file": "scene/h_5_2.png",
-      "kb": 27.9
-    },
-    {
-      "file": "scene/h_6_3.png",
-      "kb": 27.6
-    },
-    {
-      "file": "scene/h_3_6.png",
-      "kb": 27.6
-    },
-    {
-      "file": "scene/h_4_2.png",
-      "kb": 27.6
-    },
-    {
-      "file": "scene/h_7_4.png",
-      "kb": 25.3
     }
   ],
   "console_errors": []

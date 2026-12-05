@@ -467,3 +467,85 @@ def test_about_text_keeps_only_the_entries_whose_condition_holds() -> None:
     assert "derived from the mapped wall" in limits
     assert "not mapped" not in limits
     assert "get no model" not in limits
+
+
+# ---- Phase 4R: places, road names, structures ----
+
+
+def test_places_join_the_first_group_that_lists_one_of_their_categories() -> None:
+    from scripts.scene import build_places as bp
+
+    cfg = bp.load_pois()
+    groups, exclude = cfg["groups"], set(cfg["filters"]["exclude_categories"])
+    assert bp.group_of({"health_care", "hospital"}, groups, exclude) == "health"
+    assert bp.group_of({"shopping", "pharmacy_and_drug_store"}, groups, exclude) == "health"
+    assert bp.group_of({"lodging", "hotel"}, groups, exclude) == "hotels"
+    assert bp.group_of({"community_and_government", "military_site"}, groups, exclude) is None
+    assert bp.group_of({"services_and_business"}, groups, exclude) is None
+    assert bp.rank_of({"hospital"}, cfg["rank"]) == 1
+    assert bp.rank_of({"hotel"}, cfg["rank"]) == 2
+    assert bp.rank_of({"restaurant"}, cfg["rank"]) == 3
+
+
+def test_curated_names_match_by_name_only_and_never_loosely() -> None:
+    from scripts.scene.build_places import match_quality
+
+    assert match_quality("Rambagh Palace", "Rambagh Palace") == 3
+    assert match_quality("GT Central", "GT Central Mall") == 2
+    assert match_quality("Trident Jaipur", "Jaipur") == 0
+    assert match_quality("CK Birla Hospital", "Birla Hospital") == 0
+    assert match_quality("Jaipur Marriott Hotel", "Marriott") == 0
+
+
+def test_curated_seeds_that_do_not_match_are_reported_not_placed() -> None:
+    from scripts.scene import build_places as bp
+
+    place = bp.Place(
+        "", "o1", "Rambagh Palace", "", 0, 0, "hotels", 2, "hotel", 0.9, "meta", "", "", ""
+    )
+    cfg = {
+        "curated": {
+            "luxury_hotels": {
+                "tag_until_confirmed": "Luxury hotel",
+                "names": ["Rambagh Palace", "Nowhere Hotel"],
+            }
+        }
+    }
+    report = bp.match_curated([place], cfg, set())
+    assert report["luxury_hotels"]["unmatched"] == ["Nowhere Hotel"]
+    assert place.tag == "Luxury hotel" and place.rank == 1
+    assert "star" not in place.tag.lower()
+
+
+def test_bridge_pieces_are_told_apart_by_what_they_cross() -> None:
+    import shapely
+
+    from scripts.scene import build_chunks, jtc1
+
+    code = build_chunks.CLASS_CODE
+    geoms = np.array(
+        [
+            shapely.LineString([(0, 0), (100, 0)]),  # road bridge over the rail line below
+            shapely.LineString([(50, -50), (50, 50)]),  # the rail line
+            shapely.LineString([(0, 500), (100, 500)]),  # road bridge over water
+            shapely.LineString([(0, 900), (100, 900)]),  # road bridge over nothing mapped
+            shapely.LineString([(0, 1200), (100, 1200)]),  # tunnel
+        ],
+        dtype=object,
+    )
+    roads = build_chunks.Roads(
+        geoms,
+        np.array(
+            [code["primary"], code["rail"], code["primary"], code["primary"], code["primary"]],
+            np.uint8,
+        ),
+        np.full(5, 10, np.float32),
+        np.array(
+            [jtc1.ROAD_BRIDGE, 0, jtc1.ROAD_BRIDGE, jtc1.ROAD_BRIDGE, jtc1.ROAD_TUNNEL], np.uint8
+        ),
+        np.zeros(5, np.int8),
+        np.array(["A", None, "B", "C", "D"], dtype=object),
+    )
+    water = np.array([shapely.box(40, 480, 60, 520)], dtype=object)
+    kinds = [build_chunks.STRUCTURES[k] for k in build_chunks.structure_kinds(roads, water)]
+    assert kinds == ["rail_overbridge", "", "bridge", "flyover", "underpass"]

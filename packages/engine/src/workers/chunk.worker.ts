@@ -82,7 +82,8 @@ async function load(request: Extract<WorkerRequest, { type: 'load' }>): Promise<
       const message: WorkerResponse = {
         type: 'tile', id: request.id, t, mesh, roads, traffic, landmarks: pass?.hits ?? [], ms: performance.now() - started,
       };
-      const transfer = [...meshTransfer(mesh), ...ribbonTransfer(roads.roads), ...ribbonTransfer(roads.bridges)];
+      const transfer = [...meshTransfer(mesh), ...ribbonTransfer(roads.roads), ...ribbonTransfer(roads.bridges), ...ribbonTransfer(roads.structures)];
+      if (roads.pieces) transfer.push(roads.pieces.buffer as ArrayBuffer, roads.lengths!.buffer as ArrayBuffer);
       if (traffic) transfer.push(traffic.buffer as ArrayBuffer);
       postMessage(message, { transfer });
     }

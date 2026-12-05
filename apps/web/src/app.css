@@ -439,7 +439,8 @@ body {
 }
 
 .dock__presets,
-.dock__dates {
+.dock__dates,
+.dock__weather {
   display: flex;
   gap: 4px;
 }
@@ -612,7 +613,8 @@ body {
   }
 
   .dock__presets,
-  .dock__dates {
+  .dock__dates,
+  .dock__weather {
     overflow-x: auto;
   }
 
@@ -626,5 +628,259 @@ body {
 
   .readout__coords {
     display: none;
+  }
+}
+
+/* ---- Phase 4R: places bar, place icons, cards (docs/09 Explore, docs/16 section 3.4) ---- */
+.places-bar {
+  inset-block-start: 104px;
+  inset-inline-end: 16px;
+  inline-size: min(560px, calc(100% - 400px));
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.places-bar__search {
+  position: relative;
+}
+
+.places-bar input {
+  inline-size: 100%;
+  min-block-size: 34px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: var(--ink-800);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+}
+
+.places-bar input:focus-visible,
+.places-bar button:focus-visible,
+.card button:focus-visible,
+.card a:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+.places-bar__results {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--ink-900);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  z-index: 4;
+  max-block-size: 320px;
+  overflow-y: auto;
+}
+
+.places-bar__results button {
+  inline-size: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: start;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.places-bar__results button:hover {
+  background: var(--ink-800);
+}
+
+.places-bar__results small {
+  color: var(--text-dim);
+}
+
+.places-bar__none {
+  padding: 6px 8px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.places-bar__chips {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.places-bar__chips button {
+  white-space: nowrap;
+  min-block-size: 30px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--ink-800);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 2px 10px 2px 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.places-bar__chips button[aria-pressed='true'] {
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+
+.jt-places {
+  z-index: 1;
+}
+
+.jt-place {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50% 50% 50% 0;
+  rotate: -45deg;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  background: var(--ink-800);
+  color: #fff;
+  font: 600 11px/1 var(--font-body);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+.jt-places .jt-place {
+  rotate: 0deg;
+  border-radius: 50% 50% 50% 4px;
+}
+
+.jt-place--chip {
+  inline-size: 20px;
+  block-size: 20px;
+  rotate: 0deg;
+  border-radius: 50%;
+  cursor: inherit;
+}
+
+.jt-place--sights { background: #b4532a; }
+.jt-place--transit { background: #c2185b; }
+.jt-place--health { background: #2f7d5b; }
+.jt-place--hotels { background: #5b4ea0; }
+.jt-place--food { background: #c47d16; }
+.jt-place--shopping { background: #2b6cb0; }
+.jt-place--education { background: #4f6b2a; }
+.jt-place--worship { background: #8a5a2b; }
+.jt-place--parks { background: #3c8d3c; }
+
+.card {
+  inset-block-start: 196px;
+  inset-inline-end: 72px;
+  inline-size: min(340px, calc(100% - 96px));
+  padding: 12px 14px 14px;
+  max-block-size: calc(100% - 330px);
+  overflow-y: auto;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+
+.card__head button {
+  inline-size: 32px;
+  block-size: 32px;
+  flex: none;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: var(--ink-800);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.card__type {
+  margin: 2px 0 0;
+  color: var(--highlight);
+  font-size: 0.8rem;
+}
+
+.card__fields {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 4px;
+}
+
+.card__fields > div {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 8px;
+}
+
+.card__fields dt {
+  color: var(--text-dim);
+}
+
+.card__fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card__fields a {
+  color: var(--highlight);
+}
+
+.card__source {
+  margin: 10px 0 0;
+  color: var(--text-dim);
+  font-size: 0.74rem;
+}
+
+.card__actions {
+  margin-block-start: 10px;
+  display: flex;
+  gap: 6px;
+}
+
+.card__actions button {
+  min-block-size: 32px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: var(--ink-800);
+  color: var(--text);
+  font: inherit;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .places-bar {
+    inset-block-start: 164px;
+    inset-inline: 8px 64px;
+    inline-size: auto;
+  }
+
+  .card {
+    inset-inline: 8px;
+    inset-block: auto 180px;
+    inline-size: auto;
+    max-block-size: 45%;
   }
 }

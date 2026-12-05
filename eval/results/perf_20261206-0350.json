@@ -1,0 +1,20 @@
+{
+  "suite": "perf",
+  "git_sha": "7d4e3500144705f2f56543fd7b7fe76603b99381",
+  "timestamp": "2026-12-06T03:50:32+05:30",
+  "models": [],
+  "dataset_version": {
+    "scene": "apps/web/public/scene/current.json"
+  },
+  "is_synthetic": false,
+  "metrics": {
+    "desktop_high_fps_median_min": 59.9,
+    "phone_lite_fps_median_min": 59.9,
+    "first_view_mb_max": 0.98,
+    "time_to_first_building_s_max": 2.04,
+    "walled_city_view_mb_max": 6.08,
+    "details": "eval/results/ui/fps.json, eval/results/ui/first_view.json"
+  },
+  "n": 4,
+  "split": "Walled City orbit (desktop High, emulated phone Lite), a two-minute flight, first view on a throttled production build"
+}
