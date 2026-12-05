@@ -16,6 +16,40 @@ run `make fetch` again instead. The files themselves are never committed (CLAUDE
 """
 
 
+SUPPORTING_HEADER = """
+## Supporting files
+
+Written by the same fetch steps. They carry no data layer of their own, so they have no record.
+
+| File | What it is |
+|---|---|
+"""
+
+SUPPORTING = {
+    "overture/RELEASE": "The Overture release id, pinned at the first fetch",
+    "s2/selection.json": "The pinned Sentinel-2 dates, scene ids, cloud cover and band links",
+    "wards/wards_jaipur.layer.json": "Bharatlas's layer record for the ward file: licence "
+    "and attribution",
+    "gtfs/SOURCE_README.md": "The GTFS publisher's own README: provenance as they state it",
+}
+
+# The manifest itself, the placeholder that keeps the folder in git, and what macOS adds.
+NOT_DATA = {"MANIFEST.md", ".gitkeep", ".DS_Store"}
+
+
+def unrecorded(records: list[Record], raw_dir: Path) -> list[str]:
+    """Files under data/raw/ that no record describes, as paths relative to it."""
+    recorded = {r.file for r in records}
+    found = (path.relative_to(raw_dir) for path in raw_dir.rglob("*") if path.is_file())
+    return sorted(
+        path.as_posix()
+        for path in found
+        if path.parts[0] != "_records"
+        and path.name not in NOT_DATA
+        and path.as_posix() not in recorded
+    )
+
+
 def cell(text: str) -> str:
     """Keep free text from breaking the table."""
     return text.replace("|", "\\|").replace("\n", " ").strip()
@@ -51,13 +85,24 @@ def render(records: list[Record], raw_dir: Path = RAW) -> str:
         + " |"
         for r in sorted(records, key=lambda r: r.file)
     ]
-    return HEADER + "\n".join(rows) + "\n"
+    text = HEADER + "\n".join(rows) + "\n"
+    others = unrecorded(records, raw_dir)
+    if others:
+        text += SUPPORTING_HEADER + "".join(
+            f"| `{name}` ({size_of(raw_dir / name)}) | "
+            f"{SUPPORTING.get(name, 'Unexpected: no record describes this file')} |\n"
+            for name in others
+        )
+    return text
 
 
 def main() -> int:
     records = read_records(RECORDS)
     (RAW / "MANIFEST.md").write_text(render(records), encoding="utf-8")
-    print(f"wrote data/raw/MANIFEST.md with {len(records)} files")
+    print(
+        f"wrote data/raw/MANIFEST.md with {len(records)} data files "
+        f"and {len(unrecorded(records, RAW))} supporting files"
+    )
     return 0
 
 

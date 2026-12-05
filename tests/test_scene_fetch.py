@@ -1,5 +1,6 @@
 """Pure parts of the Phase 1 fetch scripts. No test here touches the network."""
 
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -79,6 +80,20 @@ def test_manifest_has_one_row_per_record_sorted_by_file(tmp_path: Path) -> None:
     rows = [line for line in text.splitlines() if line.startswith("| `")]
     assert [row.split("`")[1] for row in rows] == ["a.tif", "z.tif"]
     assert "missing" in rows[0]  # the file is not on disk in this test
+
+
+def test_manifest_lists_files_that_have_no_record_of_their_own(tmp_path: Path) -> None:
+    """Phase 1 acceptance: every file in data/raw/ is listed, sidecar files included."""
+    for name in ("a/b.tif", "s2/selection.json", "a/odd.bin", "_records/k.json", ".gitkeep"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+    (tmp_path / "MANIFEST.md").write_text("old", encoding="utf-8")
+    text = write_manifest.render([record("k", "a/b.tif")], tmp_path)
+    listed = [line.split("`")[1] for line in text.splitlines() if line.startswith("| `")]
+    assert listed == ["a/b.tif", "a/odd.bin", "s2/selection.json"]
+    assert "Sentinel-2" in next(line for line in text.splitlines() if "selection.json" in line)
+    assert "no record" in next(line for line in text.splitlines() if "odd.bin" in line)
 
 
 def test_manifest_escapes_pipes_in_free_text(tmp_path: Path) -> None:
@@ -204,6 +219,31 @@ def test_utm_box_snaps_outward_to_the_resolution() -> None:
     left, bottom, right, top = fetch_s2.utm_box(DETAIL, 32643, 40)
     assert all(value % 40 == 0 for value in (left, bottom, right, top))
     assert right - left >= 36_000 and top - bottom >= 36_000
+
+
+def test_dates_are_fetched_three_at_a_time() -> None:
+    together = threading.Barrier(3, timeout=5)  # breaks unless three run at the same moment
+    seen: list[str] = []
+
+    def one(day: str) -> None:
+        together.wait()
+        seen.append(day)
+
+    fetch_s2.fetch_dates(["a", "b", "c", "d", "e", "f"], one)
+    assert sorted(seen) == ["a", "b", "c", "d", "e", "f"]
+
+
+def test_a_failed_date_is_raised_after_the_others_finish() -> None:
+    seen: list[str] = []
+
+    def one(day: str) -> None:
+        if day == "a":
+            raise RuntimeError("boom")
+        seen.append(day)
+
+    with pytest.raises(RuntimeError, match="boom"):
+        fetch_s2.fetch_dates(["a", "b", "c", "d"], one)
+    assert sorted(seen) == ["b", "c", "d"]
 
 
 # ---- open buildings 2.5D ----

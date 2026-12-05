@@ -4,12 +4,15 @@ Picks the clearest post-monsoon dates that cover the whole of DETAIL and REGION,
 the pixels needed from the cloud-optimised band files: red, green, blue and the scene
 classification, at 10 m for DETAIL and from the 40 m overviews for REGION. One GeoTIFF per date
 and extent, in the scenes' own UTM zone. Phase 2 takes the per-pixel median across dates.
+Several dates are read at once: each read waits mostly on the network, so one at a time is slow.
 """
 
 from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Any
 
@@ -43,6 +46,7 @@ BANDS = ("red", "green", "blue", "scl")  # B04, B03, B02, scene classification
 SEASON = ((10, 1), (12, 31))  # post-monsoon, October to December (config/city.yaml imagery.season)
 RES_M = {"detail": 10, "region": 40}
 FULL_COVER = 0.999
+WORKERS = 3  # dates fetched at the same time, as many as the Overture step uses
 
 
 def search(bbox: BBox, year: int, max_cloud: float) -> list[dict[str, Any]]:
@@ -157,6 +161,57 @@ def write_tif(dest, data: np.ndarray, bounds, res: int, epsg: int) -> None:
     part.replace(dest)
 
 
+def fetch_date(day: str, selection: dict[str, Any], boxes: dict[str, BBox]) -> None:
+    """Both extents of one date. Runs in a worker thread, so it opens its own GDAL environment."""
+    day_items = [i for i in selection["items"] if i["date"] == day]
+    epsgs = {i["epsg"] for i in day_items}
+    if len(epsgs) != 1:
+        raise RuntimeError(f"{day}: scenes span UTM zones {epsgs}; mosaicking needs one zone")
+    epsg = epsgs.pop()
+    with rasterio.Env(
+        GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="2"
+    ):
+        for extent, bbox in boxes.items():
+            res = RES_M[extent]
+            dest = OUT / f"s2_{day}_{extent}_{res}m.tif"
+            key = f"s2_{day}_{extent}"
+            if is_done(key, [dest]):
+                print(f"skip  {rel(dest)}", flush=True)
+                continue
+            bounds = utm_box(bbox, epsg, res)
+            data = mosaic(day_items, bounds, res)
+            write_tif(dest, data, bounds, res, epsg)
+            empty = float((data[0] == 0).mean())
+            clouds = [round(i["cloud_cover_pct"], 3) for i in day_items]
+            offsets = sorted({str(i["boa_offset_applied"]) for i in day_items})
+            write_record(
+                Record(
+                    key=key,
+                    file=rel(dest),
+                    dataset=f"Copernicus Sentinel-2 L2A, {day}, bands B04 B03 B02 + SCL at {res} m",
+                    source_url=f"{STAC_SEARCH} ({COLLECTION}); scenes "
+                    + ", ".join(i["id"] for i in day_items),
+                    downloaded=today_ist(),
+                    coverage=f"{extent.upper()} box {fmt_bbox(bbox)}, EPSG:{epsg}",
+                    count=f"{data.shape[2]} x {data.shape[1]} pixels x {len(BANDS)} bands; "
+                    f"{empty:.2%} without data",
+                    licence=f"Copernicus Sentinel data terms: free, full and open; credit "
+                    f'"Contains modified Copernicus Sentinel data {day[:4]}"',
+                    note=f"Scene cloud cover % per tile: {clouds}. Reflectance offset already "
+                    f"applied by the host: {offsets}",
+                )
+            )
+            print(f"done  {rel(dest)}  {data.shape[2]} x {data.shape[1]}", flush=True)
+
+
+def fetch_dates(dates: list[str], one: Callable[[str], None], workers: int = WORKERS) -> None:
+    """Run `one` for every date, `workers` at a time. A failure is raised once the rest finish."""
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(one, day) for day in dates]
+    for future in futures:
+        future.result()
+
+
 def main() -> int:
     imagery = load_city()["imagery"]
     boxes = {"detail": extent_bbox("detail"), "region": extent_bbox("region")}
@@ -198,49 +253,7 @@ def main() -> int:
         selection_file.write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
     print("Sentinel-2 dates:", ", ".join(selection["dates"]))
 
-    with rasterio.Env(
-        GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="2"
-    ):
-        for day in selection["dates"]:
-            day_items = [i for i in selection["items"] if i["date"] == day]
-            epsgs = {i["epsg"] for i in day_items}
-            if len(epsgs) != 1:
-                raise RuntimeError(
-                    f"{day}: scenes span UTM zones {epsgs}; mosaicking needs one zone"
-                )
-            epsg = epsgs.pop()
-            for extent, bbox in boxes.items():
-                res = RES_M[extent]
-                dest = OUT / f"s2_{day}_{extent}_{res}m.tif"
-                key = f"s2_{day}_{extent}"
-                if is_done(key, [dest]):
-                    print(f"skip  {rel(dest)}")
-                    continue
-                bounds = utm_box(bbox, epsg, res)
-                data = mosaic(day_items, bounds, res)
-                write_tif(dest, data, bounds, res, epsg)
-                empty = float((data[0] == 0).mean())
-                clouds = [round(i["cloud_cover_pct"], 3) for i in day_items]
-                offsets = sorted({str(i["boa_offset_applied"]) for i in day_items})
-                write_record(
-                    Record(
-                        key=key,
-                        file=rel(dest),
-                        dataset=f"Copernicus Sentinel-2 L2A, {day}, "
-                        f"bands B04 B03 B02 + SCL at {res} m",
-                        source_url=f"{STAC_SEARCH} ({COLLECTION}); scenes "
-                        + ", ".join(i["id"] for i in day_items),
-                        downloaded=today_ist(),
-                        coverage=f"{extent.upper()} box {fmt_bbox(bbox)}, EPSG:{epsg}",
-                        count=f"{data.shape[2]} x {data.shape[1]} pixels x {len(BANDS)} bands; "
-                        f"{empty:.2%} without data",
-                        licence=f"Copernicus Sentinel data terms: free, full and open; credit "
-                        f'"Contains modified Copernicus Sentinel data {day[:4]}"',
-                        note=f"Scene cloud cover % per tile: {clouds}. Reflectance offset already "
-                        f"applied by the host: {offsets}",
-                    )
-                )
-                print(f"done  {rel(dest)}  {data.shape[2]} x {data.shape[1]}", flush=True)
+    fetch_dates(selection["dates"], lambda day: fetch_date(day, selection, boxes))
     return 0
 
 

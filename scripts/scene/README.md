@@ -6,7 +6,8 @@ Written from `docs/03_DATA_SOURCES.md` and `docs/04_SCENE_PIPELINE.md` only (cle
 ## Phase 1: fetch (`make fetch`, done)
 `fetch_all.py` runs every step, then writes `data/raw/MANIFEST.md` and the scene inventory.
 Re-runnable: a file with a record in `data/raw/_records/` is skipped. A failed step is reported,
-the others still run, and the exit status is 1.
+the others still run, and the exit status is 1. Sentinel-2 dates are read three at a time.
+`MANIFEST.md` has one row per recorded data file, then a short table of the supporting files.
 
 | Script | Dataset | Output in `data/raw/` |
 |---|---|---|
