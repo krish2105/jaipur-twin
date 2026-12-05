@@ -130,7 +130,8 @@ None. Phase 1 needs only internet and disk space; no account or key.
 Notes for the owner's machine:
 - A global gitignore hides `data/raw/` completely, so `data/raw/.gitkeep` and `data/raw/MANIFEST.md`
   were added with `git add -f`.
-- The CI workflow ran for the first time on the push of 5 Dec 2026. Check its result on GitHub.
+- The CI workflow ran for the first time on the push of 5 Dec 2026: both jobs passed
+  (Python lint and tests; TypeScript lint, tests and build).
 
 ## Session log
 | Date | What happened |
