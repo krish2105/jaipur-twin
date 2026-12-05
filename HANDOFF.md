@@ -5,12 +5,11 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phase 0 (scaffold) is done. Phase 1 (fetch open data) is half done: every fetch script is written and
-tested, and about half the data is downloaded on the owner's machine. The repo is public at
-`https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the table of what arrived and what did not.
+Phase 0 (scaffold) and Phase 1 (fetch open data) are done. The repo is public at
+`https://github.com/krish2105/jaipur-twin`. `STATUS.md` has what the data shows.
 
 Raw data is never in the repo. On the owner's machine it is in `data/raw/` and `make fetch` skips it.
-On any other machine `make fetch` downloads everything from the start.
+On any other machine `make fetch` downloads everything from the start (1.4 GB on disk).
 
 ## 2. Next action
 
@@ -32,27 +31,8 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It finishes Phase 1 and stops:
-
-```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/03_DATA_SOURCES.md,
-docs/04_SCENE_PIPELINE.md, docs/14_DECISIONS.md and scripts/scene/README.md.
-Phase 0 is done. Phase 1 (fetch open data) is half done: the fetch scripts and their tests are
-committed, but data/raw/ is not in the repo, so check what this machine already has.
-1. Run make install, then make test and make lint. Both must pass before anything else.
-2. Run make fetch. It is re-runnable and skips files already present. It needs internet and no
-   account or API key. If a step fails, show me the error, fix the script and run it again.
-   Run long downloads in the background and tell me the progress.
-3. Finish the Phase 1 acceptance in MASTER_BUILD_PROMPT.md: data/raw/MANIFEST.md lists every file;
-   the inventory has no missing inputs and prints the building count inside DETAIL, the share with
-   a mapped height or floor count, road km by class, named localities and ward polygons, saved to
-   eval/results/scene_inventory_<ts>.json; a second make fetch skips everything.
-4. Do not fetch anything from the Mumbai 3D site. Commit nothing under data/raw/ except
-   MANIFEST.md (git add -f data/raw/MANIFEST.md).
-5. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
-Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Phase 1's acceptance checks and tell me the real building count. Do not start Phase 2.
-```
+Then paste the Phase 2 block from `MASTER_BUILD_PROMPT.md` as the first message, after asking it to
+read `CONTEXT.md`, `STATUS.md`, this file and `CLAUDE.md`.
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from
 `MASTER_BUILD_PROMPT.md`.

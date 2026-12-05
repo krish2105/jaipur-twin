@@ -150,3 +150,16 @@ manifest and inventory are still written for what arrived, and the inventory nam
 documents. It does not relicense third-party data: OpenStreetMap and Overture stay ODbL and their
 own terms, and credits follow `docs/12`. Baked scene files derived from ODbL data carry ODbL duties
 whatever the code licence says: settle how scenes are published before Phase 2 ships one.
+
+Entries 38-39 were made while finishing Phase 1 (5 Dec 2026).
+
+**#38 Sentinel-2 dates are fetched three at a time.** Why: one date at a time took about 10 minutes
+on this connection (file times 16:01 to 16:11); with three workers the last six dates took about 26
+minutes. A single observation, not a benchmark. A failed date is raised after the others finish.
+Change if: the host starts refusing parallel reads.
+
+**#39 `MANIFEST.md` lists supporting files in a second table.** The release pin, the imagery
+selection, the ward layer record and the GTFS publisher's README have no data record, and Phase 1
+asks for every file. Any file with neither a record nor a known purpose is listed as unexpected, so
+a stray download is visible. The per-file records in `_records/` are the manifest's input and are
+not listed.

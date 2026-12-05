@@ -1,22 +1,23 @@
 # STATUS
 
-Last updated: 5 December 2026 (Phase 1 session, stopped part-way at the owner's request).
+Last updated: 5 December 2026 (Phase 1 finished).
 Update this file at the end of every working session.
 
 ## Summary
-**Phase 0 is done. Phase 1 (fetch open data) is in progress: the scripts are written and tested, and
-about half of the data has been downloaded.** The repo is on GitHub at
-`github.com/krish2105/jaipur-twin`. Next: finish Phase 1 with `make fetch` (it resumes), then Phase 2.
+**Phases 0 and 1 are done.** All raw data is downloaded on the owner's machine and the Phase 1
+acceptance checks pass. The repo is on GitHub at `github.com/krish2105/jaipur-twin`.
+Next: Phase 2 (bake the scene).
 
-The Jaipur building count is **still unknown**: the Overture building download was stopped before it
-finished.
+**Jaipur building count inside DETAIL (36 x 36 km): 8,56,246** (856,246), from Overture release
+2026-11-18.0 (source: `eval/results/scene_inventory_20261205-1815.json`). This counts raw
+footprints. Phase 2 cleans them, so the manifest's total will differ and is the one the UI shows.
 
 ## Build status
 | # | Phase | Outcome | Status |
 |---|---|---|---|
 | — | Publish the public repo | `github.com/krish2105/jaipur-twin` | **Done** (5 Dec 2026) |
 | 0 | Orient and scaffold | Repo skeleton, Makefile, CI, blank page with wordmark | **Done** |
-| 1 | Fetch open data | `data/raw/` + manifest; **real building count for Jaipur** | **In progress.** Details below |
+| 1 | Fetch open data | `data/raw/` + manifest; **real building count for Jaipur** | **Done** (5 Dec 2026) |
 | 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | Not started |
 | 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | Not started |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | Not started |
@@ -28,52 +29,52 @@ finished.
 | 9 | Deploy | Public URL | Not started |
 
 ## Phase 1 in detail
-Code: `scripts/scene/` (see its README), run by `make fetch`. Decisions #29–#36 in `docs/14`.
-Raw data lives in `data/raw/` on the machine that fetched it and is **never in the repo**. A clone on
-another machine starts with no data and downloads everything.
+Code: `scripts/scene/` (see its README), run by `make fetch`. Decisions #29-#36 and #38-#39 in
+`docs/14`. Raw data (1.4 GB) lives in `data/raw/` on the machine that fetched it and is **never in
+the repo**, apart from `MANIFEST.md`. A clone on another machine downloads everything.
 
-| Step | Dataset | State on the owner's machine |
-|---|---|---|
-| 1 | Overture Maps, release 2026-11-18.0 (pinned), REGION box | **Not finished.** Only `building_part` (8 rows) arrived. `building`, `segment`, `water`, `land_use`, `land_cover`, `division`, `division_area`, `division_boundary`, `place` remain. The download was slow on this connection |
-| 2 | OpenStreetMap extras via Overpass, DETAIL box | Done: walls and gates, metro, localities, heritage and tourism names |
-| 3 | Copernicus DEM GLO-30 | Done: 4 tiles |
-| 3 | ESA WorldCover 2021 v200 | Done: clipped to REGION |
-| 3 | Sentinel-2 L2A | **Not finished.** Eight dates are chosen and pinned in `data/raw/s2/selection.json` (5, 10, 20, 22 Oct; 4, 11, 24, 29 Nov 2026). No imagery downloaded yet |
-| 3 | Open Buildings 2.5D Temporal 2023, `building_height` | Done: DETAIL at 4 m, from the public bucket. **No Earth Engine account needed** |
-| 4 | Ward boundaries | Done: 150 polygons, via Bharatlas (OpenCity blocks automated downloads) |
-| 4 | Bus GTFS (and metro GTFS) | Done. No licence stated: reference only, never redistributed |
-| 5 | `data/raw/MANIFEST.md` | Written for the 14 files present. **Incomplete** until steps 1 and 3 finish |
-| 6 | Inventory | **Partial:** `eval/results/scene_inventory_20261205-0722.json` lists `buildings`, `segments` and `places` as missing inputs |
-
-### Phase 1 acceptance: not met yet
+### Acceptance
 | Check | Result |
 |---|---|
-| `make fetch` is re-runnable and skips files already present | Built that way and unit-tested (record + file = skip). **A full second run has not been timed or observed** |
-| `MANIFEST.md` complete | No. 14 of the expected files |
-| Printed counts saved to `eval/results/scene_inventory_<ts>.json` | Partly. Building count, height share and road km are missing |
+| `make fetch` is re-runnable and skips files already present | **Pass.** A second run printed 39 `skip` lines and no `done` line |
+| `MANIFEST.md` lists every file | **Pass.** 39 data files and 4 supporting files, 43 on disk (the per-file records in `_records/` are the manifest's own input) |
+| Inventory has no missing inputs and is saved | **Pass.** `eval/results/scene_inventory_20261205-1815.json`, `missing_inputs: []` |
 | `make test`, `make lint` | Pass |
 
-### What the data already shows (source: `eval/results/scene_inventory_20261205-0722.json`)
-- **The ward file is the pre-merger Greater Jaipur corporation only.** All 150 polygons are labelled
-  "Greater Jaipur" and cover 278.53 sq km. The seeds for Hawa Mahal, City Palace and Badi Chaupar fall
-  in no ward. **The Wards layer will have a hole over the Walled City** unless a file for the former
-  Heritage corporation is found. Label the layer "Greater Jaipur wards, pre-merger" until then.
-- **Orange Line geometry is partly mapped:** 15.45 km of track tagged under construction (this figure
-  includes a Pink Line extension way) and 14.33 km tagged proposed. Draw only these, labelled.
-- Pink Line: 26.3 km of operational track mapped (both directions counted).
+Extra checks, run once and not part of the test suite: every raw file opens and reads to the end; a
+count by bounding-box centre without the local grid gives 856,474 buildings (0.03 % from the
+inventory) and the same 198 with a height or floor count; no duplicate building ids.
+
+### What the data shows (source: the inventory file above)
+| Measure, inside DETAIL | Value |
+|---|---|
+| Buildings | 856,246 |
+| Primary source of the footprint | Google Open Buildings 679,465; Microsoft ML Buildings 131,933; OpenStreetMap 44,848 |
+| With a mapped height | 31 |
+| With a floor count | 194 |
+| With either | 198 (0.023 %) |
+| Roads | 16,011.59 km, of which residential 10,849.73, tertiary 1,747.35, service 1,236.73, unknown class 794.09, motorway to tertiary together 2,549.04 |
+| Named localities | 374, of which 95 have a Hindi name |
+| Ward polygons | 150, none invalid, 278.53 sq km |
+| Places | 73,682, of which 31,230 with confidence 0.6 or more |
+| Metro track | 26.3 km operational, 15.45 km under construction, 14.33 km proposed |
+
+- **Almost no building has a mapped height.** The height ladder in Phase 2 will rest on the
+  satellite estimate and the default. How many footprints the satellite raster can serve is not yet
+  measured. Report that split plainly.
+- Road lengths count each mapped line, so a dual carriageway counts twice.
+- **The ward file is the pre-merger Greater Jaipur corporation only.** The seeds for Hawa Mahal,
+  City Palace and Badi Chaupar fall in no ward. **The Wards layer will have a hole over the Walled
+  City** unless a file for the former Heritage corporation is found. Label the layer "Greater Jaipur
+  wards, pre-merger" until then.
+- **Orange Line geometry is partly mapped.** The 15.45 km tagged under construction includes a Pink
+  Line extension way. Draw only what is mapped, labelled.
 - City walls: 53 ways, 27.25 km. City gates: 22, but **only 5 carry a name** (Ajmeri Gate, Bhairav
   Gate, Chand Pol, Man Gate, Suraj Pol). Risk for Phase 2: `must` landmarks such as Sanganeri Gate
   and Tripolia Gate may not snap from this layer and will need another named feature.
-- Named localities inside DETAIL: 374, of which 95 have a Hindi name.
-- Height raster: covers DETAIL fully (see `data/raw/MANIFEST.md` for its statistics).
-
-### To finish Phase 1
-1. `make install` (now installs the `scene` extra), then `make fetch`. It skips what is present and
-   downloads the rest: the Overture themes and the eight Sentinel-2 mosaics.
-2. Check the output: `MANIFEST.md` lists every file; the inventory has no missing inputs and prints
-   the building count, the share with a mapped height or floor count, and road km by class.
-3. Run `make fetch` once more and confirm every line says `skip`.
-4. `git add -f data/raw/MANIFEST.md`, commit the new inventory file, update this file.
+- Metro station names in OpenStreetMap are uneven (for example "Manasarovar" and "Mansarovar Metro
+  Station" both appear). Check them against the operator's list before labelling.
+- Imagery: eight Sentinel-2 dates, 5 Oct to 29 Nov 2026, each with no missing pixels in either box.
 
 ## Earlier work
 | Item | Where | Notes |
@@ -116,16 +117,17 @@ another machine starts with no data and downloads everything.
 5. Who is the native Hindi reviewer?
 
 ## Known unknowns (resolve during the build)
-- Jaipur building count and height-source split (Phase 1 inventory, then Phase 2).
+- Height-source split (Phase 2). The raw building count is known; the baked total is not.
 - Real values for metro headway and train capacity, lane capacity, pedestrian thresholds
   (`config/network.yaml`). The metro GTFS now in `data/raw/gtfs/` is a first thing to check against.
 - 2027 festival dates (`config/events.yaml` → `to_verify`).
-- Which place categories exist in the Jaipur extract (`config/pois.yaml`), once `place` is fetched.
+- Which place categories exist in the Jaipur extract (`config/pois.yaml`): `place` is now fetched,
+  categories not yet listed.
 - Every landmark coordinate and every curated place name: seeds only until the map confirms them.
 - No landmark has a sourced height yet (`curated_heights` is empty).
 
 ## Blockers
-None. Phase 1 needs only internet and disk space; no account or key.
+None.
 
 Notes for the owner's machine:
 - A global gitignore hides `data/raw/` completely, so `data/raw/.gitkeep` and `data/raw/MANIFEST.md`
@@ -139,3 +141,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Kit written; realism spec, government brief, handoff files and project skill added |
 | 2026-12-05 | Phase 0: kit read in full; repo initialised and the kit committed; scaffold built; acceptance checks passed; seven plan changes proposed, none applied |
 | 2026-12-05 | Phase 1 started: all fetch scripts, manifest and inventory written with tests; DEM, WorldCover, heights, OSM extras, wards and GTFS downloaded; Overture and Sentinel-2 unfinished. Stopped at the owner's request. Repo published to GitHub |
+| 2026-12-05 | Phase 1 finished: Overture and Sentinel-2 downloaded (imagery now three dates at a time); manifest lists supporting files; acceptance checks passed; 856,246 buildings in DETAIL |

@@ -1,0 +1,132 @@
+{
+  "suite": "scene_inventory",
+  "git_sha": "1868fbe6c50f57818d31912caeead5cef6173cbe",
+  "timestamp": "2026-12-05T18:14:22+05:30",
+  "models": [],
+  "dataset_version": {
+    "overture_release": "2026-11-18.0",
+    "sentinel2_dates": [
+      "2026-10-05",
+      "2026-10-10",
+      "2026-10-20",
+      "2026-10-22",
+      "2026-11-04",
+      "2026-11-11",
+      "2026-11-24",
+      "2026-11-29"
+    ]
+  },
+  "is_synthetic": false,
+  "metrics": {
+    "buildings_in_region_file": 2417050,
+    "buildings_in_detail": 856246,
+    "with_mapped_height": 31,
+    "with_floor_count": 194,
+    "with_height_or_floors": 198,
+    "share_with_height_or_floors": 0.000231,
+    "buildings_by_primary_source": {
+      "Google Open Buildings": 679465,
+      "Microsoft ML Buildings": 131933,
+      "OpenStreetMap": 44848
+    },
+    "road_km_by_class": {
+      "cycleway": 1.2,
+      "footway": 85.15,
+      "living_street": 24.43,
+      "motorway": 102.93,
+      "path": 73.56,
+      "pedestrian": 8.34,
+      "primary": 189.0,
+      "residential": 10849.73,
+      "secondary": 262.16,
+      "service": 1236.73,
+      "steps": 4.16,
+      "tertiary": 1747.35,
+      "track": 212.28,
+      "trunk": 247.6,
+      "unclassified": 172.88,
+      "unknown": 794.09
+    },
+    "road_km_total": 16011.59,
+    "rail_km_by_class": {
+      "standard_gauge": 172.27,
+      "subway": 26.3,
+      "unknown": 37.57
+    },
+    "places_in_detail": 73682,
+    "places_in_detail_confidence_ge_0_6": 31230,
+    "named_localities": 374,
+    "named_localities_with_name_hi": 95,
+    "named_localities_by_place": {
+      "neighbourhood": 173,
+      "village": 74,
+      "locality": 51,
+      "suburb": 31,
+      "quarter": 27,
+      "hamlet": 17,
+      "city": 1
+    },
+    "metro_track_km_by_status": {
+      "construction": 15.45,
+      "operational": 26.3,
+      "proposed": 14.33
+    },
+    "metro_station_names": [
+      "Ambabadi Metro (u/c)",
+      "Badi Chaupar",
+      "Chandpole",
+      "Choti Chaupar",
+      "Civil Lines",
+      "Durgapura Metro (u/c)",
+      "Manasarovar",
+      "Mansarovar Metro Station",
+      "New Aatish Market",
+      "Railway Station",
+      "Ram Nagar",
+      "Shyam Nagar",
+      "Sindhi Camp",
+      "Vivek Vihar"
+    ],
+    "metro_route_relations": [
+      "Pink Line (Badi Chaupar --> Mansarovar)",
+      "Pink Line (Mansarovar --> Badi Chaupar)"
+    ],
+    "city_wall_ways": 53,
+    "city_wall_km": 27.25,
+    "city_gates": 22,
+    "city_gate_names": [
+      "Ajmeri Gate",
+      "Bhairav Gate",
+      "Chand Pol",
+      "Man Gate",
+      "Suraj Pol"
+    ],
+    "ward_polygons": 150,
+    "ward_invalid_polygons": 0,
+    "ward_area_km2": 278.53,
+    "ward_property_keys": [
+      "extrude",
+      "objectid",
+      "state",
+      "tessellate",
+      "town_lgd_code",
+      "towncensuscode2011",
+      "townname",
+      "visibility",
+      "ward_lgd_code",
+      "ward_lgd_name",
+      "wardcode"
+    ],
+    "landmark_seed_inside_a_ward": {
+      "hawa_mahal": false,
+      "city_palace": false,
+      "badi_chaupar": false,
+      "albert_hall": true,
+      "sms_stadium": true,
+      "patrika_gate": true
+    },
+    "missing_inputs": []
+  },
+  "n": 856246,
+  "split": "DETAIL extent of config/city.yaml; features assigned by centroid or clipped"
+}
