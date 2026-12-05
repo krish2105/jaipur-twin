@@ -30,8 +30,8 @@ especially its first section. The state already owns a survey-grade 3D model of 
 project is positioned as a crowd-rehearsal planner and a public open-data view, not as "the twin".
 
 ## State of the project
-**Planning kit complete, Phases 0 (scaffold) and 1 (fetch open data) done. Nothing of the city or
-the planner is built yet. The repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
+**Planning kit complete; Phases 0 (scaffold), 1 (fetch open data) and 2 (bake the scene) done. The
+city is baked into streamable files but there is no viewer yet (Phase 3), and nothing of the planner. The repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
 for the checklist and `HANDOFF.md` for what to do next.
 
 ## How to work on it
@@ -62,9 +62,11 @@ for the checklist and `HANDOFF.md` for what to do next.
 - Which ward delimitation the open ward file represents.
 - Capacity thresholds in `config/network.yaml`.
 - Every Hindi string (needs a native speaker).
-- The building count: 856,246 raw footprints in the 36 x 36 km area (Phase 1 inventory). The baked
-  total from Phase 2 will differ; show that one.
+- The building count: 856,246 raw footprints in the 36 x 36 km area (Phase 1 inventory); the baked
+  scene holds 856,203 after cleaning. Show the manifest's number (`manifest.stats.total`).
 - The open ward file covers only the former Greater Jaipur corporation, not the Walled City (found in Phase 1).
+- The Walled City's own wall is barely mapped, so the scene has no Walled City outline (Phase 2).
+- Most building heights are defaults: see the height split in `STATUS.md` (Phase 2).
 
 ## Map of the repo
 ```

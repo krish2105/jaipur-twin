@@ -5,7 +5,8 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phase 0 (scaffold) and Phase 1 (fetch open data) are done. The repo is public at
+Phases 0 (scaffold), 1 (fetch open data) and 2 (bake the scene) are done. Baked scenes are not in
+the repo: after `make fetch`, run `make scene` and `make scene-check` (about two minutes). The repo is public at
 `https://github.com/krish2105/jaipur-twin`. `STATUS.md` has what the data shows.
 
 Raw data is never in the repo. On the owner's machine it is in `data/raw/` and `make fetch` skips it.
@@ -31,8 +32,9 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste the Phase 2 block from `MASTER_BUILD_PROMPT.md` as the first message, after asking it to
-read `CONTEXT.md`, `STATUS.md`, this file and `CLAUDE.md`.
+Then paste the Phase 3 block from `MASTER_BUILD_PROMPT.md` as the first message, after asking it to
+read `CONTEXT.md`, `STATUS.md`, this file, `CLAUDE.md` and the "As built" notes in
+`docs/04_SCENE_PIPELINE.md` sections 6 and 7 (the chunk format the viewer must decode).
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from
 `MASTER_BUILD_PROMPT.md`.

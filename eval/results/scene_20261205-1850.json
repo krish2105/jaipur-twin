@@ -1,0 +1,58 @@
+{
+  "suite": "scene",
+  "git_sha": "b48b849e57528eda08dcc5449f393fb8fab98318",
+  "timestamp": "2026-12-05T18:50:43+05:30",
+  "models": [],
+  "dataset_version": {
+    "scene_hash": "b86db2634d",
+    "overture_release": "2026-11-18.0",
+    "osm_data_as_of": "2026-12-05T13:12:06Z",
+    "sentinel2_dates": [
+      "2026-10-05",
+      "2026-10-10",
+      "2026-10-20",
+      "2026-10-22",
+      "2026-11-04",
+      "2026-11-11",
+      "2026-11-24",
+      "2026-11-29"
+    ]
+  },
+  "is_synthetic": false,
+  "metrics": {
+    "grid_roundtrip_max_m": 0.000811,
+    "height_sources_sum_equals_total": true,
+    "max_file_mib": 2.29,
+    "must_landmarks_snapped": 1.0,
+    "attribution_complete": true,
+    "buildings_total": 856203,
+    "height_source_percent": {
+      "curated": 0.0,
+      "mapped": 0.02,
+      "satellite": 19.68,
+      "default": 80.29
+    },
+    "chunks": 81,
+    "chunk_bytes_total": 21378025,
+    "bytes_per_building": 20.7,
+    "checks": {
+      "grid round-trip under 0.1 m in DETAIL": true,
+      "grid round-trip under 5 m in REGION": true,
+      "height sources sum to the total": true,
+      "buildings in the chunk files equal the total": true,
+      "height sources in the files equal the manifest": true,
+      "per-tile counts match the manifest": true,
+      "every ring has at least 3 vertices": true,
+      "far.bin decodes and matches the manifest": true,
+      "no file over 25 MiB": true,
+      "file count under the host limit": true,
+      "every must landmark snapped": true,
+      "every label inside REGION": true,
+      "wards: 150 polygons, none self-intersecting": true,
+      "one credit for every dataset that fed the bake": true,
+      "rasters present at the manifest's sizes": true
+    }
+  },
+  "n": 856203,
+  "split": "DETAIL extent of config/city.yaml"
+}

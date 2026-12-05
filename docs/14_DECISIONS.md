@@ -163,3 +163,59 @@ selection, the ward layer record and the GTFS publisher's README have no data re
 asks for every file. Any file with neither a record nor a known purpose is listed as unexpected, so
 a stray download is visible. The per-file records in `_records/` are the manifest's input and are
 not listed.
+
+Entries 40-50 were made in Phase 2 (5 Dec 2026).
+
+**#40 Baked scenes stay out of git (owner's choice).** `apps/web/public/scene/` and the contact
+sheets in `eval/results/scene/` are ignored. A scene is baked on the machine that holds `data/raw/`
+and goes to the host at deploy (Phase 9). Why: about 46 MiB per bake, a new folder each time, and
+files derived from ODbL data would be published by a public repo. The `scene_<ts>.json` results
+file is committed. Change if: a clone must open the city without fetching and baking.
+
+**#41 JTC1 details left open by docs/04 are fixed in `scripts/scene/jtc1.py`.** The header's
+reserved u16 holds the planar quantum in centimetres; vertices are scene-axis offsets (x, z) from
+the tile's south-west corner; tile `t = ty * 4 + tx`; road flags add bit 4 "optional" (service,
+track: the Lite tier may skip them, written last in each tile) and bit 5 "under construction".
+Written into docs/04 section 6 for the Phase 3 decoder.
+
+**#42 `far.bin` holds 9 x 9 tiles of 4 km at a 0.5 m quantum, not one 36 km tile.** One tile does
+not fit the i16 first vertex; per-chunk tiles also let the browser drop a far tile once its chunk
+has loaded.
+
+**#43 Landmark snapping: exact names, outline first, own name before aliases.** A Phase 2 Overpass
+query fetches the features that carry a landmark's name, with outlines (`osm/landmark_features`,
+refetched when the name list changes). Transit stops named after a place never count; gates snap
+to mapped city gates; only building-like kinds borrow the building under a point. A name list may
+gain the spelling the map uses, with the evidence in a comment: Jaigarh Fort is "Jaighar Fort" in
+OpenStreetMap (node 542960968). Seeds were not moved.
+
+**#44 No Walled City outline: not drawn by hand.** The open map holds only short pieces of the old
+city wall and no Walled City area (checked with an Overpass area query on 5 Dec 2026). The polygon
+is `null`, no building carries the Walled City flag, and the manifest says so. The derivation from
+the wall stays in the code. Change if: the wall is mapped in OpenStreetMap or an outline with a
+licence and a source is found.
+
+**#45 The satellite height rule is kept as specified, though it leaves most buildings at a
+default.** Inset 2 m and at least 4 pixels of 4 m reject 79 % of Jaipur's footprints (median
+58.7 m2) for too few pixels. Measured alternatives are in STATUS.md; the thresholds are in
+`config/city.yaml` and the owner decides.
+
+**#46 Road widths for the classes in the extract.** `config/city.yaml` gains default widths for
+unclassified, unknown, track, footway, path, steps, cycleway and rail (assumptions), and
+`optional_classes: [service, track]`.
+
+**#47 The eval gate compares thresholds.** A true/false threshold must match exactly; a name with
+"max" is an upper bound; any other number is a lower bound; a missing metric fails. The gate still
+fails overall while later suites have no results.
+
+**#48 Pillow 13.0.0 and mapbox-earcut 2.1.0 join the `scene` extra; no SciPy.** Pillow writes the
+PNG and JPEG files; earcut checks that every footprint triangulates. The 3 x 3 median and the AO
+are plain NumPy.
+
+**#49 Imagery: median of clear pixels, one stretch.** Sentinel-2 scene classes 0, 1, 3, 8, 9 and
+10 (no data, defective, cloud shadow, cloud, cirrus) are left out of the per-pixel median. One
+stretch for DETAIL and REGION: black and white points at the 0.5th and 99.5th percentiles of the
+DETAIL median, the sRGB curve, saturation x 1.15. The values go into `manifest.sat.stretch`.
+
+**#50 A "heritage" building class from landmarks.** Buildings at least half inside the outline of
+a monument, fort or gate landmark get the heritage class; Overture has no class for them.

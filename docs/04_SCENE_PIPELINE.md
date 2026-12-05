@@ -134,10 +134,35 @@ about 38. Report the real figure in `manifest.stats.bytes_per_building`.
 **Tests:** decode(encode(x)) equals x within 0.1 m; every ring has at least 3 vertices; no chunk file
 over 25 MiB; building totals in the files equal `manifest.stats.total`.
 
+### As built in Phase 2 (5 Dec 2026): what a decoder must know
+The reference encoder and decoder are `scripts/scene/jtc1.py`. Points the layout above left open:
+- **Header `reserved` is `quantum_cm`**: the planar unit in centimetres. 10 (decimetres) in chunks,
+  50 in `far.bin`. Heights and bases stay decimetres.
+- **Coordinates are scene-axis offsets** from the tile's south-west corner: first value `x - x_sw`
+  (0 to +10000 inside a tile), second `z - z_sw` with scene `z = -north`, so 0 to -10000 inside a
+  tile. A building can reach past its tile (it belongs to the tile holding its centroid).
+- **Tile order:** `t = ty * 4 + tx`, `tx` counted east and `ty` north from the chunk's south-west
+  corner. Chunk `(cx, cy)` covers grid `x0 + 4000 cx`, `y0 + 4000 cy`.
+- **Ring orientation:** outer rings counter-clockwise seen from above, that is counter-clockwise in
+  (east, north) and clockwise in raw (x, z). Holes the other way.
+- **Building class codes** (flags bits 2-4): `manifest.building_classes`, in order other,
+  residential, commercial, industrial, civic, religious, heritage. Source codes (bits 0-1):
+  `manifest.height_sources`.
+- **Road class codes:** `manifest.road_classes`. Road flags: bit 0 bridge, 1 tunnel, 2 one-way,
+  3 pedestrian, 4 optional (service and track: the "separate optional section"; they come after
+  the others in each tile, so the Lite tier can stop reading), 5 under construction. Width byte
+  counts 0.2 m units. A segment that is a bridge, tunnel or other level for only part of its
+  length is cut at those points. Metro track is not in the roads block: it is in `metro.json`.
+- Measured: about 21 bytes per building (`manifest.stats.bytes_per_building`), under the 25-40 target.
+
 ## 7. Far LOD (`build_far_lod.py`)
 `far.bin`, same format, one tile for the whole of DETAIL: buildings at least 15 m tall or with a
 footprint over 2,000 m², reduced to their oriented bounding rectangle, plus motorway / trunk / primary
 roads. This is what the camera sees beyond the streamed tiles, and all the Lite tier draws far away.
+
+As built: header flag bit 0 set, and **9 x 9 tiles of 4 km** (`t = cy * 9 + cx`, one per chunk) at
+a 0.5 m quantum instead of one 36 km tile. One tile would overflow the i16 first vertex at any useful
+quantum, and per-chunk tiles let the browser hide a chunk's far version once the chunk has loaded.
 
 ## 8. Labels and boundaries (`build_labels.py`, `build_boundaries.py`)
 `labels.json`: `{ n, h, x, z, k, r }` = English name, Hindi name, grid position, kind, rank.
@@ -146,6 +171,12 @@ Hindi names come from `name:hi`; when missing, leave `h` empty rather than trans
 
 `boundaries.json`: `city` (outer ring), `wards` (150 polygons with number and name),
 `walled_city` (wall line and closed polygon), `region` (only if sourced). Simplify at 2 m.
+
+As built: the open map has **no closed Walled City wall** (only short pieces near two gates; the
+27 km of mapped city wall are the hill walls above Nahargarh) and no Walled City area. So
+`walled_city.polygon` is `null`, no building has the Walled City flag, and the limit is stated in
+the manifest. The code derives the outline automatically once the wall is mapped. No hill names were
+fetched, so there are no `hill` labels yet.
 
 ## 9. Landmarks (`build_landmarks.py`)
 For each entry in `config/landmarks.yaml`:
@@ -158,6 +189,15 @@ For each entry in `config/landmarks.yaml`:
 
 The engine places each hand-built model on the snapped footprint (position, rotation, scale to length
 and width), so models sit exactly where the real building stands.
+
+As built: candidates come from Overture (named buildings, land use, water, places in landmark-like
+categories) and OpenStreetMap (a Phase 2 fetch of features carrying a landmark's name, with outlines,
+plus the heritage, gate, metro and locality layers). Ranking: outline over line over point, then the
+landmark's own name over its aliases (list order), then source, then distance. Bus stops and
+platforms named after a place never count. A gate matched to a point moves to the mapped city gate
+within 75 m; a monument, temple, civic building, venue or transport building matched to a point
+takes the building under it (within 15 m). `axis_deg` is the long axis, degrees from east toward
+north. The full rule is in the docstring of `build_landmarks.py`.
 
 ## 10. Manifest (`manifest.json`)
 ```jsonc

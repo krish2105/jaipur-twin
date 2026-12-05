@@ -1,16 +1,18 @@
 # STATUS
 
-Last updated: 5 December 2026 (Phase 1 finished).
+Last updated: 5 December 2026 (Phase 2 finished).
 Update this file at the end of every working session.
 
 ## Summary
-**Phases 0 and 1 are done.** All raw data is downloaded on the owner's machine and the Phase 1
-acceptance checks pass. The repo is on GitHub at `github.com/krish2105/jaipur-twin`.
-Next: Phase 2 (bake the scene).
+**Phases 0, 1 and 2 are done.** The scene is baked and every `make scene-check` check passes. The
+repo is on GitHub at `github.com/krish2105/jaipur-twin`. Next: Phase 3 (viewer core).
 
-**Jaipur building count inside DETAIL (36 x 36 km): 8,56,246** (856,246), from Overture release
-2026-11-18.0 (source: `eval/results/scene_inventory_20261205-1815.json`). This counts raw
-footprints. Phase 2 cleans them, so the manifest's total will differ and is the one the UI shows.
+**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `baef130120`).
+The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
+parent was replaced by its parts and four multipolygons were split. This is the number the UI shows.
+
+**Two decisions are waiting for the owner** (Proposed changes 10 and 11): most heights are defaults
+under the specified satellite rule, and the Walled City has no outline in the open map.
 
 ## Build status
 | # | Phase | Outcome | Status |
@@ -18,7 +20,7 @@ footprints. Phase 2 cleans them, so the manifest's total will differ and is the 
 | — | Publish the public repo | `github.com/krish2105/jaipur-twin` | **Done** (5 Dec 2026) |
 | 0 | Orient and scaffold | Repo skeleton, Makefile, CI, blank page with wordmark | **Done** |
 | 1 | Fetch open data | `data/raw/` + manifest; **real building count for Jaipur** | **Done** (5 Dec 2026) |
-| 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | Not started |
+| 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | **Done** (5 Dec 2026) |
 | 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | Not started |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | Not started |
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | Not started |
@@ -27,6 +29,67 @@ footprints. Phase 2 cleans them, so the manifest's total will differ and is the 
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 2 in detail
+Code: `scripts/scene/` (see its README), run by `make scene` then `make scene-check`. Decisions
+#40-#50 in `docs/14`; as-built format notes in `docs/04` sections 6, 7, 8 and 9. The scene folder
+(about 46 MiB, 119 files) is **not in git** (owner's choice, #40): bake it from `data/raw/`.
+
+### Acceptance
+| Check | Result |
+|---|---|
+| `make scene` and `make scene-check` pass | **Pass.** All 16 checks (`eval/results/scene_20261205-1855.json`) |
+| Grid round-trip under 0.1 m across DETAIL | **Pass.** 0.0008 m (REGION 0.007 m, limit 5 m) |
+| Every building has exactly one height source; the four counts sum to the total | **Pass.** Checked in the manifest and again by decoding every chunk |
+| No file over 25 MiB | **Pass.** Largest file 2.3 MiB (an AO tile); largest chunk well under |
+| Chunk decode round-trip within the quantisation step | **Pass.** Unit tests, plus a full decode of all 81 chunks |
+| One attribution entry per dataset used | **Pass.** 10 credit lines cover 35 raw records; 5 records listed as not used, with the reason |
+| Every `must` landmark snapped | **Pass.** 20 of 20 (31 of 34 snappable in all) |
+| `make test`, `make lint` | Pass (Python 99 tests, 1 expected failure from Phase 0; TypeScript 15) |
+
+### Manifest stats block (scene `baef130120`)
+| Measure | Value |
+|---|---|
+| Buildings | 856,203 |
+| Height source: curated | 0 (0.00 %): no landmark height has a source yet |
+| Height source: mapped | 198 (0.02 %) |
+| Height source: satellite | 168,519 (19.68 %) |
+| Height source: default | 687,486 (80.29 %) |
+| Chunks | 81 |
+| Chunk bytes | 21,378,025 (gzip about 15.8 MB) |
+| Bytes per building | 20.7 (target 25-40) |
+| Far LOD | 4,523 buildings, 3,538 road pieces, 137,592 bytes |
+| Labels | 602 (374 localities, 150 wards, 25 landmarks, 6 gates, 13 bazaars, 20 water, 14 metro); 137 with a Hindi name |
+
+### What the bake found
+- **Most heights are defaults.** The specified rule (footprint shrunk by 2 m, at least 4 pixels of
+  the 4 m height raster) rejects 79 % of footprints for too few pixels: Jaipur's footprints are
+  small (median 58.7 m2). Measured on the same data, share accepted as a satellite height:
+
+  | Shrink | At least 4 px | At least 2 px | At least 1 px |
+  |---|---|---|---|
+  | 2 m (as specified) | 19.7 % | 33.1 % | 42.5 % |
+  | 1 m | 31.6 % | 47.2 % | 57.7 % |
+  | 0 m | 45.4 % | 60.8 % | 67.8 % |
+
+  The shrink keeps neighbouring roofs and street out of the estimate; loosening it trades that
+  guard for coverage. Proposed change 10.
+- **No Walled City outline.** OpenStreetMap maps only short pieces of the old city's wall (near
+  Chandpole and Ajmeri Gate); the 27 km of mapped "city wall" are the hill walls above Nahargarh.
+  No Walled City area exists either (Overpass area query). The bake writes no outline and no
+  building carries the Walled City flag; nothing was drawn by hand. This blocks the Walled City pink
+  wash (Phase 4) until an outline is sourced. Proposed change 11.
+- **Landmarks.** All 20 `must` landmarks snap. 8 placed landmarks have no outline and stand at a
+  point (Badi and Chhoti Chaupar, Chaugan, Chandpole Gate, Jaigarh Fort, Nahargarh Fort, Statue
+  Circle, Sindhi Camp); hero models for the two forts will need an outline in Phase 4. Three
+  optional landmarks do not snap: Jawahar Kala Kendra (the map has it 1,676 m from the seed: the
+  seed looks wrong), Surajpole Gate (the only "Suraj Pol" mapped is Amer Fort's, 7.4 km away) and
+  Zorawar Singh Gate (not named in the map). Jaigarh Fort snaps only because "Jaighar Fort", the
+  OpenStreetMap spelling, was added to its names.
+- **Wards:** OpenStreetMap has local-authority ward boundaries around Hawa Mahal (an `is_in` query
+  returned "84", admin level 10). They may fill the Walled City hole of Proposed change 8.
+- Roads: 16,010.88 km in the chunks (Phase 1 raw count 16,011.59; the gap is simplification),
+  78.87 km of it on bridges; rail 209.84 km. Imagery stretch and SCL rules: `docs/14` #49.
 
 ## Phase 1 in detail
 Code: `scripts/scene/` (see its README), run by `make fetch`. Decisions #29-#36 and #38-#39 in
@@ -69,7 +132,8 @@ inventory) and the same 198 with a height or floor count; no duplicate building 
   wards, pre-merger" until then.
 - **Orange Line geometry is partly mapped.** The 15.45 km tagged under construction includes a Pink
   Line extension way. Draw only what is mapped, labelled.
-- City walls: 53 ways, 27.25 km. City gates: 22, but **only 5 carry a name** (Ajmeri Gate, Bhairav
+- City walls: 53 ways, 27.25 km (Phase 2 found these are almost all the hill walls above
+  Nahargarh, not the old city's wall). City gates: 22, but **only 5 carry a name** (Ajmeri Gate, Bhairav
   Gate, Chand Pol, Man Gate, Suraj Pol). Risk for Phase 2: `must` landmarks such as Sanganeri Gate
   and Tripolia Gate may not snap from this layer and will need another named feature.
 - Metro station names in OpenStreetMap are uneven (for example "Manasarovar" and "Mansarovar Metro
@@ -84,8 +148,9 @@ inventory) and the same 198 with a height or floor count; no duplicate building 
 | Phased build prompt | `MASTER_BUILD_PROMPT.md` | Phases 0–9 plus 4R |
 | Phase 0 scaffold | `apps/web`, `packages/engine`, `apps/api/jaipurtwin`, `eval/`, `tests/`, `Makefile`, `tasks.py`, CI | Blank page with the wordmark, `/healthz`, typed engine interface, stub targets |
 
-`make scene`, `scene-check`, `synth`, `eval`, `eval-fast`, `ui-test` and `snapshot` still print
-"not implemented" and exit 3. `python -m eval.gate` fails by design until the suites exist.
+`make synth`, `eval`, `eval-fast`, `ui-test` and `snapshot` still print "not implemented" and exit
+3. `python -m eval.gate` now compares thresholds: the `scene` suite passes, and the gate fails
+overall until the later required suites have results.
 
 ## Proposed changes (not implemented: the owner decides)
 1. **Zones that do not exist.** `config/interventions.yaml` lets `pedestrianise_zone` use
@@ -98,8 +163,8 @@ inventory) and the same 198 with a height or floor count; no duplicate building 
    `eval/thresholds.yaml` requires. Add `critic` (and the advisory `incidents`).
 4. **How the phone frame rate is measured.** Phase 3 accepts "30 fps on a mid-range phone" from an
    emulated phone on a desktop GPU; `docs/12` says a real phone. Name the device or the profile.
-5. **Where baked scenes live.** `.gitignore` leaves `apps/web/public/scene/` undecided. Decide before
-   Phase 2: ignore the directory and publish scenes from CI or a release, keeping `current.json`.
+5. ~~Where baked scenes live.~~ Decided 5 Dec 2026: out of git, baked locally, uploaded at deploy
+   (`docs/14` #40).
 6. **Small wording fixes.** Rule 9 forbids committing anything in `data/raw/`, yet `MANIFEST.md`
    there is meant to be tracked; rule 10's field list lacks `is_synthetic`, which `docs/11` requires.
 7. **Repo map.** Add `contract/`, `tests/`, `make install` and `make lint` to `CLAUDE.md`.
@@ -108,6 +173,14 @@ inventory) and the same 198 with a height or floor count; no duplicate building 
    open file does not.
 9. **Docs to correct (new).** `docs/03` D5 and `HANDOFF.md` say an Earth Engine project is needed; it
    is not. `docs/03` D9 points at OpenCity, which refuses automated downloads.
+10. **Satellite height thresholds (new, Phase 2).** Under the specified rule 80.29 % of buildings get
+    a default height. Keep it, or loosen `buildings.satellite` in `config/city.yaml` (for example a
+    1 m shrink and 2 pixels: 47.2 % satellite). Table in "What the bake found". A re-bake takes
+    about two minutes.
+11. **A source for the Walled City outline (new, Phase 2).** Options: map the old city wall in
+    OpenStreetMap (the bake then derives the outline by itself), or find a published outline with a
+    licence (for example the World Heritage property map). Until then the Walled City pink wash in
+    Phase 4 has nothing to follow.
 
 ## Open questions for the owner
 1. Both layers, or the 3D city only? (The kit assumes both; Phases 0–4R alone give the city.)
@@ -117,7 +190,7 @@ inventory) and the same 198 with a height or floor count; no duplicate building 
 5. Who is the native Hindi reviewer?
 
 ## Known unknowns (resolve during the build)
-- Height-source split (Phase 2). The raw building count is known; the baked total is not.
+- Whether the satellite height threshold should change (Proposed change 10).
 - Real values for metro headway and train capacity, lane capacity, pedestrian thresholds
   (`config/network.yaml`). The metro GTFS now in `data/raw/gtfs/` is a first thing to check against.
 - 2027 festival dates (`config/events.yaml` → `to_verify`).
@@ -142,3 +215,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Phase 0: kit read in full; repo initialised and the kit committed; scaffold built; acceptance checks passed; seven plan changes proposed, none applied |
 | 2026-12-05 | Phase 1 started: all fetch scripts, manifest and inventory written with tests; DEM, WorldCover, heights, OSM extras, wards and GTFS downloaded; Overture and Sentinel-2 unfinished. Stopped at the owner's request. Repo published to GitHub |
 | 2026-12-05 | Phase 1 finished: Overture and Sentinel-2 downloaded (imagery now three dates at a time); manifest lists supporting files; acceptance checks passed; 856,246 buildings in DETAIL |
+| 2026-12-05 | Phase 2 finished: the bake and its validator written with tests; one extra OSM fetch for landmark outlines; scene baef130120 with 856,203 buildings, all 16 scene checks passed; the gate compares thresholds; two owner decisions raised (heights, Walled City outline) |
