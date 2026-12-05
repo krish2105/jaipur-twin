@@ -1,0 +1,38 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# data that must not be committed
+data/raw/*
+data/interim/
+data/processed/
+!data/raw/MANIFEST.md
+!data/raw/.gitkeep
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# node
+node_modules/
+dist/
+.vite/
+
+# test output
+playwright-report/
+test-results/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# scene builds: keep only the current hash under version control if it fits the host limits;
+# otherwise ignore the whole directory and publish scenes from CI or a release.
+# apps/web/public/scene/

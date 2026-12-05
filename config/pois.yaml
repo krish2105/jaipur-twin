@@ -1,0 +1,102 @@
+# Clickable places (docs/16 section 3).
+# Source: Overture Maps places, current schema (basic_category, taxonomy.hierarchy).
+# The category keys below are MATCH HINTS. In Phase 4R, list the real taxonomy values present in the
+# Jaipur extract and correct these lists before baking. Do not assume a value exists.
+
+filters:
+  min_confidence: 0.6
+  operating_status: [open]
+  require_name: true
+  max_per_tile: 120                  # by rank, per 1 km tile
+  chunk_budget_kb_compressed: 60
+
+confidence_bands:                    # shown on the card
+  high: 0.85
+  medium: 0.7
+  low: 0.6
+
+groups:                              # chip → taxonomy match hints (top-level or basic categories)
+  sights:    { label: "Sights",    label_hi: "दर्शनीय स्थल", default_on: true,  match: [attractions_and_activities, landmark_and_historical_building, museum, monument, fort, palace, viewpoint, zoo, garden] }
+  hotels:    { label: "Hotels",    label_hi: "होटल",        default_on: false, match: [accommodation, hotel, resort, heritage_hotel, guest_house, hostel] }
+  food:      { label: "Food",      label_hi: "खान-पान",     default_on: false, match: [food_and_drink, restaurant, cafe, sweet_shop, bakery, street_food] }
+  shopping:  { label: "Shopping",  label_hi: "खरीदारी",     default_on: false, match: [shopping, shopping_mall, market, jewelry_store, textile_store, handicrafts] }
+  health:    { label: "Health",    label_hi: "स्वास्थ्य",     default_on: false, match: [health_and_medical, hospital, clinic, pharmacy] }
+  transit:   { label: "Transit",   label_hi: "परिवहन",      default_on: true,  match: [travel_and_transportation, metro_station, train_station, bus_station, airport] }
+  education: { label: "Education", label_hi: "शिक्षा",       default_on: false, match: [education, university, college, school] }
+  worship:   { label: "Worship",   label_hi: "पूजा स्थल",    default_on: false, match: [religious_organization, hindu_temple, mosque, church, gurudwara, jain_temple] }
+  parks:     { label: "Parks",     label_hi: "उद्यान",       default_on: false, match: [park, garden, stadium, sports_complex] }
+
+rank_order: [hero_landmark, hospital, metro_station, sights, hotels, shopping_mall, everything_else]
+
+card:
+  fields: [name, name_hi, category, address, phone, website, source, confidence_band, nearest_metro, building_height]
+  never_show: [ratings, reviews, prices, opening_hours_from_commercial_services, scraped_photos]
+  source_line_required: true
+
+# ---------------------------------------------------------------------------------------------------
+# Curated seeds. NAMES ONLY, written from general knowledge on 5 Dec 2026. verify: true on all.
+# The bake matches each name against Overture places and the map. A seed that does not match is
+# reported and dropped, never placed by guess. Add coordinates or facts only with a source_url.
+
+curated:
+  luxury_hotels:
+    tag_until_confirmed: "Luxury hotel"
+    tag_when_confirmed: "5-star"        # only with a classification source_url per hotel
+    verify: true
+    names:
+      - "Rambagh Palace"
+      - "Jai Mahal Palace"
+      - "Rajmahal Palace"
+      - "The Oberoi Rajvilas"
+      - "Fairmont Jaipur"
+      - "ITC Rajputana"
+      - "Jaipur Marriott Hotel"
+      - "The Leela Palace Jaipur"
+      - "Trident Jaipur"
+      - "Hilton Jaipur"
+      - "Samode Haveli"
+      - "Hotel Clarks Amer"
+  malls:
+    verify: true
+    names:
+      - "World Trade Park"
+      - "Pink Square Mall"
+      - "GT Central"
+      - "Triton Mall"
+      - "Crystal Palm"
+  hospitals:
+    verify: true
+    names:
+      - "Sawai Man Singh Hospital"
+      - "Fortis Escorts Hospital"
+      - "Eternal Hospital"
+      - "Narayana Multispeciality Hospital"
+      - "Mahatma Gandhi Hospital"
+      - "Santokba Durlabhji Memorial Hospital"
+      - "CK Birla Hospital"
+      - "Manipal Hospital"
+      - "JK Lon Hospital"
+      - "Bhagwan Mahaveer Cancer Hospital"
+  sightseeing_extra:                  # beyond config/landmarks.yaml
+    verify: true
+    names:
+      - "Sisodia Rani Garden"
+      - "Kanak Vrindavan"
+      - "Gaitore Ki Chhatriyan"
+      - "Ishwar Lat"
+      - "Panna Meena Ka Kund"
+      - "Anokhi Museum of Hand Printing"
+      - "Jhalana Leopard Reserve"
+      - "Ram Niwas Garden"
+      - "Jawahar Circle Garden"
+  bridges_and_flyovers:               # names for labels; geometry and names come from the map
+    verify: true
+    names:
+      - "Sodala Elevated Road"
+      - "Ajmer Road Elevated Road"
+      - "Ajmeri Pulia"
+      - "Durgapura Flyover"
+      - "Triveni Nagar Flyover"
+
+sensitive:                            # show only what the open map shows; add no detail
+  kinds: [military, cantonment, airport_airside, police_internal, court_internal, prison]

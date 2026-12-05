@@ -1,0 +1,179 @@
+# Event calendar.
+# Rules: a date needs a source_url. Never invent a date. Attendance is an ASSUMPTION unless a source
+# gives a figure for that day; assumptions are placeholders for the scenario slider and are shown as
+# such in the UI. `profile` selects timing and mode-share assumptions from `profiles` below.
+# Hindi names need native-speaker review.
+
+events:
+  - id: jlf2027_d1
+    name: "Jaipur Literature Festival 2027 – Day 1 (Thu 14 Jan 2027)"
+    name_hi: "जयपुर लिटरेचर फेस्टिवल 2027 – पहला दिन (गुरुवार 14 जनवरी 2027)"
+    shape: venue
+    venue: clarks_amer                 # id in config/landmarks.yaml
+    date: "2027-01-14"                 # festival runs 14–18 Jan 2027 at Hotel Clarks Amer (20th edition)
+    start: "09:00"                     # ASSUMPTION: one listing gives 9 AM to 6 PM; confirm on the official site
+    end: "18:00"
+    hours_is_assumption: true
+    attendance: 40000                  # ASSUMPTION / PLACEHOLDER: no sourced daily figure. Replace before quoting
+    is_assumption: true
+    profile: festival_daytime
+    coincides_with: [makar_sankranti_2027]
+    source_url: "https://www.rajasthantourtrip.com/fairs-and-festivals/jaipur-literature-festival.html"
+    sources:
+      - "https://jaipurinn.com/jaipur-literature-festival-2027/"
+      - "https://en.wikipedia.org/wiki/Jaipur_Literature_Festival"
+    note: "Headline demo scenario. Day 1 falls on Makar Sankranti. Verify dates on the organiser's own site before publishing."
+
+  - id: makar_sankranti_2027
+    name: "Makar Sankranti kite festival (Thu 14 Jan 2027)"
+    name_hi: "मकर संक्रांति पतंग उत्सव (गुरुवार 14 जनवरी 2027)"
+    shape: area
+    zone: walled_city
+    date: "2027-01-14"                 # celebrated on 14 January
+    start: "08:00"
+    end: "18:30"
+    hours_is_assumption: true
+    attendance: null                   # people are on rooftops, not in the street: modelled as a traffic and market effect only
+    is_assumption: true
+    profile: rooftop_festival
+    source_url: "https://coloursindiatours.com/rajasthan-festivals"
+    note: "Drives the kite date preset in the City layer. In EventFlow it lowers daytime road demand and raises market demand on the days before."
+
+  - id: diwali2026_evening
+    name: "Diwali evening in the Walled City (Sun 8 Nov 2026)"
+    name_hi: "परकोटे में दीपावली की शाम (रविवार 8 नवंबर 2026)"
+    shape: area
+    zone: walled_city
+    date: "2026-11-08"                 # Diwali 8 Nov 2026; Dhanteras 6 Nov 2026
+    start: "18:00"
+    end: "23:00"                       # 2025 police plan: no-vehicle windows from 6 pm; free e-rickshaws 6–11 pm
+    attendance: 150000                 # ASSUMPTION / PLACEHOLDER: visitors through the bazaars over the evening. No source
+    is_assumption: true
+    profile: bazaar_evening
+    source_url: "https://bookyourtravelpartner.com/blog/rajasthan-diwali"
+    sources:
+      - "https://www.pinkcitypost.com/one-way-routes-free-e-rickshaw-rides-this-diwali/"
+    note: "Historical date (already past on 5 Dec 2026): a calibration target if any count for that evening is found."
+
+  - id: teej2026
+    name: "Teej Mata procession (Sat 15 Aug 2026)"
+    name_hi: "तीज माता की सवारी (शनिवार 15 अगस्त 2026)"
+    shape: procession
+    route: [city_palace, tripolia_gate, tripolia_bazaar, chhoti_chaupar, gangauri_bazaar, chaugan]
+    date: "2026-08-15"
+    start: "17:30"                     # ASSUMPTION: evening procession; confirm the published timing
+    end: "20:00"
+    hours_is_assumption: true
+    attendance: 50000                  # ASSUMPTION / PLACEHOLDER: spectators along the route. No source
+    is_assumption: true
+    profile: procession_evening
+    source_url: "https://beautifuljaipur.com/teej-festival-2026-jaipur-sawari-route-timing-and-traffic-update-for-today/"
+    sources:
+      - "https://www.dionfest.com/teej-festival-2026-in-rajasthan/"
+      - "https://jaipur.visitinrajasthan.com/traffic-restrictions-imposed-for-teej-fest-in-walled-city-jaipur-news/"
+    note: "Historical. Route as reported for 2026: City Palace (Janani Deori) → Tripolia Gate → Tripolia Bazaar → Chhoti Chaupar → Gangauri Bazaar → Chaugan Stadium."
+
+  - id: gangaur2026
+    name: "Gangaur procession (21–22 Mar 2026)"
+    name_hi: "गणगौर की सवारी (21–22 मार्च 2026)"
+    shape: procession
+    route: [city_palace, tripolia_gate, tripolia_bazaar, chhoti_chaupar, gangauri_bazaar, chaugan]   # VERIFY: route assumed the same as Teej
+    route_is_assumption: true
+    date: "2026-03-21"
+    start: "17:30"
+    end: "20:00"
+    hours_is_assumption: true
+    attendance: 50000                  # ASSUMPTION / PLACEHOLDER
+    is_assumption: true
+    profile: procession_evening
+    source_url: "https://coloursindiatours.com/rajasthan-festivals"
+    verify: true
+
+  - id: ipl_sms_evening
+    name: "IPL night at Sawai Mansingh Stadium (scenario)"
+    name_hi: "सवाई मानसिंह स्टेडियम में आईपीएल की रात (परिदृश्य)"
+    shape: venue
+    venue: sms_stadium
+    date: "2026-05-01"                 # one of four 2026 home fixtures reported (25 Apr, 1, 9, 19 May)
+    start: "19:30"                     # ASSUMPTION: standard evening start; confirm per fixture
+    end: "23:15"
+    hours_is_assumption: true
+    attendance: 22000                  # 2024 average home attendance was 22,119 (Wikipedia, 2024 Rajasthan Royals season)
+    is_assumption: true                # the 2024 average applied to a 2026 date
+    capacity_note: "Capacity quoted as about 30,000 (stadium article) and 24,000 (team article). Slider max 30,000."
+    profile: stadium_evening
+    source_url: "https://en.wikipedia.org/wiki/2024_Rajasthan_Royals_season"
+    sources:
+      - "https://en.wikipedia.org/wiki/Sawai_Mansingh_Stadium"
+      - "https://ipl4fans.com/sawai-mansingh-stadium/"
+
+  - id: amer_peak_day
+    name: "Peak tourist morning at Amer Fort (hypothetical)"
+    name_hi: "आमेर किले पर पर्यटकों की भीड़ वाली सुबह (काल्पनिक)"
+    shape: venue
+    venue: amer_fort
+    date: "2026-12-27"                 # NOT a specific event; a winter-holiday Sunday chosen for the weekday profile
+    start: "08:00"
+    end: "17:30"
+    hours_is_assumption: true
+    attendance: 11000                  # ASSUMPTION: a busy day set above the reported average of about 6,270 a day
+    is_assumption: true
+    is_hypothetical: true
+    profile: monument_day
+    source_url: "https://www.dailyrajasthannews.com/2026/05/chief-secretary-v-srinivas-inspects.html"
+    note: "Single hill road, limited parking. Hypothetical scenario, labelled as such."
+
+# Dates still to verify before adding 2027 scenarios (do not fill from memory):
+to_verify:
+  - "Gangaur 2027 date and route"
+  - "Teej 2027 date"
+  - "Diwali 2027 date"
+  - "IPL 2027 fixtures in Jaipur"
+  - "JLF 2027 daily opening hours and any published attendance"
+
+# ---------------------------------------------------------------------------------------------------
+# Profiles: timing and mode share. ALL VALUES ARE ASSUMPTIONS until calibrated. Shares sum to 1.
+profiles:
+  festival_daytime:
+    lead_in_min: 30
+    sigma_in_min: 90
+    lag_out_min: 15
+    sigma_out_min: 50
+    resident_on_site_share: 0.05
+    mode_share: { metro: 0.03, bus: 0.10, car: 0.32, two_wheeler: 0.27, auto_or_cab: 0.23, walk: 0.05 }
+  stadium_evening:
+    lead_in_min: 60
+    sigma_in_min: 45
+    lag_out_min: 10
+    sigma_out_min: 20          # sharp exit
+    resident_on_site_share: 0.0
+    mode_share: { metro: 0.05, bus: 0.08, car: 0.30, two_wheeler: 0.37, auto_or_cab: 0.15, walk: 0.05 }
+  monument_day:
+    lead_in_min: 0
+    sigma_in_min: 120
+    lag_out_min: 0
+    sigma_out_min: 120
+    dwell_min: 150
+    resident_on_site_share: 0.0
+    mode_share: { metro: 0.0, bus: 0.20, car: 0.45, two_wheeler: 0.10, auto_or_cab: 0.25, walk: 0.0 }
+  bazaar_evening:
+    plateau: true
+    ramp_min: 60
+    dwell_min_per_segment: 12
+    mode_share: { metro: 0.08, bus: 0.10, car: 0.22, two_wheeler: 0.35, auto_or_cab: 0.15, walk: 0.10 }
+  procession_evening:
+    speed_m_per_min: 15
+    close_lead_min: 30
+    reopen_lag_min: 20
+    spectator_spread_m: 150
+    mode_share: { metro: 0.08, bus: 0.10, car: 0.15, two_wheeler: 0.37, auto_or_cab: 0.15, walk: 0.15 }
+  rooftop_festival:
+    road_demand_factor_day: 0.8
+    market_demand_factor_prior_days: 1.3
+
+occupancy:                     # people per vehicle. ASSUMPTIONS
+  car: 2.6
+  two_wheeler: 1.5
+  auto_or_cab: 2.2
+  erickshaw: 4
+  bus: 45

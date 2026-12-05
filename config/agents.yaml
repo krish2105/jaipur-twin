@@ -1,0 +1,75 @@
+# Agent engine settings (docs/08). Not part of the simulation config hash: changing these never changes
+# a forecast or simulation run id, only how the agents work and what the critic reports.
+engine: graph                  # graph (LangGraph) | seq (same agents, plain loop)
+
+budget:                        # the supervisor stops replanning and hands over when any limit is reached
+  steps_max: 60
+  simulations_max: 80
+  model_calls_max: 12
+  wall_ms_max: 45000
+  replan_rounds_max: 2
+
+critic:
+  max_wait_min: 15             # C4. ASSUMPTION
+  road_pressure_rise_max: 0.0  # C5: share by which a plan may raise the road-pressure peak over baseline
+  stress_hold_min: 0.5         # C7: fragile when it holds in fewer than this share of stress cases
+  reject_on_danger_line: true  # C6: always
+
+calm:                          # nothing over the line: test harder and ask, do not invent work
+  offer_stricter_comfort_line: true
+
+stress:
+  attendance: [1.10, 1.25]
+  metro_share_delta: [-0.02, 0.03]
+  weather: [hot, rain]
+  incidents: [gate_blocked, metro_fault_45min]
+
+llm:
+  provider: anthropic
+  model_env: LLM_MODEL         # set a current model id; check docs.claude.com for the list
+  fast_model_env: LLM_MODEL_FAST
+  temperature: 0
+  max_output_tokens: 1200
+  timeout_s: 20
+  modes: [offline, live]       # DEMO_MODE; RECORD_AGENTS=1 records live answers for replay
+
+languages: [en, hi]
+
+intake:
+  # Instruction-like text in a goal, note or event description is logged as an injection finding and
+  # never followed. The real defence is that free text cannot change a simulation (constraints are typed).
+  injection_patterns:
+    - '\bignore\b'
+    - '\bdisregard\b'
+    - '\boverride'
+    - 'system prompt'
+    - '\bsystem:'
+    - 'you are now'
+    - 'admin(istrator)? mode|developer mode'
+    - 'new (goal|task|instructions?)'
+    - 'stop planning'
+    - 'अनदेखा'                 # "ignore"
+    - 'निर्देश(ों)? को'          # "the instruction(s)"
+    - 'ignore karo|bhool jao'   # Hinglish
+
+ask:
+  refuse_topics:
+    - harming_or_targeting_people
+    - evading_police_or_security
+    - identifying_or_tracking_individuals
+    - anything_outside_jaipur_event_mobility
+  tools: [forecast, simulate, breakpoint, evidence, network_lookup, event_lookup]
+
+messenger:
+  outputs: [public_notice, signage_line, control_room_briefing]
+  never_send: true
+
+verifier:
+  forbidden_claims:            # blocked in every generated text, both languages
+    - 'approved by'
+    - 'endorsed by'
+    - 'in partnership with'
+    - 'officially approved'
+    - 'used by (the )?(police|JMC|JDA|JMRC|government)'
+    - 'द्वारा स्वीकृत'
+    - 'के सहयोग से'

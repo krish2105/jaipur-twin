@@ -1,0 +1,108 @@
+# The nine typed, bounded interventions (docs/07 section 7.6).
+# A proposal outside these bounds is dropped before simulation. cost is a proxy in relative units,
+# not rupees. All bounds and costs are ASSUMPTIONS to tune with a practitioner.
+
+ranking:
+  lambda: 1.0                          # score = relief - lambda * cost_proxy
+  distinct_kinds_in_top3: true
+
+interventions:
+  pedestrianise_zone:
+    specialist: streets
+    params:
+      zone:  { enum: [walled_city, johari_axis, tripolia_axis] }
+      from:  { type: time }
+      to:    { type: time }
+    bounds: { max_duration_min: 360 }
+    cost: { fixed: 8, per_hour: 2 }
+    precedent: "Walled City no-vehicle windows from 6 pm on Diwali evenings, 2025 (reported)"
+
+  one_way_loop:
+    specialist: streets
+    params:
+      segments:  { type: node_ids, kind: bazaar_segment, max: 6 }
+      direction: { enum: [clockwise, anticlockwise] }
+      from: { type: time }
+      to:   { type: time }
+    bounds: { max_duration_min: 360 }
+    effect: { flow_capacity_factor: 1.3 }       # ASSUMPTION: no counter-flow
+    cost: { fixed: 4, per_segment: 1 }
+    precedent: "One-way routes in the Walled City, Diwali 2025 (reported)"
+
+  gate_metering:
+    specialist: streets
+    params:
+      node: { type: node_id, kind: [gate, venue_gate] }
+      max_flow_per_15min: { type: int }
+      from: { type: time }
+      to:   { type: time }
+    bounds: { min_flow_share_of_capacity: 0.4, max_duration_min: 180 }
+    cost: { fixed: 3, per_hour: 1 }
+    precedent: "Barricading and hold-and-release at entries (general practice)"
+
+  wayfinding_redirect:
+    specialist: streets
+    params:
+      from_node: { type: node_id }
+      to_node:   { type: node_id }
+      share:     { type: float }
+    bounds: { max_share: 0.25, max_extra_walk_min: 10 }
+    cost: { fixed: 2 }
+    precedent: "Signage, announcements, volunteers (general practice)"
+
+  metro_boost:
+    specialist: transit
+    params:
+      line: { enum: [pink] }
+      from: { type: time }
+      to:   { type: time }
+      headway_min:  { type: float }
+      extend_until: { type: time, optional: true }
+    bounds: { min_headway_from: metro.min_headway_min, max_extension_min: 120 }
+    cost: { per_extra_train_hour: 3, per_extended_hour: 4 }
+    precedent: "Extra and late services on event days (general practice)"
+
+  erickshaw_loop:
+    specialist: transit
+    params:
+      route: { type: node_ids, max: 8 }
+      vehicles: { type: int }
+      from: { type: time }
+      to:   { type: time }
+    bounds: { max_vehicles: 150, max_duration_min: 360 }
+    effect: { occupancy: 4, round_trip_min: 20 }          # ASSUMPTIONS
+    cost: { per_vehicle_hour: 0.05 }
+    precedent: "100 free e-rickshaws, 6 to 11 pm, Diwali 2025 (reported)"
+
+  park_and_ride:
+    specialist: traffic
+    params:
+      lot: { type: node_id, kind: parking }
+      shuttle_buses: { type: int }
+      to_node: { type: node_id }
+      from: { type: time }
+      to:   { type: time }
+    bounds: { max_buses: 30, max_car_share_diverted: 0.3 }
+    effect: { bus_capacity: 45, round_trip_min: 30 }      # ASSUMPTIONS
+    cost: { fixed: 5, per_bus_hour: 0.6 }
+    precedent: "Remote parking with shuttles (general practice)"
+
+  junction_diversion:
+    specialist: traffic
+    params:
+      junction: { type: junction_id }
+      diverted_movements: { type: movements }
+      from: { type: time }
+      to:   { type: time }
+    bounds: { max_junctions_per_plan: 6, max_duration_min: 240 }
+    cost: { fixed: 2, per_hour: 1 }
+    precedent: "Staged diversions as the Teej procession advances (reported)"
+
+  staggered_exit:
+    specialist: venue
+    params:
+      event: { type: event_id }
+      spread_minutes: { type: int }
+    bounds: { max_spread_minutes: 45 }
+    cost: { fixed: 2 }
+    precedent: "Phased release by stand or session (venue practice)"

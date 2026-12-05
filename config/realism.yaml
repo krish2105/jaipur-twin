@@ -1,0 +1,84 @@
+# Realism parameters (docs/16). Visual values are starting points to tune on screen.
+# Shares and factors that describe the real city are ASSUMPTIONS until a count is sourced.
+
+weather:
+  default: clear
+  transition_s: 8
+  presets:
+    clear:      { sun: 1.00, sky: analytic,  fog: 0.15, fog_tint: warm,    shadow_softness: 0.1, wetness_target: 0.0, rain: false, cloud_shadows: true }
+    haze:       { sun: 0.80, sky: pale_warm, fog: 0.45, fog_tint: warm,    shadow_softness: 0.4, wetness_target: 0.0, rain: false, cloud_shadows: true }
+    overcast:   { sun: 0.35, sky: grey_dome, fog: 0.30, fog_tint: neutral, shadow_softness: 0.8, wetness_target: 0.0, rain: false, cloud_shadows: false }
+    light_rain: { sun: 0.25, sky: dark_grey, fog: 0.40, fog_tint: cool,    shadow_softness: 0.95, wetness_target: 0.8, rain: true,  cloud_shadows: false }
+  wetness:
+    ramp_up_s: 60
+    dry_out_s: 180
+    albedo_factor_at_full: 0.7
+    puddle_threshold: 0.55
+  rain:
+    box_m: [60, 40, 60]
+    streaks_by_tier: { lite: 0, low: 2000, medium: 5000, high: 9000, ultra: 9000 }
+    fall_speed_m_s: 9
+    wind_m_s: [1.5, 0.0, 0.8]
+    splash_radius_m: 25
+  reactions:                         # generated behaviour; the model's rain what-if is in docs/07
+    traffic_speed_factor: 0.8
+    pedestrians_outdoors_factor: 0.6
+    umbrella_share: 0.35
+    headlights_on: true
+    kites_off: true
+
+people:
+  variants: 8
+  triangles_per_figure: 400
+  budgets_by_tier: { lite: 0, low: 300, medium: 1200, high: 3000, ultra: 6000 }
+  lod_m: { mesh: 150, impostor: 600 }
+  animations: [walk, idle, sit]
+  walk_speed_m_s: [1.0, 1.4]
+  explore_density:                   # ILLUSTRATIVE multipliers by hour for Explore mode; not data
+    bazaar:   { 8: 0.2, 11: 0.6, 14: 0.5, 17: 0.8, 19: 1.0, 22: 0.4 }
+    park:     { 6: 0.6, 9: 0.3, 17: 0.8, 20: 0.3 }
+    office:   { 9: 0.7, 13: 0.5, 18: 0.7, 21: 0.05 }
+    transit:  { 8: 0.8, 13: 0.4, 18: 1.0, 22: 0.2 }
+  rules:
+    never_inside_footprints: true
+    no_real_individuals: true
+    no_logos_or_slogans: true
+
+vehicles:
+  budgets_by_tier: { lite: 0, low: 150, medium: 600, high: 1500, ultra: 3000 }
+  mix:                               # ASSUMPTION: replace with a sourced classified count
+    two_wheeler: 0.55
+    car: 0.22
+    auto_rickshaw: 0.08
+    e_rickshaw: 0.06
+    bus: 0.03
+    light_truck: 0.06
+  parked_along_bazaars: true
+  no_number_plates: true
+  no_logos: true
+
+transit:
+  buses_from_gtfs: true
+  bus_dwell_s: 20
+  metro_dwell_s: 30
+  generic_livery: true
+
+bridges:
+  pier_spacing_m: [25, 30]
+  ramp_ease_m: 120
+  parapet_height_m: 1.1
+
+lookaround:
+  eye_height_m: 1.7
+  fov_deg: 70
+  pitch_limit_deg: 80
+  l0_radius_m: 300
+  step_to_next_node: true
+  gyroscope_default: false
+  panorama_export_px: [4096, 2048]
+  watermark: "Generated view · Jaipur Twin · not a photograph"
+
+hero_l3:                             # optional, docs/16 section 10
+  splats_enabled: false
+  max_mb_per_landmark: 8
+  photo_spheres_enabled: false

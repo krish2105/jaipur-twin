@@ -1,0 +1,72 @@
+# Landmark seeds.
+#
+# IMPORTANT: every lat/lon below is APPROXIMATE, written from general knowledge on 5 Dec 2026, and is
+# only a search seed. scripts/scene/build_landmarks.py snaps each seed to a named feature in the map
+# data within snap_tolerance_m and uses the map's geometry from then on. A landmark with must: true
+# that does not snap FAILS THE BUILD: fix the seed or the names, never skip.
+#
+# height_m stays null until someone adds a value WITH a source_url. Do not guess heights.
+# kind: monument | fort | temple | gate | square | lake | civic | venue | transport | view
+# must: true = the seed MUST snap to a map feature (build fails otherwise).
+# The hero MUST set in docs/05 section 13 is every entry with model: hero AND must: true
+# (11 landmarks plus the main gates, which share one gate model).
+# model: hero  = hand-built model on the real footprint (docs/05 section 13)
+#        extrude = the extruded footprint is enough
+#        none  = a camera target only
+
+defaults:
+  snap_tolerance_m: 400
+  height_m: null
+  verify: true
+
+landmarks:
+  # ---- Walled City ----
+  - { id: hawa_mahal,     name: "Hawa Mahal",          name_hi: "हवा महल",        lat: 26.9239, lon: 75.8267, kind: monument,  model: hero,    must: true,  chip: true,  names: ["Hawa Mahal", "Palace of Winds"] }
+  - { id: city_palace,    name: "City Palace",         name_hi: "सिटी पैलेस",      lat: 26.9258, lon: 75.8237, kind: monument,  model: hero,    must: true,  chip: true,  names: ["City Palace", "Chandra Mahal"] }
+  - { id: jantar_mantar,  name: "Jantar Mantar",       name_hi: "जंतर मंतर",       lat: 26.9248, lon: 75.8246, kind: monument,  model: hero,    must: true,  chip: true,  names: ["Jantar Mantar"] }
+  - { id: govind_dev_ji,  name: "Govind Dev Ji Temple", name_hi: "गोविंद देव जी मंदिर", lat: 26.9296, lon: 75.8243, kind: temple, model: extrude, must: false, chip: false, names: ["Govind Dev Ji", "Govind Devji Temple"] }
+  - { id: badi_chaupar,   name: "Badi Chaupar",        name_hi: "बड़ी चौपड़",       lat: 26.9230, lon: 75.8268, kind: square,    model: none,    must: true,  chip: false, names: ["Badi Chaupar", "Bari Chaupar", "Badi Chopad"] }
+  - { id: chhoti_chaupar, name: "Chhoti Chaupar",      name_hi: "छोटी चौपड़",       lat: 26.9245, lon: 75.8170, kind: square,    model: none,    must: true,  chip: false, names: ["Chhoti Chaupar", "Choti Chaupar", "Chhoti Chopad"] }
+  - { id: chaugan,        name: "Chaugan Stadium",     name_hi: "चौगान स्टेडियम",   lat: 26.9290, lon: 75.8170, kind: venue,     model: extrude, must: false, chip: false, names: ["Chaugan Stadium", "Chaugan"], snap_tolerance_m: 600 }
+  - { id: tripolia_gate,  name: "Tripolia Gate",       name_hi: "त्रिपोलिया गेट",    lat: 26.9243, lon: 75.8228, kind: gate,      model: hero,    must: true,  chip: false, names: ["Tripolia Gate"], snap_tolerance_m: 600 }
+  - { id: ajmeri_gate,    name: "Ajmeri Gate",         name_hi: "अजमेरी गेट",      lat: 26.9165, lon: 75.8170, kind: gate,      model: hero,    must: true,  chip: false, names: ["Ajmeri Gate", "Kishanpole Gate"], snap_tolerance_m: 600 }
+  - { id: new_gate,       name: "New Gate",            name_hi: "न्यू गेट",         lat: 26.9163, lon: 75.8210, kind: gate,      model: hero,    must: false, chip: false, names: ["New Gate", "Naya Pol"], snap_tolerance_m: 600 }
+  - { id: sanganeri_gate, name: "Sanganeri Gate",      name_hi: "सांगानेरी गेट",    lat: 26.9163, lon: 75.8260, kind: gate,      model: hero,    must: true,  chip: false, names: ["Sanganeri Gate", "Shivpole"], snap_tolerance_m: 600 }
+  - { id: chandpole_gate, name: "Chandpole Gate",      name_hi: "चांदपोल गेट",     lat: 26.9262, lon: 75.8075, kind: gate,      model: hero,    must: true,  chip: false, names: ["Chandpole Gate", "Chandpol Gate", "Chand Pol"], snap_tolerance_m: 600 }
+  - { id: surajpole_gate, name: "Surajpole Gate",      name_hi: "सूरजपोल गेट",     lat: 26.9205, lon: 75.8400, kind: gate,      model: hero,    must: false, chip: false, names: ["Surajpole Gate", "Suraj Pol"], snap_tolerance_m: 800 }
+  - { id: zorawar_gate,   name: "Zorawar Singh Gate",  name_hi: "जोरावर सिंह गेट",  lat: 26.9370, lon: 75.8300, kind: gate,      model: hero,    must: false, chip: false, names: ["Zorawar Singh Gate", "Dhruv Pol"], snap_tolerance_m: 800 }
+
+  # ---- Forts, hills, lakes ----
+  - { id: amer_fort,      name: "Amer Fort",           name_hi: "आमेर किला",       lat: 26.9855, lon: 75.8513, kind: fort,      model: hero,    must: true,  chip: true,  names: ["Amer Fort", "Amber Fort", "Amer Palace", "Amber Palace"] }
+  - { id: jaigarh_fort,   name: "Jaigarh Fort",        name_hi: "जयगढ़ किला",       lat: 26.9853, lon: 75.8456, kind: fort,      model: hero,    must: true,  chip: false, names: ["Jaigarh Fort", "Jaigarh"] }
+  - { id: nahargarh_fort, name: "Nahargarh Fort",      name_hi: "नाहरगढ़ किला",     lat: 26.9373, lon: 75.8154, kind: fort,      model: hero,    must: true,  chip: true,  names: ["Nahargarh Fort", "Nahargarh"] }
+  - { id: jal_mahal,      name: "Jal Mahal",           name_hi: "जल महल",         lat: 26.9535, lon: 75.8462, kind: monument,  model: hero,    must: true,  chip: true,  names: ["Jal Mahal"] }
+  - { id: maota_lake,     name: "Maota Lake",          name_hi: "मावठा झील",       lat: 26.9870, lon: 75.8530, kind: lake,      model: none,    must: false, chip: false, names: ["Maota Lake", "Maotha Lake", "Maota Sarovar"], snap_tolerance_m: 600 }
+  - { id: galta_ji,       name: "Galta Ji",            name_hi: "गलता जी",         lat: 26.9170, lon: 75.8590, kind: temple,    model: extrude, must: false, chip: false, names: ["Galta Ji", "Galtaji", "Galta Temple"], snap_tolerance_m: 800 }
+
+  # ---- New city ----
+  - { id: albert_hall,    name: "Albert Hall Museum",  name_hi: "अल्बर्ट हॉल संग्रहालय", lat: 26.9117, lon: 75.8195, kind: monument, model: hero,   must: true,  chip: true,  names: ["Albert Hall Museum", "Albert Hall", "Central Museum"] }
+  - { id: birla_mandir,   name: "Birla Mandir",        name_hi: "बिड़ला मंदिर",     lat: 26.8922, lon: 75.8155, kind: temple,    model: hero,    must: true,  chip: true,  names: ["Birla Mandir", "Birla Temple", "Laxmi Narayan Temple"] }
+  - { id: moti_dungri,    name: "Moti Dungri",         name_hi: "मोती डूंगरी",      lat: 26.8946, lon: 75.8166, kind: temple,    model: extrude, must: false, chip: false, names: ["Moti Dungri", "Moti Doongri Ganesh Temple"] }
+  - { id: statue_circle,  name: "Statue Circle",       name_hi: "स्टैच्यू सर्किल",   lat: 26.9056, lon: 75.8068, kind: square,    model: extrude, must: false, chip: false, names: ["Statue Circle"] }
+  - { id: central_park,   name: "Central Park",        name_hi: "सेंट्रल पार्क",     lat: 26.9040, lon: 75.8100, kind: civic,     model: none,    must: false, chip: false, names: ["Central Park"], snap_tolerance_m: 600 }
+  - { id: jkk,            name: "Jawahar Kala Kendra", name_hi: "जवाहर कला केंद्र", lat: 26.8607, lon: 75.8093, kind: civic,     model: extrude, must: false, chip: false, names: ["Jawahar Kala Kendra", "JKK"], snap_tolerance_m: 800 }
+  - { id: patrika_gate,   name: "Patrika Gate",        name_hi: "पत्रिका गेट",      lat: 26.8416, lon: 75.8003, kind: gate,      model: hero,    must: true,  chip: true,  names: ["Patrika Gate", "Jawahar Circle"], snap_tolerance_m: 600 }
+  - { id: wtp,            name: "World Trade Park",    name_hi: "वर्ल्ड ट्रेड पार्क", lat: 26.8535, lon: 75.8050, kind: civic,     model: extrude, must: false, chip: false, names: ["World Trade Park", "WTP"] }
+
+  # ---- Transport and venues ----
+  - { id: sms_stadium,    name: "Sawai Mansingh Stadium", name_hi: "सवाई मानसिंह स्टेडियम", lat: 26.8940, lon: 75.8032, kind: venue, model: hero,  must: true,  chip: true,  names: ["Sawai Mansingh Stadium", "Sawai Man Singh Stadium", "SMS Stadium"] }
+  - { id: clarks_amer,    name: "Hotel Clarks Amer",   name_hi: "होटल क्लार्क्स आमेर", lat: 26.8495, lon: 75.8043, kind: venue,    model: extrude, must: true,  chip: false, names: ["Hotel Clarks Amer", "Clarks Amer"], snap_tolerance_m: 800 }
+  - { id: jecc,           name: "Jaipur Exhibition and Convention Centre", name_hi: "जेईसीसी", lat: 26.7865, lon: 75.8270, kind: venue, model: extrude, must: false, chip: false, names: ["Jaipur Exhibition and Convention Centre", "JECC"], snap_tolerance_m: 1200 }
+  - { id: jaipur_junction, name: "Jaipur Junction",    name_hi: "जयपुर जंक्शन",    lat: 26.9196, lon: 75.7878, kind: transport, model: extrude, must: true,  chip: true,  names: ["Jaipur Junction", "Jaipur Railway Station"] }
+  - { id: sindhi_camp,    name: "Sindhi Camp",         name_hi: "सिंधी कैंप",       lat: 26.9233, lon: 75.8000, kind: transport, model: extrude, must: false, chip: false, names: ["Sindhi Camp", "Sindhi Camp Bus Stand"], snap_tolerance_m: 600 }
+  - { id: airport,        name: "Jaipur International Airport", name_hi: "जयपुर अंतरराष्ट्रीय हवाई अड्डा", lat: 26.8242, lon: 75.8122, kind: transport, model: extrude, must: true, chip: true, names: ["Jaipur International Airport", "Jaipur Airport", "Sanganer Airport"], snap_tolerance_m: 1500 }
+
+  # ---- Views (camera targets, no snapping) ----
+  - { id: view_walled_city, name: "Walled City", name_hi: "परकोटा",     lat: 26.9240, lon: 75.8235, kind: view, model: none, must: false, chip: true, eye_m: 2500, snap: false }
+  - { id: view_city,        name: "Whole city",  name_hi: "पूरा शहर",    lat: 26.9000, lon: 75.8000, kind: view, model: none, must: false, chip: true, eye_m: 22000, snap: false }
+  - { id: view_region,      name: "Region",      name_hi: "क्षेत्र",       lat: 26.9000, lon: 75.8000, kind: view, model: none, must: false, chip: true, eye_m: 70000, snap: false }
+
+# Curated heights. Add an entry ONLY with a source. Example of the shape:
+#   - { id: hawa_mahal, height_m: <number>, source_url: "<url>", accessed: "YYYY-MM-DD" }
+curated_heights: []

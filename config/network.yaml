@@ -1,0 +1,112 @@
+# Simulation network seed (docs/07 section 7.1).
+# scripts/build_network.py snaps every node to a named map feature and measures lengths and widths
+# from the map. Names here are search keys; the map is the authority. An unmatched name fails the build.
+# Every capacity parameter below is an ASSUMPTION unless a comment gives a source. verify: true means
+# "check against the primary reference before any public claim".
+
+pedestrian:
+  # Level-of-service bands as density (pedestrians per m2), after Fruin's walkway levels of service.
+  los_density_ped_per_m2: { A: 0.31, B: 0.43, C: 0.72, D: 1.08, E: 2.17 }   # upper bound of each band; above E is F
+  verify: true
+  comfort_line: "D"                    # over the line when density is above the D upper bound
+  danger_density_ped_per_m2: 4.0       # ASSUMPTION, crowd-safety practice. verify: true
+  max_flow_ped_per_m_per_min: 60       # design value, below the theoretical maximum. verify: true
+  free_speed_m_per_min: 75
+  jam_density_ped_per_m2: 5.5
+  encroachment_share:                  # share of wall-to-wall width NOT available for walking
+    bazaar_normal: 0.55                # parking, stalls, verandahs, vehicles
+    bazaar_pedestrianised: 0.25
+
+road:
+  lane_capacity_pcu_per_hour: 1500     # ASSUMPTION for an urban arterial with side friction. verify: true
+  side_friction_factor: { walled_city: 0.6, arterial: 0.85, highway: 1.0 }
+  bpr: { a: 0.15, b: 4.0 }
+  pcu: { car: 1.0, two_wheeler: 0.4, auto_or_cab: 0.8, erickshaw: 0.8, bus: 3.0 }   # replace with Indo-HCM values. verify: true
+  pressure_bands_vc: { ok: 0.7, busy: 0.9, heavy: 1.0 }     # above heavy is "over"
+  benchmark:                           # calibration target, TomTom Traffic Index 2025 (Jaipur)
+    rush_hour_speed_kmh: 17.5
+    minutes_per_10km: 29.27
+    source_url: "https://www.tomtom.com/traffic-index/city/jaipur/"
+
+metro:
+  line: pink
+  headway_min: { peak: 10, off_peak: 15 }      # ASSUMPTION. Get the timetable from JMRC. verify: true
+  min_headway_min: 6                           # ASSUMPTION. verify: true
+  train_capacity: 800                          # ASSUMPTION. Get the rolling-stock figure from JMRC. verify: true
+  boardable_share: 0.35                        # share of a train's capacity available at one station. ASSUMPTION
+  comfort_load_factor: 0.85
+  service_hours: ["06:00", "22:00"]            # ASSUMPTION. verify: true
+  daily_ridership_reference:                   # system totals only; used to scale the synthetic panel
+    - { value: 55068, period: "July 2024", source_url: "https://en.wikipedia.org/wiki/Jaipur_Metro" }
+    - { value: 60000, period: "2026, approximate", source_url: "https://metrorailnews.in/projects/jaipur-metro/" }
+
+nodes:
+  # ---- Metro stations (Pink Line, west to east). Verify order and names against the map. ----
+  - { id: ms_mansarovar,     kind: metro_station, names: ["Mansarovar"] }
+  - { id: ms_new_aatish,     kind: metro_station, names: ["New Aatish Market"] }
+  - { id: ms_vivek_vihar,    kind: metro_station, names: ["Vivek Vihar"] }
+  - { id: ms_shyam_nagar,    kind: metro_station, names: ["Shyam Nagar"] }
+  - { id: ms_ram_nagar,      kind: metro_station, names: ["Ram Nagar"] }
+  - { id: ms_civil_lines,    kind: metro_station, names: ["Civil Lines"] }
+  - { id: ms_railway_station, kind: metro_station, names: ["Railway Station", "Jaipur Railway Station"] }
+  - { id: ms_sindhi_camp,    kind: metro_station, names: ["Sindhi Camp"] }
+  - { id: ms_chandpole,      kind: metro_station, names: ["Chandpole", "Chandpol"] }
+  - { id: ms_chhoti_chaupar, kind: metro_station, names: ["Chhoti Chaupar", "Choti Chaupar"] }
+  - { id: ms_badi_chaupar,   kind: metro_station, names: ["Badi Chaupar", "Bari Chaupar"] }
+
+  # ---- Walled City: squares ----
+  - { id: badi_chaupar,    kind: chaupar, names: ["Badi Chaupar", "Bari Chaupar"] }
+  - { id: chhoti_chaupar,  kind: chaupar, names: ["Chhoti Chaupar", "Choti Chaupar"] }
+  - { id: ramganj_chaupar, kind: chaupar, names: ["Ramganj Chaupar"] }
+
+  # ---- Walled City: gates ----
+  - { id: chandpole_gate, kind: gate, names: ["Chandpole Gate", "Chand Pol"] }
+  - { id: ajmeri_gate,    kind: gate, names: ["Ajmeri Gate"] }
+  - { id: new_gate,       kind: gate, names: ["New Gate"] }
+  - { id: sanganeri_gate, kind: gate, names: ["Sanganeri Gate"] }
+  - { id: ghat_gate,      kind: gate, names: ["Ghat Gate"] }
+  - { id: surajpole_gate, kind: gate, names: ["Surajpole Gate", "Suraj Pol"] }
+  - { id: tripolia_gate,  kind: gate, names: ["Tripolia Gate"] }
+
+  # ---- Walled City: bazaar segments (street names; the builder splits them at the chaupars) ----
+  - { id: johari_bazaar,     kind: bazaar_segment, names: ["Johari Bazaar", "Johari Bazar"] }
+  - { id: bapu_bazaar,       kind: bazaar_segment, names: ["Bapu Bazaar", "Bapu Bazar"] }
+  - { id: nehru_bazaar,      kind: bazaar_segment, names: ["Nehru Bazaar", "Nehru Bazar"] }
+  - { id: tripolia_bazaar,   kind: bazaar_segment, names: ["Tripolia Bazaar", "Tripolia Bazar"] }
+  - { id: chandpole_bazaar,  kind: bazaar_segment, names: ["Chandpole Bazaar", "Chandpol Bazar"] }
+  - { id: kishanpole_bazaar, kind: bazaar_segment, names: ["Kishanpole Bazaar", "Kishanpol Bazar"] }
+  - { id: gangauri_bazaar,   kind: bazaar_segment, names: ["Gangauri Bazaar", "Gangori Bazar"] }
+  - { id: ramganj_bazaar,    kind: bazaar_segment, names: ["Ramganj Bazaar", "Ramganj Bazar"] }
+  - { id: chaura_rasta,      kind: bazaar_segment, names: ["Chaura Rasta"] }
+  - { id: sireh_deori_bazaar, kind: bazaar_segment, names: ["Sireh Deori Bazaar", "Hawa Mahal Road", "Hawa Mahal Bazar"] }
+
+  # ---- Venues and their gates (landmark ids from config/landmarks.yaml) ----
+  - { id: city_palace,  kind: venue_gate, landmark: city_palace }
+  - { id: chaugan,      kind: venue_gate, landmark: chaugan }
+  - { id: clarks_amer,  kind: venue_gate, landmark: clarks_amer, gate_width_m: 12 }       # ASSUMPTION
+  - { id: sms_stadium,  kind: venue_gate, landmark: sms_stadium, gate_width_m: 30 }       # ASSUMPTION: all gates combined
+  - { id: amer_fort,    kind: venue_gate, landmark: amer_fort,   gate_width_m: 8 }        # ASSUMPTION
+  - { id: hawa_mahal,   kind: venue_gate, landmark: hawa_mahal }
+
+  # ---- Road links (corridor names; the builder cuts them into links between major junctions) ----
+  - { id: jln_marg,     kind: road_link, names: ["Jawahar Lal Nehru Marg", "JLN Marg", "Jawaharlal Nehru Marg"] }
+  - { id: tonk_road,    kind: road_link, names: ["Tonk Road"] }
+  - { id: mi_road,      kind: road_link, names: ["Mirza Ismail Road", "MI Road", "M.I. Road"] }
+  - { id: amer_road,    kind: road_link, names: ["Amer Road", "Amber Road"] }
+  - { id: ajmer_road,   kind: road_link, names: ["Ajmer Road"] }
+  - { id: sikar_road,   kind: road_link, names: ["Sikar Road"] }
+  - { id: delhi_road,   kind: road_link, names: ["Delhi Road", "Jaipur Delhi Highway"] }
+  - { id: agra_road,    kind: road_link, names: ["Agra Road"] }
+  - { id: janpath,      kind: road_link, names: ["Janpath"] }
+  - { id: bhawani_singh_road, kind: road_link, names: ["Bhawani Singh Road", "Bhawani Singh Marg"] }
+
+  # ---- Parking: find mapped parking near each anchor; spaces = area / 25 m2 unless capacity is mapped ----
+  - { id: pk_walled_perimeter, kind: parking, near: [ajmeri_gate, sanganeri_gate, chandpole_gate, new_gate], radius_m: 600 }
+  - { id: pk_sms,              kind: parking, near: [sms_stadium], radius_m: 800 }
+  - { id: pk_clarks,           kind: parking, near: [clarks_amer], radius_m: 800 }
+  - { id: pk_amer,             kind: parking, near: [amer_fort], radius_m: 1000 }
+
+zones:
+  walled_city:
+    description: "Everything inside the mapped city wall polygon"
+    from: boundaries.walled_city

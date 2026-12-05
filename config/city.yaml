@@ -1,0 +1,98 @@
+# City definition. The pipeline and the engine read extents and sizes from here and nowhere else.
+city:
+  id: jaipur
+  name: "Jaipur"
+  name_hi: "जयपुर"
+  timezone: "Asia/Kolkata"        # IST, UTC+05:30, no daylight saving
+  state: "Rajasthan"
+
+grid:
+  origin: { lat: 26.90, lon: 75.80 }      # centre of the local metric grid (decision #5)
+  projection: "tmerc"                     # transverse Mercator on the origin, k = 1, WGS84
+  axes: "x east, y up, z south"
+
+extent:
+  detail_m: [-18000, -18000, 18000, 18000]    # 36 x 36 km: every building
+  region_m: [-54000, -54000, 54000, 54000]    # 108 x 108 km: terrain + imagery only
+  # Approximate lon/lat boxes for downloads (the pipeline recomputes exact boxes from the grid):
+  detail_bbox_approx: [75.619, 26.737, 75.981, 27.063]    # W, S, E, N
+  region_bbox_approx: [75.256, 26.412, 76.344, 27.388]
+
+chunking:
+  chunk_m: 4000          # one file per chunk
+  tile_m: 1000           # 16 tiles per chunk
+  quantum_m: 0.1         # decimetre quantisation in JTC1
+
+rasters:
+  height_res_m: 20
+  masks_res_m: 10
+  ao_res_m: 6
+  sat_res_m: 10
+  sat_lo_res_m: 40
+  raster_tile_m: 12000
+  region_height_res_m: 80
+  region_sat_res_m: 60
+  elevation_step_m: 0.1
+  max_texture_px: 2048
+
+buildings:
+  min_area_m2: 6
+  simplify_tolerance_m: 0.4
+  max_ring_vertices: 64
+  min_hole_area_m2: 25
+  floor_height_m: 3.2           # ASSUMPTION
+  roof_allowance_m: 1.0         # ASSUMPTION
+  satellite:
+    percentile: 75
+    inset_m: 2
+    min_pixels: 4
+    min_height_m: 2.5
+  default_height_m:
+    small: 3.2                  # footprint < 60 m2
+    other: 6.4
+  small_area_m2: 60
+  clamp_m: [2.5, 150]
+  wall_skirt_m: 3
+  far_lod:
+    min_height_m: 15
+    min_area_m2: 2000
+
+roads:
+  lane_width_m: 3.3
+  default_width_m:              # used when lanes are not mapped. ASSUMPTIONS
+    motorway: 22
+    trunk: 18
+    primary: 14
+    secondary: 10
+    tertiary: 8
+    residential: 6
+    living_street: 4
+    pedestrian: 4
+    service: 3.5
+
+imagery:
+  season: "post-monsoon (Oct-Dec)"
+  max_cloud_cover_pct: 5
+  scenes_min: 5
+  scenes_max: 8
+
+sun:
+  date: "2027-01-14"            # Makar Sankranti; decision #14
+  presets:
+    sunrise_offset_min: 20      # after sunrise
+    golden_hour_offset_min: -45 # before sunset
+    night: "21:00"
+
+quality_tiers:                  # docs/05 section 6
+  lite:   { stream_km: 2,  l0_km: 0.0, shadows: false, trees: "off",    traffic: false, dpr_cap: 1.0 }
+  low:    { stream_km: 3,  l0_km: 0.6, shadows: false, trees: "sparse", traffic: false, dpr_cap: 1.25 }
+  medium: { stream_km: 5,  l0_km: 1.0, shadows: false, trees: "normal", traffic: true,  dpr_cap: 1.5 }
+  high:   { stream_km: 7,  l0_km: 1.5, shadows: 2048,  trees: "normal", traffic: true,  dpr_cap: 2.0 }
+  ultra:  { stream_km: 10, l0_km: 2.5, shadows: 4096,  trees: "dense",  traffic: true,  dpr_cap: 2.0 }
+
+budgets:                        # docs/05 section 15
+  first_view_mb: 3
+  walled_city_view_mb: 12
+  chunks_total_mb: 40
+  max_file_mib: 25
+  bytes_per_building_target: [25, 40]

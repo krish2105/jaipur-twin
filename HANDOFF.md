@@ -1,0 +1,102 @@
+# HANDOFF
+
+For whoever continues this work: the owner on another machine, a teammate, or an AI assistant on a
+different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (where things stand).
+This file is the "how to pick it up".
+
+## 1. Where things stand
+The planning kit is complete. There is no application code. The next step is Phase 0.
+
+## 2. Next action
+
+**2a. Publish the repo (owner, once).** The repo does not exist on GitHub until you run this, from
+the unzipped kit folder, on a machine where `git` and `gh` are signed in as you:
+```bash
+cd jaipur-twin-kit
+git init -b main
+git add -A
+git commit -m "Jaipur Twin: planning kit"
+gh repo create jaipur-twin --public --source=. --remote=origin --push \
+  --description "Open-data 3D model of Jaipur with an event crowd-and-mobility planner"
+git log -1 --format='%an <%ae>%n%B'      # should show only you, and no trailer lines
+```
+Because you make this commit yourself, the history starts with you as the only author.
+Without `gh`: create an empty public repo named `jaipur-twin` on github.com, then
+`git remote add origin https://github.com/<you>/jaipur-twin.git && git push -u origin main`.
+
+**2b. Start building.** In the same folder (or after `git clone` on another machine):
+```bash
+claude
+```
+Then paste this as the first message:
+
+```
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then every file in docs/ and config/.
+Tell me in 12 bullets what the product is, the hard rules, and what is still unverified.
+Then run Phase 0 from MASTER_BUILD_PROMPT.md exactly as written and stop at its acceptance checks.
+Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
+Update STATUS.md before you finish.
+```
+
+After Phase 0 passes: commit, then paste the Phase 1 block from `MASTER_BUILD_PROMPT.md`.
+
+## 3. Order of phases
+0 → 1 → 2 → 3 → 4 → **4R** → 5 → 6 → 7 → 8 → 9.
+- Stop after **4R** if only the realistic 3D city is wanted.
+- If time is short for a demo: 0–4, then one EventFlow scenario through 5 and 7 with code policies
+  (no live model), then 4R, then 6.
+
+## 4. What you need on the machine
+- Node 22+, Python 3.11+, git, about 15 GB free disk.
+- Internet for Phase 1 only.
+- A Google account with an Earth Engine project (Phase 1, building heights). Put the project id in `.env`.
+- Optional: an Anthropic API key for live agents (Phase 6). The default offline mode needs none.
+- Optional: Blender with an MCP server for hero landmark models (Phase 4).
+
+## 5. Working agreements
+- One phase per session where possible. End each session by updating `STATUS.md` (table + session
+  log) and appending decisions to `docs/14_DECISIONS.md`.
+- Never mark a phase done unless its acceptance checks passed. If a check was skipped, say so in
+  `STATUS.md`.
+- Numbers in any document come from `manifest.json` or `eval/results/`. Nothing is typed by hand.
+- When a fact about Jaipur is needed and not in `config/` with a source, stop and find the source.
+- Keep the clean-room rule: do not open the Mumbai 3D site's source or data files.
+
+## 6. Git and publishing
+- Remote: `https://github.com/krish2105/jaipur-twin` (public) once step 2a has been run.
+- **No AI attribution in history.** `.claude/settings.json` sets `attribution.commit` and
+  `attribution.pr` to empty strings and `attribution.sessionUrl` to `false` for Claude Code, so no
+  co-author trailer, no "Generated with" line and no session link is added. In any other tool, write
+  commit messages yourself or review them before committing.
+- Check before every push: `git log -5 --format='%an <%ae>%n%B'` should show only the owner and no
+  trailer lines.
+- `data/raw/`, `.env` and anything over 25 MiB never go into the repo (`.gitignore` covers the first two).
+- No licence file is present. Until the owner adds one, others may read the repo but have no right to
+  reuse it. Decide before inviting contributors.
+
+## 7. Using a different Claude account or another assistant
+- **Claude Code:** clone the repo and start as in section 2. `CLAUDE.md` loads automatically and the
+  project skill in `.claude/skills/` is available in the repo.
+- **Claude chat (no repo access):** upload `CONTEXT.md`, `STATUS.md`, `HANDOFF.md` and the specific
+  `docs/` file for the task. That is enough context for design questions and reviews.
+- **The realism skill on a Claude account:** the skill file is in the repo. To add it to an account's
+  own skills, use the skill review card offered in the chat where it was created, or upload
+  `.claude/skills/city-twin-realism/` as a skill if the account allows that.
+- Nothing in this project depends on one account's memory. If something is only in a chat, it is not
+  part of the project: write it into `docs/` or `STATUS.md`.
+
+## 8. Things that will bite
+| Trap | What to do |
+|---|---|
+| 16-bit PNG elevation decodes wrong in browsers | Two-channel packing, `docs/04` section 5 |
+| The terrain data is a surface model | Median-smooth flat areas, base = minimum under footprint |
+| A landmark seed does not snap | Fix the name list or the seed; never skip a `must` landmark |
+| Place categories in config do not match the data | List the real values in the extract first (`docs/16` 3.2) |
+| The ward layer is the wrong delimitation | Verify and label with its year |
+| Someone asks for "ultra-realistic everywhere" | Explain the realism ladder (`docs/16` section 0); promise L2, offer L3 at hero spots |
+| Someone wants to pitch "a digital twin of Jaipur" to the state | Read `docs/17` section 1 first: the state already has one |
+| An agent's text contains a number | It must match a simulator output or it is replaced (verifier) |
+| Rain looks like snow | Halve streak count and opacity |
+
+## 9. Contacts and accounts
+Owner: Krishna Mathur (`krish2105`). Add teammates, reviewers and the Hindi reviewer here as they join.
