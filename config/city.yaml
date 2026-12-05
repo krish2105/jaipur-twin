@@ -93,11 +93,14 @@ sun:
     night: "21:00"
 
 quality_tiers:                  # docs/05 section 6
-  lite:   { stream_km: 2,  l0_km: 0.0, shadows: false, trees: "off",    traffic: false, dpr_cap: 1.0 }
-  low:    { stream_km: 3,  l0_km: 0.6, shadows: false, trees: "sparse", traffic: false, dpr_cap: 1.25 }
-  medium: { stream_km: 5,  l0_km: 1.0, shadows: false, trees: "normal", traffic: true,  dpr_cap: 1.5 }
-  high:   { stream_km: 7,  l0_km: 1.5, shadows: 2048,  trees: "normal", traffic: true,  dpr_cap: 2.0 }
-  ultra:  { stream_km: 10, l0_km: 2.5, shadows: 4096,  trees: "dense",  traffic: true,  dpr_cap: 2.0 }
+  # buildings_mb: GPU memory for streamed building tiles before the least recently wanted are
+  # evicted. Chosen in Phase 3 to keep the docs/05 section 15 totals (150 MB Lite, 400 MB High)
+  # with room for terrain textures. ASSUMPTIONS, tune on measured devices.
+  lite:   { stream_km: 2,  l0_km: 0.0, shadows: false, trees: "off",    traffic: false, dpr_cap: 1.0,  buildings_mb: 80 }
+  low:    { stream_km: 3,  l0_km: 0.6, shadows: false, trees: "sparse", traffic: false, dpr_cap: 1.25, buildings_mb: 120 }
+  medium: { stream_km: 5,  l0_km: 1.0, shadows: false, trees: "normal", traffic: true,  dpr_cap: 1.5,  buildings_mb: 180 }
+  high:   { stream_km: 7,  l0_km: 1.5, shadows: 2048,  trees: "normal", traffic: true,  dpr_cap: 2.0,  buildings_mb: 260 }
+  ultra:  { stream_km: 10, l0_km: 2.5, shadows: 4096,  trees: "dense",  traffic: true,  dpr_cap: 2.0,  buildings_mb: 340 }
 
 budgets:                        # docs/05 section 15
   first_view_mb: 3

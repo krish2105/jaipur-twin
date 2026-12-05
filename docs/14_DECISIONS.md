@@ -230,3 +230,42 @@ on buildings both rules accept, the estimate moves by 0.1 m at the median and 0.
 percentile; satellite coverage rises from 19.7 % to 47.2 %. The reference set is small (168
 buildings) and leans to larger buildings, so small houses remain the least checked. The looser
 settings (no shrink, one pixel) gain more coverage but drift further; kept as the next option.
+
+Entries 52-60 were made in Phase 3 (5 Dec 2026).
+
+**#52 Phase 3 packages, each released at least three weeks earlier:** earcut 3.2.4 (engine, roofs),
+zustand 5.1.0 (shell state), @playwright/test 1.65.1 (probe). three.js stays at 0.187.0, still the
+latest release. The probe drives the Chrome installed on the machine (`channel: 'chrome'`), so no
+browser is downloaded and frame rates come from the real GPU.
+
+**#53 Terrain heights are read in the vertex shader.** The 20 m height raster is a float texture;
+three shared grid geometries (20, 40 and 80 m, with skirts) serve all 81 patches, chosen per patch
+by distance. The region ring is one 240 m mesh with a hole over DETAIL, sunk 1.5 m. The renderer
+uses a reversed depth buffer, so one camera spans 1 m to 220 km without depth fighting.
+
+**#54 Building memory budgets per tier live in config/city.yaml** (`quality_tiers.*.buildings_mb`:
+80, 120, 180, 260, 340 MB), chosen to keep the docs/05 section 15 totals. The bake copies
+`quality_tiers` and `budgets` into the manifest; the engine reads them there.
+
+**#55 The far skyline hides itself tile by tile.** A 36 x 36 texture marks the tiles whose real
+buildings are on the GPU; the far material discards fragments over them. No double buildings once a
+tile has loaded, and no hole while it loads.
+
+**#56 What the Auto governor measures.** GPU time from EXT_disjoint_timer_query_webgl2 when the
+browser offers it, else main-thread render time; a frame interval over 22 ms always counts as slow.
+Plain frame intervals cannot be used for stepping up: vsync holds them at 16.7 ms.
+
+**#57 Deep links: `#lat,lon,eye,bearing,pitch`.** lat/lon is the ground point at the screen
+centre, eye the camera's height above that point in metres. Time and layers join in Phase 4.
+
+**#58 Shaders compile as GLSL ES 3.00 through ShaderMaterial without `glslVersion: GLSL3`.** With
+that flag three.js r187 does not declare the fragment output; without it the shaders still get
+`#version 300 es`, `texelFetch` and integer maths.
+
+**#59 Cross-language fixtures.** `python -m scripts.scene.write_jtc1_fixture` writes a chunk file and
+the grid polynomial with exactly projected points into `packages/engine/src/__fixtures__/`; the
+TypeScript decoder and grid maths are tested against them.
+
+**#60 The phone figure is an emulation.** The probe runs a 390 x 844 touch viewport with the CPU
+slowed 4x on this Mac's GPU. It is not a mid-range phone, and every report says so (STATUS proposed
+change 4 stays open).

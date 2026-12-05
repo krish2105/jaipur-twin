@@ -429,6 +429,9 @@ def make_manifest(
             "water": "water.json",
         },
         "sun_date": city["sun"]["date"],
+        # The engine reads these rather than hard-coding them (CLAUDE.md, config/city.yaml).
+        "quality_tiers": city["quality_tiers"],
+        "budgets": city["budgets"],
         "imagery_dates": imagery.dates,
         "sources": [c["text"] for c in credit_list],
         "credits": credit_list,

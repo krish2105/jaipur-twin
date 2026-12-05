@@ -95,7 +95,10 @@ TASKS: dict[str, Task] = {
     ),
     "eval": Task("Run every eval suite", phase="5 to 8"),
     "eval-fast": Task("Run the fast eval suites", phase="5 to 8"),
-    "ui-test": Task("Playwright: screenshots, fps, payload", phase="3"),
+    "ui-test": Task(
+        "Playwright probe: fps, memory, payload, screenshots -> eval/results/ui/ (needs Chrome)",
+        (("{npm}", "run", "ui-test", "--workspace", "@jaipur-twin/web"),),
+    ),
     "snapshot": Task("Build the offline API snapshot into apps/web/public/cache/", phase="7"),
     "test": Task(
         "Python and TypeScript unit tests",

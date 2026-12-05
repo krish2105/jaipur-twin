@@ -22,7 +22,7 @@ evidence (`docs/14` #51).
 | 0 | Orient and scaffold | Repo skeleton, Makefile, CI, blank page with wordmark | **Done** |
 | 1 | Fetch open data | `data/raw/` + manifest; **real building count for Jaipur** | **Done** (5 Dec 2026) |
 | 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | **Done** (5 Dec 2026) |
-| 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | Not started |
+| 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Built, acceptance partly measured** (5 Dec 2026): `make ui-test` desktop-High and emulated-phone-Lite orbits passed with no console errors; the two-minute memory flight had not finished when the session ended. Re-run `make ui-test` and record `eval/results/ui/fps.json` |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | Not started |
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | Not started |
 | 5 | Network, forecast, simulator | API with tested invariants | Not started |

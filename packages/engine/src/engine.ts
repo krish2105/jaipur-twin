@@ -1,0 +1,766 @@
+/**
+ * The engine (docs/05 sections 1 to 6): boot, terrain, building streaming, far LOD, camera,
+ * readout, quality tiers. Phase 3: flat-shaded buildings with satellite roof colour, no facades,
+ * no shadows, a fixed daylight.
+ */
+
+import {
+  Box3,
+  Frustum,
+  Matrix4,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import type {
+  CameraInfo,
+  Engine,
+  EngineError,
+  EngineEvent,
+  EngineStats,
+  GeoTarget,
+  GeoView,
+  LandmarkId,
+  LoadStage,
+  MountOptions,
+  ProgressInfo,
+  QualityTier,
+  SceneSummary,
+  TierInfo,
+} from './api';
+import { BuildingMaterials, TILE_Y_ALLOWANCE_M, type TileObject } from './buildings';
+import { MapControls } from './controls';
+import {
+  decodeImagePixels,
+  makeHeightField,
+  rangeOver,
+  sampleHeight,
+  unpackElevation,
+  type HeightField,
+} from './heightfield';
+import {
+  chunkUrl,
+  gridToLonLat,
+  loadScene,
+  lonLatToGrid,
+  tileCounts,
+  tileInChunk,
+  tilesPerSide,
+  type Manifest,
+  type SceneRef,
+} from './manifest';
+import type { TileMesh } from './mesh';
+import {
+  Governor,
+  initialTier,
+  judgedFrameMs,
+  looksLikePhone,
+  settingsFor,
+  type Tier,
+  type TierSettings,
+} from './quality';
+import { localitiesFrom, nearestPlace, wardAt, wardsFrom, type Label, type Place, type Ward } from './readout';
+import { chunkRequests, evictions, MAX_IN_FLIGHT, wantedTiles, type TileInfo } from './scheduler';
+import { sharedLight, type SharedLight } from './shaders';
+import { loadImageTexture, Terrain } from './terrain';
+import { arcView, clampView, CLEARANCE_M, eyeOf, flightSeconds, type View } from './view';
+import { poolSize, WorkerPool } from './workerPool';
+
+const SCHEDULE_MS = 150;
+const CAMERA_EVENT_MS = 200;
+const UPLOAD_BUDGET_MS = 4;
+const UPLOADS_PER_FRAME = 4;
+const STATS_WINDOW = 600;
+const FIRST_VIEW_TIMEOUT_MS = 30_000;
+const FAR_KEY = -1;
+
+interface Flight {
+  from: View;
+  to: View;
+  start: number;
+  seconds: number;
+  resolve: () => void;
+}
+
+interface Pending {
+  request: number;
+  since: number;
+}
+
+export class JaipurEngine implements Engine {
+  private renderer: WebGLRenderer | null = null;
+  private readonly scene3 = new Scene();
+  private readonly camera = new PerspectiveCamera(45, 1, 1, 220_000);
+  private scene: SceneRef | null = null;
+  private m: Manifest | null = null;
+  private field: HeightField | null = null;
+  private regionField: HeightField | null = null;
+  private terrain: Terrain | null = null;
+  private materials: BuildingMaterials | null = null;
+  private pool: WorkerPool | null = null;
+  private controls: MapControls | null = null;
+  private readonly light: SharedLight = sharedLight();
+  private tiles: TileInfo[] = [];
+  private readonly boxes = new Map<number, Box3>();
+  private readonly resident = new Map<number, TileObject & { lastWanted: number }>();
+  private readonly pending = new Map<number, Pending>();
+  private readonly requests = new Map<number, { tiles: Set<number>; cx: number; cy: number }>();
+  private readonly uploads: { id: number; mesh: TileMesh; far: boolean }[] = [];
+  private readonly farTiles = new Map<number, TileObject>();
+  private wantedNow = new Set<number>();
+  private view: View = { x: 0, z: 0, distance: 3000, bearing: 0, pitch: 55 };
+  private flight: Flight | null = null;
+  private tier: Tier = 'medium';
+  private auto = true;
+  private governor: Governor | null = null;
+  private settings: TierSettings | null = null;
+  private stage: LoadStage = 'terrain';
+  private firstView: Set<number> | null = null;
+  private firstViewStarted = 0;
+  private reducedMotion = false;
+  private localities: Place[] = [];
+  private wards: Ward[] = [];
+  private landmarks = new Map<string, { x: number; z: number; eye: number | null }>();
+  private readonly listeners = new Map<EngineEvent, Set<(payload: unknown) => void>>();
+  private frame = 0;
+  private lastFrame = 0;
+  private lastSchedule = 0;
+  private lastCameraEvent = 0;
+  private lastCameraKey = '';
+  private running = false;
+  private readonly intervals: number[] = [];
+  private readonly cpuTimes: number[] = [];
+  private readonly gpuTimes: number[] = [];
+  private gpuTimer: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; queries: WebGLQuery[] } | null = null;
+  private readonly frustum = new Frustum();
+  private readonly projView = new Matrix4();
+  private readonly raycaster = new Raycaster();
+  private resizeObserver: ResizeObserver | null = null;
+  private canvas: HTMLCanvasElement | null = null;
+  private disposed = false;
+
+  // ---- events ----
+
+  on(event: EngineEvent, callback: (payload: unknown) => void): () => void {
+    const set = this.listeners.get(event) ?? new Set();
+    set.add(callback);
+    this.listeners.set(event, set);
+    return () => set.delete(callback);
+  }
+
+  private emit(event: EngineEvent, payload: unknown): void {
+    for (const callback of this.listeners.get(event) ?? []) callback(payload);
+  }
+
+  private progress(stage: LoadStage, fraction: number): void {
+    this.stage = stage;
+    this.emit('progress', { stage, fraction: Math.min(1, Math.max(0, fraction)) } satisfies ProgressInfo);
+  }
+
+  private fail(kind: EngineError['kind'], message: string): never {
+    this.emit('error', { kind, message } satisfies EngineError);
+    throw new Error(message);
+  }
+
+  // ---- boot ----
+
+  async mount(canvas: HTMLCanvasElement, sceneRoot: string, options: MountOptions = {}): Promise<void> {
+    this.canvas = canvas;
+    this.reducedMotion = options.reducedMotion ?? false;
+    const probe = canvas.getContext('webgl2', {
+      antialias: true,
+      alpha: false,
+      depth: true,
+      stencil: false,
+      powerPreference: 'high-performance',
+    });
+    if (!probe) this.fail('no-webgl2', 'This browser cannot show the 3D city: WebGL 2 is not available.');
+    const renderer = new WebGLRenderer({
+      canvas,
+      context: probe,
+      antialias: true,
+      powerPreference: 'high-performance',
+      reversedDepthBuffer: true,
+    });
+    this.renderer = renderer;
+    this.scene3.background = this.light.fogColor.value;
+    this.watchContext(canvas);
+    this.setupGpuTimer(renderer);
+
+    this.progress('terrain', 0.05);
+    let scene: SceneRef;
+    try {
+      scene = await loadScene(sceneRoot);
+    } catch (error) {
+      if (this.disposed) return;
+      this.fail('no-scene', String((error as Error).message ?? error));
+    }
+    if (this.disposed) return;
+    this.scene = scene;
+    const m = scene.manifest;
+    this.m = m;
+    this.progress('terrain', 0.15);
+
+    const isPhone = looksLikePhone(
+      matchMedia('(pointer: coarse)').matches,
+      Math.min(window.screen.width, window.screen.height),
+    );
+    const requested = options.quality ?? 'auto';
+    this.auto = requested === 'auto';
+    this.tier = requested === 'auto' ? initialTier(isPhone) : requested;
+    this.applyTier(performance.now());
+
+    const [heightPx, regionPx, satLo, regionSat, labels, boundaries, landmarks] = await Promise.all([
+      decodeImagePixels(scene.base + m.height.file),
+      decodeImagePixels(scene.base + m.region.height.file),
+      loadImageTexture(scene.base + m.sat.lo, true),
+      loadImageTexture(scene.base + m.region.sat.file, true),
+      fetch(scene.base + m.files.labels).then((r) => r.json() as Promise<Label[]>),
+      fetch(scene.base + m.files.boundaries).then((r) => r.json()),
+      fetch(scene.base + m.files.landmarks).then((r) => r.json()),
+    ]);
+    if (this.disposed) return;
+    this.progress('terrain', 0.6);
+    this.field = makeHeightField(
+      unpackElevation(heightPx.data, heightPx.w, heightPx.h, m.zmin, m.zstep),
+      heightPx.w, heightPx.h, m.height.res, m.extent[0], m.extent[3],
+    );
+    this.regionField = makeHeightField(
+      unpackElevation(regionPx.data, regionPx.w, regionPx.h, m.zmin, m.zstep),
+      regionPx.w, regionPx.h, m.region.height.res, m.region.extent[0], m.region.extent[3],
+    );
+    this.localities = localitiesFrom(labels);
+    this.wards = wardsFrom((boundaries as { wards: { items: { number: number; name: string; polygons: number[][][][] }[] } }).wards.items);
+    for (const item of (landmarks as { landmarks: { id: string; position: number[] | null; eye_m?: number }[] }).landmarks) {
+      if (item.position) this.landmarks.set(item.id, { x: item.position[0] ?? 0, z: item.position[1] ?? 0, eye: item.eye_m ?? null });
+    }
+
+    this.terrain = new Terrain(m, scene.base, this.field, this.light, satLo);
+    await this.terrain.addRegion(this.regionField, regionSat);
+    if (this.disposed) return;
+    this.scene3.add(this.terrain.group);
+    this.terrain.warm(renderer);
+
+    const { nx, ny } = tilesPerSide(m);
+    this.materials = new BuildingMaterials(this.light, nx, ny, m.extent[0], m.extent[1], m.tile);
+    this.buildTileIndex();
+    this.pool = new WorkerPool(poolSize(navigator.hardwareConcurrency || 4));
+    this.progress('terrain', 0.8);
+    await this.loadFar();
+    if (this.disposed) return;
+    this.progress('terrain', 1);
+
+    this.view = options.view ? this.fromGeo(options.view) : this.defaultView();
+    this.controls = new MapControls(canvas, {
+      getView: () => this.view,
+      setView: (v) => this.setLocalView(v),
+      groundAt: (x, y, planeY) => this.groundAt(x, y, planeY),
+      groundY: () => this.heightAt(this.view.x, this.view.z),
+      onInput: () => this.cancelFlight(),
+    });
+    this.resize();
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(canvas);
+    this.running = true;
+    this.progress('buildings', 0);
+    renderer.setAnimationLoop((t) => this.tick(t));
+  }
+
+  private defaultView(): View {
+    const walled = this.landmarks.get('view_walled_city');
+    const pitch = 50;
+    const eye = walled?.eye ?? 2500;
+    return clampView({ x: walled?.x ?? 0, z: walled?.z ?? 0, distance: eye / Math.sin((pitch * Math.PI) / 180), bearing: 15, pitch });
+  }
+
+  private buildTileIndex(): void {
+    const m = this.m!;
+    const field = this.field!;
+    const { nx, ny } = tilesPerSide(m);
+    const counts = tileCounts(m);
+    this.tiles = [];
+    for (let ty = 0; ty < ny; ty++) {
+      for (let tx = 0; tx < nx; tx++) {
+        const id = ty * nx + tx;
+        const gx = m.extent[0] + tx * m.tile;
+        const gy = m.extent[1] + ty * m.tile;
+        const range = rangeOver(field, gx, -gy, m.tile);
+        const { cx, cy, t } = tileInChunk(m, tx, ty);
+        const info: TileInfo = {
+          id, tx, ty, cx, cy, t, count: counts[id] ?? 0,
+          minX: gx, maxX: gx + m.tile, minZ: -(gy + m.tile), maxZ: -gy,
+          minY: range.min - 5, maxY: range.max + TILE_Y_ALLOWANCE_M,
+        };
+        this.tiles.push(info);
+        this.boxes.set(id, new Box3(new Vector3(info.minX, info.minY, info.minZ), new Vector3(info.maxX, info.maxY, info.maxZ)));
+      }
+    }
+  }
+
+  private loadFar(): Promise<void> {
+    const m = this.m!;
+    const scene = this.scene!;
+    const n = m.far.tiles;
+    const per = Math.round(Math.sqrt(n));
+    return new Promise((resolve) => {
+      this.pool!.load(scene.base + m.far.file, [...Array(n).keys()], FAR_KEY, 1_000_000, {
+        onTile: (t, mesh) => {
+          const gx = m.extent[0] + (t % per) * m.far.tile_m;
+          const gy = m.extent[1] + Math.floor(t / per) * m.far.tile_m;
+          const tile = this.materials!.createTile(mesh, gx, -gy, m.zmin, true);
+          this.farTiles.set(t, tile);
+          this.scene3.add(tile.mesh);
+        },
+        onDone: () => resolve(),
+      });
+    });
+  }
+
+  // ---- geometry helpers ----
+
+  private heightAt(x: number, z: number): number {
+    const m = this.m;
+    if (!m || !this.field) return 0;
+    const gy = -z;
+    const inside = x >= m.extent[0] && x <= m.extent[2] && gy >= m.extent[1] && gy <= m.extent[3];
+    return sampleHeight(inside || !this.regionField ? this.field : this.regionField, x, z);
+  }
+
+  private groundAt(clientX: number, clientY: number, planeY?: number): { x: number; z: number } | null {
+    const canvas = this.canvas;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const y = planeY ?? this.heightAt(this.view.x, this.view.z);
+    const hit = this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -y), new Vector3());
+    if (!hit) return null;
+    // Do not let a ray that grazes the horizon drag the view to the edge of the world.
+    const reach = Math.hypot(hit.x - this.camera.position.x, hit.z - this.camera.position.z);
+    return reach > 60_000 ? null : { x: hit.x, z: hit.z };
+  }
+
+  private bounds() {
+    const m = this.m!;
+    return { minX: m.region.extent[0], maxX: m.region.extent[2], minZ: -m.region.extent[3], maxZ: -m.region.extent[1] };
+  }
+
+  private setLocalView(v: View): void {
+    this.view = clampView(v, this.m ? this.bounds() : undefined);
+  }
+
+  private fromGeo(g: GeoView): View {
+    const { gx, gy } = lonLatToGrid(this.m!.lonlat, g.lon, g.lat);
+    const pitch = Math.min(85, Math.max(5, g.pitch));
+    return clampView({ x: gx, z: -gy, distance: g.eye / Math.sin((pitch * Math.PI) / 180), bearing: g.bearing, pitch }, this.bounds());
+  }
+
+  private toGeo(v: View): GeoView {
+    const { lon, lat } = gridToLonLat(this.m!.lonlat, v.x, -v.z);
+    return { lat, lon, eye: v.distance * Math.sin((v.pitch * Math.PI) / 180), bearing: v.bearing, pitch: v.pitch };
+  }
+
+  // ---- public controls ----
+
+  setView(view: GeoView): void {
+    if (!this.m) return;
+    this.cancelFlight();
+    this.view = this.fromGeo(view);
+  }
+
+  getView(): GeoView | null {
+    return this.m ? this.toGeo(this.view) : null;
+  }
+
+  flyTo(target: LandmarkId | GeoTarget): Promise<void> {
+    if (!this.m) return Promise.resolve();
+    let to: View;
+    if (typeof target === 'string') {
+      const lm = this.landmarks.get(target);
+      if (!lm) return Promise.resolve();
+      const eye = lm.eye ?? 600;
+      to = clampView({ x: lm.x, z: lm.z, distance: eye / Math.sin((this.view.pitch * Math.PI) / 180), bearing: this.view.bearing, pitch: this.view.pitch });
+    } else {
+      to = this.fromGeo({ lat: target.lat, lon: target.lon, eye: target.eye ?? 800, bearing: this.view.bearing, pitch: this.view.pitch });
+    }
+    this.cancelFlight();
+    if (this.reducedMotion) {
+      this.view = to;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      this.flight = { from: this.view, to, start: performance.now(), seconds: flightSeconds(this.view, to), resolve };
+    });
+  }
+
+  private cancelFlight(): void {
+    if (this.flight) {
+      const done = this.flight.resolve;
+      this.flight = null;
+      done();
+    }
+  }
+
+  setQuality(tier: QualityTier): void {
+    this.auto = tier === 'auto';
+    if (tier !== 'auto') this.tier = tier;
+    this.applyTier(performance.now());
+  }
+
+  private applyTier(now: number): void {
+    if (!this.m) return;
+    this.settings = settingsFor(this.m.quality_tiers, this.tier);
+    this.governor = this.auto ? new Governor(this.tier, now) : null;
+    this.renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.settings.pixelRatioCap));
+    this.resize();
+    this.emit('tier', { tier: this.tier, auto: this.auto } satisfies TierInfo);
+  }
+
+  setTime(): void {
+    // Phase 4: sun position from the IST time (docs/05 section 7).
+  }
+
+  setDatePreset(): void {
+    // Phase 4 (docs/05 section 14).
+  }
+
+  setLayer(): void {
+    // Phase 4 (docs/05 section 12).
+  }
+
+  setOverlay(): void {
+    // Phase 7 (docs/05 section 16).
+  }
+
+  // ---- frame loop ----
+
+  private resize(): void {
+    const renderer = this.renderer;
+    const canvas = this.canvas;
+    if (!renderer || !canvas) return;
+    const width = canvas.clientWidth || 1;
+    const height = canvas.clientHeight || 1;
+    renderer.setSize(width, height, false);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private tick(now: number): void {
+    if (!this.running || !this.renderer || !this.m) return;
+    const interval = this.lastFrame ? now - this.lastFrame : 16.7;
+    const dt = Math.min(interval / 1000, 0.1);
+    this.lastFrame = now;
+    this.frame++;
+
+    if (this.controls?.tick(dt)) this.cancelFlight();
+    if (this.flight) {
+      const t = (now - this.flight.start) / (this.flight.seconds * 1000);
+      this.view = clampView(arcView(this.flight.from, this.flight.to, t), this.bounds());
+      if (t >= 1) {
+        const done = this.flight.resolve;
+        this.flight = null;
+        done();
+      }
+    }
+    this.placeCamera();
+    this.terrain?.update(this.camera.position.x, this.camera.position.z);
+    if (now - this.lastSchedule > SCHEDULE_MS) {
+      this.schedule(now);
+      this.lastSchedule = now;
+    }
+    this.drainUploads(now);
+
+    const started = performance.now();
+    this.beginGpuTimer();
+    this.renderer.render(this.scene3, this.camera);
+    this.endGpuTimer();
+    const cpuMs = performance.now() - started;
+    this.record(this.intervals, interval);
+    this.record(this.cpuTimes, cpuMs);
+    const gpuMs = this.pollGpuTimer();
+    if (gpuMs !== null) this.record(this.gpuTimes, gpuMs);
+
+    if (this.governor && this.stage === 'ready') {
+      const changed = this.governor.sample(judgedFrameMs(cpuMs, gpuMs ?? this.lastGpu(), interval), now);
+      if (changed) {
+        this.tier = changed;
+        this.settings = settingsFor(this.m.quality_tiers, this.tier);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.settings.pixelRatioCap));
+        this.resize();
+        this.emit('tier', { tier: this.tier, auto: true } satisfies TierInfo);
+      }
+    }
+    this.updateStage(now);
+    if (now - this.lastCameraEvent > CAMERA_EVENT_MS) {
+      this.emitCamera();
+      this.lastCameraEvent = now;
+    }
+  }
+
+  private lastGpu(): number | null {
+    return this.gpuTimes.length ? (this.gpuTimes[this.gpuTimes.length - 1] ?? null) : null;
+  }
+
+  private record(list: number[], value: number): void {
+    list.push(value);
+    if (list.length > STATS_WINDOW) list.shift();
+  }
+
+  private placeCamera(): void {
+    const groundY = this.heightAt(this.view.x, this.view.z);
+    const eye = eyeOf(this.view, groundY);
+    const floor = this.heightAt(eye.x, eye.z) + CLEARANCE_M;
+    if (eye.y < floor) eye.y = floor;
+    this.camera.position.set(eye.x, eye.y, eye.z);
+    this.camera.lookAt(this.view.x, groundY, this.view.z);
+    const above = eye.y - this.heightAt(eye.x, eye.z);
+    const near = Math.min(Math.max(above / 200, 0.5), 20);
+    if (Math.abs(near - this.camera.near) / this.camera.near > 0.2) {
+      this.camera.near = near;
+      this.camera.updateProjectionMatrix();
+    }
+    this.camera.updateMatrixWorld();
+  }
+
+  // ---- streaming ----
+
+  private schedule(now: number): void {
+    const m = this.m!;
+    const scene = this.scene!;
+    const settings = this.settings!;
+    this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.projView);
+    const x = this.camera.position.x;
+    const z = this.camera.position.z;
+    const wanted = wantedTiles(this.tiles, x, z, settings.streamRadiusM, (t) => this.frustum.intersectsBox(this.boxes.get(t.id)!));
+    this.wantedNow = new Set(wanted.map((w) => w.tile.id));
+    for (const id of this.wantedNow) {
+      const tile = this.resident.get(id);
+      if (tile) tile.lastWanted = now;
+    }
+    if (!this.firstView && this.stage === 'buildings') {
+      this.firstView = new Set(this.wantedNow);
+      this.firstViewStarted = now;
+    }
+
+    // Cancel requests whose tiles all left the wanted set.
+    for (const [request, info] of this.requests) {
+      if (![...info.tiles].some((id) => this.wantedNow.has(id))) {
+        this.pool!.cancel(request);
+        for (const id of info.tiles) this.pending.delete(id);
+        this.requests.delete(request);
+      }
+    }
+
+    const requests = chunkRequests(wanted, (t) => !this.resident.has(t.id) && !this.pending.has(t.id));
+    for (const request of requests) {
+      if (this.requests.size >= MAX_IN_FLIGHT) break;
+      const per = tilesPerSide(m).perChunk;
+      const ids = new Set(request.tiles.map((t) => (request.cy * per + Math.floor(t / per)) * tilesPerSide(m).nx + request.cx * per + (t % per)));
+      const key = request.cy * m.ncx + request.cx;
+      const id = this.pool!.load(chunkUrl(scene, request.cx, request.cy), request.tiles, key, key * 16, {
+        onTile: (t, mesh) => {
+          const tileId = (request.cy * per + Math.floor(t / per)) * tilesPerSide(m).nx + request.cx * per + (t % per);
+          this.pending.delete(tileId);
+          if (this.wantedNow.has(tileId) && !this.resident.has(tileId)) this.uploads.push({ id: tileId, mesh, far: false });
+        },
+        onDone: () => {
+          const info = this.requests.get(id);
+          if (info) for (const tileId of info.tiles) if (this.pending.get(tileId)?.request === id) this.pending.delete(tileId);
+          this.requests.delete(id);
+        },
+      });
+      this.requests.set(id, { tiles: ids, cx: request.cx, cy: request.cy });
+      for (const tileId of ids) this.pending.set(tileId, { request: id, since: now });
+    }
+
+    // Evict least recently wanted tiles over the tier's memory budget.
+    const residentList = [...this.resident.entries()].map(([id, t]) => ({ id, bytes: t.bytes, lastWanted: t.lastWanted }));
+    for (const id of evictions(residentList, settings.buildingBytes, now)) this.evict(id);
+  }
+
+  private evict(id: number): void {
+    const tile = this.resident.get(id);
+    if (!tile) return;
+    this.scene3.remove(tile.mesh);
+    this.materials!.disposeTile(tile);
+    this.resident.delete(id);
+    const info = this.tiles[id];
+    if (info) this.materials!.setResident(info.tx, info.ty, false);
+  }
+
+  private drainUploads(now: number): void {
+    const started = performance.now();
+    let done = 0;
+    while (this.uploads.length && done < UPLOADS_PER_FRAME && performance.now() - started < UPLOAD_BUDGET_MS) {
+      const next = this.uploads.shift()!;
+      if (this.resident.has(next.id)) continue;
+      const info = this.tiles[next.id]!;
+      const tile = this.materials!.createTile(next.mesh, info.minX, info.maxZ, this.m!.zmin);
+      this.scene3.add(tile.mesh);
+      this.resident.set(next.id, { ...tile, lastWanted: now });
+      this.materials!.setResident(info.tx, info.ty, true);
+      done++;
+    }
+  }
+
+  private updateStage(now: number): void {
+    if (this.stage === 'buildings' && this.firstView) {
+      const total = this.firstView.size;
+      let loaded = 0;
+      for (const id of this.firstView) if (this.resident.has(id)) loaded++;
+      if (this.frame % 10 === 0) this.progress('buildings', total ? loaded / total : 1);
+      if (loaded >= total || now - this.firstViewStarted > FIRST_VIEW_TIMEOUT_MS) {
+        this.progress('lighting', 0);
+        void Promise.allSettled(this.terrain?.pendingImagery() ?? []).then(() => {
+          if (this.stage === 'lighting') this.progress('ready', 1);
+        });
+      }
+    }
+  }
+
+  // ---- readout ----
+
+  private emitCamera(): void {
+    if (!this.m) return;
+    const geo = this.toGeo(this.view);
+    const key = `${geo.lat.toFixed(5)},${geo.lon.toFixed(5)},${geo.eye.toFixed(0)},${geo.bearing.toFixed(1)},${geo.pitch.toFixed(1)}`;
+    if (key === this.lastCameraKey) return;
+    this.lastCameraKey = key;
+    const place = nearestPlace(this.localities, this.view.x, this.view.z);
+    const ward = wardAt(this.wards, this.view.x, this.view.z);
+    const eye = this.camera.position;
+    const info: CameraInfo = {
+      ...geo,
+      eyeAboveGround: eye.y - this.heightAt(eye.x, eye.z),
+      locality: place?.name ?? '',
+      localityHi: place?.nameHi ?? '',
+      ward: ward ? `Ward ${ward.number}` : '',
+      wardNumber: ward?.number ?? null,
+    };
+    this.emit('camera', info);
+  }
+
+  // ---- GPU timing (EXT_disjoint_timer_query_webgl2, when the browser offers it) ----
+
+  private setupGpuTimer(renderer: WebGLRenderer): void {
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+    this.gpuTimer = ext ? { ext, queries: [] } : null;
+  }
+
+  private active: WebGLQuery | null = null;
+
+  private beginGpuTimer(): void {
+    if (!this.gpuTimer || !this.renderer || this.gpuTimer.queries.length > 4) return;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const query = gl.createQuery();
+    if (!query) return;
+    gl.beginQuery(this.gpuTimer.ext.TIME_ELAPSED_EXT, query);
+    this.active = query;
+  }
+
+  private endGpuTimer(): void {
+    if (!this.gpuTimer || !this.renderer || !this.active) return;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    gl.endQuery(this.gpuTimer.ext.TIME_ELAPSED_EXT);
+    this.gpuTimer.queries.push(this.active);
+    this.active = null;
+  }
+
+  private pollGpuTimer(): number | null {
+    if (!this.gpuTimer || !this.renderer) return null;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const query = this.gpuTimer.queries[0];
+    if (!query || !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return null;
+    this.gpuTimer.queries.shift();
+    const disjoint = gl.getParameter(this.gpuTimer.ext.GPU_DISJOINT_EXT) as boolean;
+    const ns = gl.getQueryParameter(query, gl.QUERY_RESULT) as number;
+    gl.deleteQuery(query);
+    return disjoint ? null : ns / 1e6;
+  }
+
+  // ---- context loss ----
+
+  private watchContext(canvas: HTMLCanvasElement): void {
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.running = false;
+      this.emit('error', { kind: 'context-lost', message: 'The graphics context was lost; rebuilding.' } satisfies EngineError);
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      // Drop the streamed tiles (the workers' caches and the HTTP cache bring them back quickly)
+      // and let three.js upload everything else again on the next frame.
+      for (const id of [...this.resident.keys()]) this.evict(id);
+      this.uploads.length = 0;
+      this.pending.clear();
+      this.requests.clear();
+      this.running = true;
+    });
+  }
+
+  // ---- stats and teardown ----
+
+  summary(): SceneSummary | null {
+    if (!this.m || !this.scene) return null;
+    return {
+      hash: this.scene.hash,
+      buildings: this.m.stats.total,
+      builtAt: this.m.build.built_at,
+      overtureRelease: this.m.build.overture_release,
+    };
+  }
+
+  stats(): EngineStats {
+    const info = this.renderer?.info;
+    let buildings = 0;
+    let bytes = 0;
+    for (const [id, tile] of this.resident) {
+      buildings += this.tiles[id]?.count ?? 0;
+      bytes += tile.bytes;
+    }
+    return {
+      tier: this.tier,
+      auto: this.auto,
+      frames: this.frame,
+      intervals: [...this.intervals],
+      cpuMs: [...this.cpuTimes],
+      gpuMs: [...this.gpuTimes],
+      drawCalls: info?.render.calls ?? 0,
+      triangles: info?.render.triangles ?? 0,
+      geometries: info?.memory.geometries ?? 0,
+      textures: info?.memory.textures ?? 0,
+      residentTiles: this.resident.size,
+      pendingTiles: this.pending.size,
+      inFlight: this.requests.size,
+      buildingsOnGpu: buildings,
+      buildingBytes: bytes,
+      textureBytes: this.terrain?.textureBytes ?? 0,
+      ready: this.stage === 'ready',
+    };
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.running = false;
+    this.renderer?.setAnimationLoop(null);
+    this.resizeObserver?.disconnect();
+    this.controls?.dispose();
+    this.pool?.dispose();
+    for (const id of [...this.resident.keys()]) this.evict(id);
+    for (const tile of this.farTiles.values()) this.materials?.disposeTile(tile);
+    this.farTiles.clear();
+    this.terrain?.dispose();
+    this.materials?.dispose();
+    this.renderer?.dispose();
+    this.listeners.clear();
+  }
+}
+
+export function createEngine(): Engine {
+  return new JaipurEngine();
+}

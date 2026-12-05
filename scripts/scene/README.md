@@ -40,5 +40,6 @@ folder after a SHA-256 over its files and moves it to `apps/web/public/scene/<ha
 | `build_far_lod.py` | Skyline rectangles and major roads | `far.bin` |
 | `build_labels.py` | Localities, wards, landmarks, gates, bazaars, water, metro stations | `labels.json` |
 | `jtc1.py` | The chunk format: encoder and reference decoder | |
+| `write_jtc1_fixture.py` | Fixtures for the TypeScript engine tests (a chunk file, the grid polynomial) | `packages/engine/src/__fixtures__/` |
 | `geo.py` | Shared geometry helpers (OSM elements, Overture reads, scene JSON) | |
 | `validate_scene.py` | Decodes every chunk and checks counts, sizes, landmarks, labels, wards, credits, triangulation | `eval/results/scene_<ts>.json`, `eval/results/scene/contact_<hash>.png` |
