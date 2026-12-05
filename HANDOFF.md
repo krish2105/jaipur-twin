@@ -5,30 +5,35 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-The planning kit is complete. There is no application code. The next step is Phase 0.
+The planning kit is complete and Phase 0 (scaffold) is done and committed locally. The next steps are
+publishing the repo (2a) and Phase 1.
 
 ## 2. Next action
 
-**2a. Publish the repo (owner, once).** The repo does not exist on GitHub until you run this, from
-the unzipped kit folder, on a machine where `git` and `gh` are signed in as you:
+**2a. Publish the repo (owner, once).** The local repo already exists: Phase 0 ran `git init` here
+and made two commits under your git identity. Nothing has been pushed. To put it on GitHub, on a
+machine where `gh` is signed in as you, run these **from inside the project folder**, one line at a time:
 ```bash
-cd jaipur-twin-kit
-git init -b main
-git add -A
-git commit -m "Jaipur Twin: planning kit"
-gh repo create jaipur-twin --public --source=. --remote=origin --push \
-  --description "Open-data 3D model of Jaipur with an event crowd-and-mobility planner"
-git log -1 --format='%an <%ae>%n%B'      # should show only you, and no trailer lines
+git rev-parse --show-toplevel            # must print THIS folder. If it prints your home folder, stop
 ```
-Because you make this commit yourself, the history starts with you as the only author.
+```bash
+git log -3 --format='%an <%ae>%n%B'      # should show only you, and no trailer lines
+```
+```bash
+gh repo create jaipur-twin --public --source=. --remote=origin --push --description "Open-data 3D model of Jaipur with an event crowd-and-mobility planner"
+```
+Do not paste `git init` or `git add -A` blocks into a fresh terminal: if the `cd` fails they run in
+your home folder and stage everything in it.
 Without `gh`: create an empty public repo named `jaipur-twin` on github.com, then
 `git remote add origin https://github.com/<you>/jaipur-twin.git && git push -u origin main`.
 
-**2b. Start building.** In the same folder (or after `git clone` on another machine):
+**2b. Keep building.** In the same folder (or after `git clone` on another machine), run `make install`
+once, then:
 ```bash
 claude
 ```
-Then paste this as the first message:
+Phase 0 is done, so paste the Phase 1 block from `MASTER_BUILD_PROMPT.md`. For the record, the first
+message that ran Phase 0 was:
 
 ```
 Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then every file in docs/ and config/.
@@ -38,7 +43,7 @@ Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no se
 Update STATUS.md before you finish.
 ```
 
-After Phase 0 passes: commit, then paste the Phase 1 block from `MASTER_BUILD_PROMPT.md`.
+After each phase passes its acceptance checks: commit, then paste the next block.
 
 ## 3. Order of phases
 0 → 1 → 2 → 3 → 4 → **4R** → 5 → 6 → 7 → 8 → 9.

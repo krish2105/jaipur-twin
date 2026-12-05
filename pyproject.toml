@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jaipurtwin"
+version = "0.0.0"
+description = "Jaipur Twin: EventFlow API, scene pipeline and eval suites"
+readme = "README.md"
+requires-python = ">=3.11"
+# Phase 0 declares only what the skeleton imports. Each later phase adds its own extra
+# (scene, model, agents) when it first installs and tests those packages (docs/14 #25).
+dependencies = [
+  "fastapi>=0.115",
+  "pydantic>=2",
+  "pyyaml>=6",
+  "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx2>=2",
+  "pytest>=8",
+  "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["apps/api"]
+include = ["jaipurtwin*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "apps/api"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = [".", "apps/api"]
+extend-exclude = ["node_modules", "apps/web", "packages", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

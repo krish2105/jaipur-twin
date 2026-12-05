@@ -36,3 +36,11 @@ Thumbs.db
 # scene builds: keep only the current hash under version control if it fits the host limits;
 # otherwise ignore the whole directory and publish scenes from CI or a release.
 # apps/web/public/scene/
+
+# build leftovers
+*.egg-info/
+*.tsbuildinfo
+coverage/
+
+# per-machine Claude Code settings (the shared .claude/settings.json stays tracked)
+.claude/settings.local.json

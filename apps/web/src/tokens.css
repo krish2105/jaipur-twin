@@ -1,0 +1,21 @@
+/* Design tokens (docs/09_UI_SPEC.md). Starting values: tune on screen, keep WCAG AA contrast. */
+:root {
+  --ink-900: #14110f; /* panel base */
+  --ink-800: #1e1a17;
+  --glass: rgba(20, 17, 15, 0.72);
+  --glass-border: rgba(255, 244, 235, 0.12);
+  --text: #f6efe9;
+  --text-dim: #b9aca3;
+  --accent: #d9826f; /* terracotta pink: buttons, active toggles, wordmark Hindi */
+  --accent-ink: #2a120c;
+  --highlight: #f0b23e; /* marigold: landmark pins, selection */
+  --ok: #7fb89a;
+  --warn: #e3a54a;
+  --risk: #d9604e; /* always paired with a pattern or icon */
+  --radius: 12px;
+  --blur: 14px;
+  --font-display: 'Poppins', system-ui, sans-serif; /* Latin + Devanagari in one family */
+  --font-body: 'IBM Plex Sans', 'IBM Plex Sans Devanagari', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --jaipur-pink: #c9786a; /* scene token: Walled City wall wash, strength 0.55 */
+}

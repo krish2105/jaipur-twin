@@ -76,3 +76,36 @@ planner and a public open-data view, not as "the digital twin of Jaipur" (docs/1
 
 ---
 <!-- Append new decisions below as "#22 ..." -->
+
+Entries 22–28 were made in Phase 0 (5 Dec 2026).
+
+**#22 three.js pinned to 0.187.0 (r187).** The latest stable release on npm on 5 Dec 2026
+(`npm view three version`); docs/00 saw r186 in September. Exact version, no range, with
+`@types/three` at the same release; an engine test fails if the pin and the installed release differ.
+Change by: editing `packages/engine/package.json` on purpose, never by a lockfile drift.
+
+**#23 TypeScript 6.0.3, not 7.0.2.** Why: `typescript-eslint` 8.74 supports TypeScript below 6.1, so
+7.x would leave the repo without type-aware lint. Change when: the lint tooling supports 7.
+Rest of the web toolchain as resolved that day: Vite 8.4.1, React 19.3.1, Vitest 5.1.2, ESLint 10.16.0.
+
+**#24 `make` delegates to `tasks.py`.** One list of targets for macOS, Linux and Windows; a test keeps
+the Makefile and `tasks.py` in step. A target that is not built yet prints "not implemented" with its
+phase and exits 3. Why: a check that did nothing must not look like a pass (`make scene && deploy`
+stays safe).
+
+**#25 Python with uv and a committed `uv.lock`; floor 3.11.** Only the packages Phase 0 imports are
+declared (FastAPI, Pydantic, PyYAML, Uvicorn; dev: pytest, ruff, httpx2). Each later phase adds its own
+extra (`scene`, `model`, `agents`) when it first installs and tests those packages. Why: no untested
+pins. CI runs on 3.11; the local `.venv` here is 3.12.
+
+**#26 The engine is consumed as TypeScript source.** `packages/engine` exports `src/index.ts` through
+the npm workspace and Vite bundles it; no separate engine build. Change if: the engine is ever
+published or build times suffer.
+
+**#27 The eval gate cannot pass yet.** `python -m eval.gate` reports missing results for required
+suites and exits 1; threshold comparison arrives with the suites (Phases 2, 5, 6, 8). Why: the same
+reason as #24.
+
+**#28 The repo was initialised inside the kit folder by the Phase 0 session.** First commit is the
+untouched kit, second is the scaffold, both under the owner's git identity, no trailers. Not pushed:
+creating the public GitHub repo stays with the owner (HANDOFF 2a).

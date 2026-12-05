@@ -1,0 +1,24 @@
+{
+  "name": "@jaipur-twin/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jaipur Twin rendering engine: three.js, web workers, no framework",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/three": "0.187.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

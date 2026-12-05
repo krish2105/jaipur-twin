@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "lang": "hi",
+    "needs_native_review": true,
+    "source": "docs/09_UI_SPEC.md, Copy table"
+  },
+  "messages": {
+    "wordmark_latin": "JAIPUR",
+    "wordmark_devanagari": "जयपुर",
+    "headline": "भीड़ आने से पहले देखिए।",
+    "subtitle": "जयपुर · नक्शे से रखी गईं {count} इमारतें",
+    "hint": "खींचकर घुमाएँ · ज़ूम के लिए स्क्रॉल या पिंच करें",
+    "synthetic_badge": "कृत्रिम डेटा",
+    "plan_with_ai": "AI से योजना बनाएँ",
+    "approve": "स्वीकृत करें",
+    "reject": "अस्वीकार करें",
+    "offline_notice": "सहेजे गए नतीजे दिखाए जा रहे हैं। लाइव सेवा उपलब्ध नहीं है।"
+  }
+}

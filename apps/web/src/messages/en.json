@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "lang": "en",
+    "needs_native_review": false,
+    "source": "docs/09_UI_SPEC.md, Copy table"
+  },
+  "messages": {
+    "wordmark_latin": "JAIPUR",
+    "wordmark_devanagari": "जयपुर",
+    "headline": "See the crowd before it arrives.",
+    "subtitle": "Jaipur · {count} buildings placed from the map",
+    "hint": "Drag to move · pinch or scroll to zoom · right-drag to turn · WASD to fly",
+    "synthetic_badge": "SYNTHETIC DATA",
+    "plan_with_ai": "Plan with AI",
+    "approve": "Approve",
+    "reject": "Reject",
+    "offline_notice": "Showing saved results. The live service is not reachable."
+  }
+}

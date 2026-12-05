@@ -30,8 +30,10 @@ especially its first section. The state already owns a survey-grade 3D model of 
 project is positioned as a crowd-rehearsal planner and a public open-data view, not as "the twin".
 
 ## State of the project
-**Planning kit complete. No application code exists yet, and the GitHub repo is created by the owner
-in `HANDOFF.md` step 2a.** See `STATUS.md` for the checklist and `HANDOFF.md` for what to do next.
+**Planning kit complete and Phase 0 (scaffold) done: a blank page with the wordmark, an API with
+`/healthz`, a typed engine interface, tooling and CI. Nothing of the city or the planner is built yet.
+The repo exists locally; the owner publishes it to GitHub in `HANDOFF.md` step 2a.** See `STATUS.md`
+for the checklist and `HANDOFF.md` for what to do next.
 
 ## How to work on it
 1. Read `CLAUDE.md` (rules, stack, commands), then `STATUS.md`, then `HANDOFF.md`.

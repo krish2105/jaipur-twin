@@ -1,0 +1,29 @@
+{
+  "name": "jaipur-twin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-data 3D model of Jaipur with an event crowd-and-mobility planner",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @jaipur-twin/web",
+    "build": "npm run build --workspace @jaipur-twin/web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
