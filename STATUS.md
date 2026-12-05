@@ -1,19 +1,20 @@
 # STATUS
 
-Last updated: 5 December 2026 (Phase 2 finished).
+Last updated: 5 December 2026 (Phase 3 finished).
 Update this file at the end of every working session.
 
 ## Summary
-**Phases 0, 1 and 2 are done.** The scene is baked and every `make scene-check` check passes. The
-repo is on GitHub at `github.com/krish2105/jaipur-twin`. Next: Phase 3 (viewer core).
+**Phases 0 to 3 are done.** The baked city streams in the browser: terrain, every building on its
+footprint with its roof colour, far skyline, map camera, readout and quality tiers. All Phase 3
+acceptance checks pass (`make ui-test`). Next: Phase 4 (look, light, Jaipur character).
 
-**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `02a995daae`).
+**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `cb90cc4783`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
 parent was replaced by its parts and four multipolygons were split. This is the number the UI shows.
 
-**Still open for the owner:** a sourced Walled City outline (Proposed change 11) and ward
-boundaries for the Walled City (Proposed change 8). The height rule was settled on measured
-evidence (`docs/14` #51).
+**Remaining work** (details under "Remaining work" below): the first view downloads about 30 MB
+against a 3 MB budget; the phone frame rate is emulated, not measured on a phone; a sourced Walled
+City outline and Walled City wards are still missing (owner).
 
 ## Build status
 | # | Phase | Outcome | Status |
@@ -22,7 +23,7 @@ evidence (`docs/14` #51).
 | 0 | Orient and scaffold | Repo skeleton, Makefile, CI, blank page with wordmark | **Done** |
 | 1 | Fetch open data | `data/raw/` + manifest; **real building count for Jaipur** | **Done** (5 Dec 2026) |
 | 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | **Done** (5 Dec 2026) |
-| 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Built, acceptance partly measured** (5 Dec 2026): `make ui-test` desktop-High and emulated-phone-Lite orbits passed with no console errors; the two-minute memory flight had not finished when the session ended. Re-run `make ui-test` and record `eval/results/ui/fps.json` |
+| 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Done** (5 Dec 2026; phone figure emulated) |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | Not started |
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | Not started |
 | 5 | Network, forecast, simulator | API with tested invariants | Not started |
@@ -30,6 +31,33 @@ evidence (`docs/14` #51).
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 3 in detail
+Code: `packages/engine/src/` (engine, terrain, buildings, chunk worker, scheduler, camera, readout,
+quality governor) and `apps/web/src/` (shell). Decisions #52-#60 in `docs/14`. Run it with `make web`
+after `make scene`; `make ui-test` runs the Playwright probe against the installed Chrome.
+
+### Acceptance (`eval/results/ui/fps.json`, `eval/results/perf_20261205-1930.json`)
+| Check | Result |
+|---|---|
+| The whole DETAIL extent loads and streams | **Pass.** Wide, close and Walled City views checked by screenshot; tiles stream and evict while flying |
+| 60 fps on a desktop GPU at High, orbiting the Walled City | **Pass.** 59.9 fps median, 59.5 at the 5th percentile, 4.4 ms GPU a frame, 67 draw calls (Apple M4 Pro, vsync 60 Hz) |
+| 30 fps on a mid-range phone at Lite | **Pass, emulated.** 59.9 fps median in a 390 x 844 touch viewport with the CPU slowed 4x on this Mac's GPU. Not a real phone (Proposed change 4) |
+| No console errors | **Pass.** None in any run |
+| Memory bounded over a two-minute flight | **Pass.** Building memory peaked at 108 MB (High budget 260 MB); JS heap 17.1 MB then 14.5 MB |
+| `make test`, `make lint`, `make scene-check` | Pass (Python 99, engine 45, web 15 tests) |
+
+### Remaining work
+1. **First-view size.** About 30 MB arrives before the first view is ready against a 3 MB budget
+   (docs/05 section 15). Measured on the Vite development server: uncompressed, unbundled code,
+   and every ambient occlusion tile near the camera (1 to 2.4 MB each). Measure on a production
+   build with compression, then cut it (load AO and 10 m imagery after the first view). The
+   advisory `perf` gate fails on this.
+2. **Time to first building** is not recorded yet (`perf.time_to_first_building_s_max`).
+3. **A real phone** at Lite has not been measured (Proposed change 4).
+4. Owner items: a sourced Walled City outline (Proposed change 11) and Walled City wards (8).
+5. A macOS pop-up blocked the Claude app's built-in preview of the dev server on 5 Dec 2026;
+   `make web` in a terminal works.
 
 ## Phase 2 in detail
 Code: `scripts/scene/` (see its README), run by `make scene` then `make scene-check`. Decisions
@@ -154,7 +182,7 @@ inventory) and the same 198 with a height or floor count; no duplicate building 
 | Phased build prompt | `MASTER_BUILD_PROMPT.md` | Phases 0–9 plus 4R |
 | Phase 0 scaffold | `apps/web`, `packages/engine`, `apps/api/jaipurtwin`, `eval/`, `tests/`, `Makefile`, `tasks.py`, CI | Blank page with the wordmark, `/healthz`, typed engine interface, stub targets |
 
-`make synth`, `eval`, `eval-fast`, `ui-test` and `snapshot` still print "not implemented" and exit
+`make synth`, `eval`, `eval-fast` and `snapshot` still print "not implemented" and exit
 3. `python -m eval.gate` now compares thresholds: the `scene` suite passes, and the gate fails
 overall until the later required suites have results.
 
@@ -223,3 +251,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Phase 1 finished: Overture and Sentinel-2 downloaded (imagery now three dates at a time); manifest lists supporting files; acceptance checks passed; 856,246 buildings in DETAIL |
 | 2026-12-05 | Phase 2 finished: the bake and its validator written with tests; one extra OSM fetch for landmark outlines; scene baef130120 with 856,203 buildings, all 16 scene checks passed; the gate compares thresholds; two owner decisions raised (heights, Walled City outline) |
 | 2026-12-05 | Open items finished at the owner's request: satellite height rule loosened to 1 m and 2 pixels on measured evidence (#51); re-baked as scene 02a995daae, all scene checks passed; OSM ward relations checked and not used (no source or date) |
+| 2026-12-05 | Phase 3 finished: engine and shell built with tests; scene re-baked as cb90cc4783 (tier table in the manifest); `make ui-test` passed 3 of 3; first-view size over budget, recorded as remaining work |

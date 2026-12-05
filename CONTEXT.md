@@ -30,8 +30,9 @@ especially its first section. The state already owns a survey-grade 3D model of 
 project is positioned as a crowd-rehearsal planner and a public open-data view, not as "the twin".
 
 ## State of the project
-**Planning kit complete; Phases 0 (scaffold), 1 (fetch open data) and 2 (bake the scene) done. The
-city is baked into streamable files but there is no viewer yet (Phase 3), and nothing of the planner. The repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
+**Planning kit complete; Phases 0 to 3 done: data fetched, scene baked, and the 3D city streams in
+the browser with flat-shaded buildings. Light, sky and Jaipur character (Phase 4) and the whole
+planner are not built yet. The repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
 for the checklist and `HANDOFF.md` for what to do next.
 
 ## How to work on it
