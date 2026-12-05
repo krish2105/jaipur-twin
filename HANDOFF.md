@@ -57,6 +57,30 @@ Stop after Phase 1's acceptance checks and tell me the real building count. Do n
 After each phase passes its acceptance checks: commit, push, then paste the next block from
 `MASTER_BUILD_PROMPT.md`.
 
+**2c. Which Claude model and effort to build with.** Set both in Claude Code before pasting a phase
+(the model picker, and the effort setting beside it). Chosen 5 Dec 2026; re-check the model list
+when newer models appear.
+
+| Phases | Model | Effort | Why |
+|---|---|---|---|
+| Rest of 1, then 8 and 9 | Sonnet 5.5 | `medium` | Downloads, reports and deploy are routine work |
+| 2, 3, 4, 4R | Fable 5.2 if the account has it | `high` | The scene bake and the rendering engine are the hard part |
+| 2, 3, 4, 4R (no Fable) | Opus 5.5 | `xhigh` | Same phases on the next strongest model |
+| 5, 6, 7 | Opus 5.5 | `high` | Simulator, agents and workspace: careful work, well specified |
+
+- One model for everything: Opus 5.5 at `high`. Its own default is `medium`, so set the effort yourself.
+- Do not use `max` on any model: far more time and usage for little gain on this kind of work.
+- On Fable, stay at `high`. Raise it only for one task that is going badly.
+- Opus and Fable have the same features. Fable is stronger on the hardest, longest tasks, so on Opus
+  expect more correction rounds in Phases 2 to 4, keep to one phase per session, and check the
+  acceptance output and screenshots yourself. This is the expected direction, not a measured result
+  for this project. Fable uses up usage limits about twice as fast.
+
+The models the *app* calls are a separate setting, needed only from Phase 6 and only with
+`DEMO_MODE=live`. In `.env`: `LLM_MODEL=claude-opus-5-5`, `LLM_MODEL_FAST=claude-haiku-5-5`.
+Before Phase 6, remove `temperature: 0` from `config/agents.yaml` (Opus 5.5 rejects that parameter)
+and have the agents use structured outputs, not forced tool calls, which it also rejects.
+
 ## 3. Order of phases
 0 → 1 → 2 → 3 → 4 → **4R** → 5 → 6 → 7 → 8 → 9.
 - Stop after **4R** if only the realistic 3D city is wanted.

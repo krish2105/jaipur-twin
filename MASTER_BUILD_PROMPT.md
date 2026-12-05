@@ -5,7 +5,8 @@ Code finishes and the acceptance checks pass, commit (`git commit -am "phase N"`
 phase. If a phase overruns, tell Claude Code: "cut to MUST scope and finish the phase".
 
 **Which model.** The scene pipeline and rendering phases (2, 3, 4) are the hard ones: use the strongest
-model you have. Phases 0, 1, 8 and 9 are fine on a faster model.
+model you have. Phases 0, 1, 8 and 9 are fine on a faster model. Exact models and effort
+settings: `HANDOFF.md` 2c.
 
 **Stop points.** After Phase 4 you have the 3D city (the Mumbai 3D equivalent). After Phase 4R it has
 weather, clickable places, people, traffic and a 360° look-around. After Phase 7 you have the full twin. Phases 8 and 9 make it provable and public.
