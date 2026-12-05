@@ -66,7 +66,8 @@ for the checklist and `HANDOFF.md` for what to do next.
   scene holds 856,203 after cleaning. Show the manifest's number (`manifest.stats.total`).
 - The open ward file covers only the former Greater Jaipur corporation, not the Walled City (found in Phase 1).
 - The Walled City's own wall is barely mapped, so the scene has no Walled City outline (Phase 2).
-- Most building heights are defaults: see the height split in `STATUS.md` (Phase 2).
+- About half the building heights are defaults (52.77 %) and most of the rest satellite estimates
+  checked only on larger buildings: see `STATUS.md` (Phase 2).
 
 ## Map of the repo
 ```

@@ -1,0 +1,158 @@
+{
+  "suite": "height_rule",
+  "git_sha": "4b73979da39d084ca945ed1cb8d829b8fe386706",
+  "timestamp": "2026-12-05T19:01:50+05:30",
+  "models": [],
+  "dataset_version": {
+    "overture_release": "2026-11-18.0",
+    "height_raster": "Google Open Buildings 2.5D Temporal v1, 2023, 4 m"
+  },
+  "is_synthetic": false,
+  "metrics": {
+    "settings": {
+      "inset2_min4": {
+        "accepted_pct": 19.7,
+        "mapped_ref_n": 145,
+        "mapped_mae_m": 4.56,
+        "mapped_median_abs_m": 3.17,
+        "mapped_bias_m": -0.65,
+        "drift_vs_strict_median_m": 0.0,
+        "drift_vs_strict_p90_m": 0.0,
+        "newly_accepted": 0,
+        "newly_accepted_median_m": null,
+        "newly_accepted_small_p10_p90_m": null
+      },
+      "inset2_min2": {
+        "accepted_pct": 33.09,
+        "mapped_ref_n": 152,
+        "mapped_mae_m": 4.52,
+        "mapped_median_abs_m": 3.19,
+        "mapped_bias_m": -0.76,
+        "drift_vs_strict_median_m": 0.0,
+        "drift_vs_strict_p90_m": 0.0,
+        "newly_accepted": 114690,
+        "newly_accepted_median_m": 5.5,
+        "newly_accepted_small_p10_p90_m": [
+          2.91,
+          8.03
+        ]
+      },
+      "inset2_min1": {
+        "accepted_pct": 42.55,
+        "mapped_ref_n": 161,
+        "mapped_mae_m": 4.6,
+        "mapped_median_abs_m": 3.35,
+        "mapped_bias_m": -0.89,
+        "drift_vs_strict_median_m": 0.0,
+        "drift_vs_strict_p90_m": 0.0,
+        "newly_accepted": 195609,
+        "newly_accepted_median_m": 5.33,
+        "newly_accepted_small_p10_p90_m": [
+          2.95,
+          8.12
+        ]
+      },
+      "inset1_min4": {
+        "accepted_pct": 31.61,
+        "mapped_ref_n": 150,
+        "mapped_mae_m": 4.31,
+        "mapped_median_abs_m": 3.03,
+        "mapped_bias_m": -0.37,
+        "drift_vs_strict_median_m": 0.1,
+        "drift_vs_strict_p90_m": 0.56,
+        "newly_accepted": 102552,
+        "newly_accepted_median_m": 5.59,
+        "newly_accepted_small_p10_p90_m": [
+          3.01,
+          7.99
+        ]
+      },
+      "inset1_min2": {
+        "accepted_pct": 47.23,
+        "mapped_ref_n": 168,
+        "mapped_mae_m": 4.39,
+        "mapped_median_abs_m": 3.26,
+        "mapped_bias_m": -0.95,
+        "drift_vs_strict_median_m": 0.1,
+        "drift_vs_strict_p90_m": 0.56,
+        "newly_accepted": 236302,
+        "newly_accepted_median_m": 5.36,
+        "newly_accepted_small_p10_p90_m": [
+          2.93,
+          8.11
+        ]
+      },
+      "inset1_min1": {
+        "accepted_pct": 57.66,
+        "mapped_ref_n": 174,
+        "mapped_mae_m": 4.35,
+        "mapped_median_abs_m": 3.31,
+        "mapped_bias_m": -0.95,
+        "drift_vs_strict_median_m": 0.1,
+        "drift_vs_strict_p90_m": 0.56,
+        "newly_accepted": 325572,
+        "newly_accepted_median_m": 5.2,
+        "newly_accepted_small_p10_p90_m": [
+          2.92,
+          7.98
+        ]
+      },
+      "inset0_min4": {
+        "accepted_pct": 45.36,
+        "mapped_ref_n": 162,
+        "mapped_mae_m": 4.41,
+        "mapped_median_abs_m": 3.08,
+        "mapped_bias_m": -1.03,
+        "drift_vs_strict_median_m": 0.16,
+        "drift_vs_strict_p90_m": 0.75,
+        "newly_accepted": 220463,
+        "newly_accepted_median_m": 5.45,
+        "newly_accepted_small_p10_p90_m": [
+          2.96,
+          8.28
+        ]
+      },
+      "inset0_min2": {
+        "accepted_pct": 60.81,
+        "mapped_ref_n": 174,
+        "mapped_mae_m": 4.49,
+        "mapped_median_abs_m": 3.19,
+        "mapped_bias_m": -1.25,
+        "drift_vs_strict_median_m": 0.16,
+        "drift_vs_strict_p90_m": 0.75,
+        "newly_accepted": 352678,
+        "newly_accepted_median_m": 5.23,
+        "newly_accepted_small_p10_p90_m": [
+          2.93,
+          8.04
+        ]
+      },
+      "inset0_min1": {
+        "accepted_pct": 67.78,
+        "mapped_ref_n": 176,
+        "mapped_mae_m": 4.54,
+        "mapped_median_abs_m": 3.22,
+        "mapped_bias_m": -1.25,
+        "drift_vs_strict_median_m": 0.16,
+        "drift_vs_strict_p90_m": 0.75,
+        "newly_accepted": 412405,
+        "newly_accepted_median_m": 5.13,
+        "newly_accepted_small_p10_p90_m": [
+          2.91,
+          7.94
+        ]
+      }
+    },
+    "default_rule_on_mapped": {
+      "n": 198,
+      "mae_m": 11.58,
+      "median_abs_m": 4.2,
+      "bias_m": -4.2
+    },
+    "reference": "buildings with an OpenStreetMap height, or floors x 3.2 m + 1.0 m (an assumption); mapped_* compares accepted satellite estimates with them",
+    "drift": "absolute change of the estimate against the specified rule (2 m, 4 px), on buildings both accept",
+    "chosen": "inset1_min2"
+  },
+  "n": 198,
+  "split": "DETAIL buildings after cleaning (856,203); reference subset with a mapped height or floor count"
+}

@@ -195,8 +195,8 @@ is `null`, no building carries the Walled City flag, and the manifest says so. T
 the wall stays in the code. Change if: the wall is mapped in OpenStreetMap or an outline with a
 licence and a source is found.
 
-**#45 The satellite height rule is kept as specified, though it leaves most buildings at a
-default.** Inset 2 m and at least 4 pixels of 4 m reject 79 % of Jaipur's footprints (median
+**#45 (replaced by #51) The satellite height rule is kept as specified, though it leaves most
+buildings at a default.** Inset 2 m and at least 4 pixels of 4 m reject 79 % of Jaipur's footprints (median
 58.7 m2) for too few pixels. Measured alternatives are in STATUS.md; the thresholds are in
 `config/city.yaml` and the owner decides.
 
@@ -219,3 +219,14 @@ DETAIL median, the sRGB curve, saturation x 1.15. The values go into `manifest.s
 
 **#50 A "heritage" building class from landmarks.** Buildings at least half inside the outline of
 a monument, fort or gate landmark get the heritage class; Overture has no class for them.
+
+Entry 51 was made after Phase 2, when the owner asked to finish the open items (5 Dec 2026).
+
+**#51 Satellite heights: shrink the footprint by 1 m and need 2 pixels (was 2 m and 4).** Measured
+on the bake's own data (`eval/results/height_rule_20261205-1901.json`): against the buildings with
+a mapped height or floor count, the error barely moves (median absolute error 3.26 m against
+3.17 m, mean 4.39 m against 4.56 m; the default heights score 4.20 m and 11.58 m on the same set);
+on buildings both rules accept, the estimate moves by 0.1 m at the median and 0.56 m at the 90th
+percentile; satellite coverage rises from 19.7 % to 47.2 %. The reference set is small (168
+buildings) and leans to larger buildings, so small houses remain the least checked. The looser
+settings (no shrink, one pixel) gain more coverage but drift further; kept as the next option.

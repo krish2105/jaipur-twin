@@ -2,8 +2,9 @@
 
 Height ladder, in order: 0 curated (config/landmarks.yaml with a source_url), 1 mapped (Overture
 height, else floors x floor_height + roof allowance), 2 satellite (75th percentile of Open
-Buildings 2.5D 2023 inside the footprint shrunk by 2 m, at least 4 pixels and 2.5 m), 3 default
-(3.2 m under 60 m2, else 6.4 m). Clamped to 2.5-150 m unless curated.
+Buildings 2.5D 2023 inside the footprint shrunk by `inset_m`, at least `min_pixels` pixels and
+2.5 m), 3 default (3.2 m under 60 m2, else 6.4 m). Clamped to 2.5-150 m unless curated. The numbers
+live in config/city.yaml `buildings`.
 """
 
 from __future__ import annotations

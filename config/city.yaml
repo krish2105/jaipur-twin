@@ -44,8 +44,8 @@ buildings:
   roof_allowance_m: 1.0         # ASSUMPTION
   satellite:
     percentile: 75
-    inset_m: 2
-    min_pixels: 4
+    inset_m: 1                  # was 2 (docs/04); changed in Phase 2, docs/14 #51 and
+    min_pixels: 2               # was 4; eval/results/height_rule_*.json holds the evidence
     min_height_m: 2.5
   default_height_m:
     small: 3.2                  # footprint < 60 m2

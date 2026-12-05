@@ -7,12 +7,13 @@ Update this file at the end of every working session.
 **Phases 0, 1 and 2 are done.** The scene is baked and every `make scene-check` check passes. The
 repo is on GitHub at `github.com/krish2105/jaipur-twin`. Next: Phase 3 (viewer core).
 
-**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `baef130120`).
+**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `02a995daae`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
 parent was replaced by its parts and four multipolygons were split. This is the number the UI shows.
 
-**Two decisions are waiting for the owner** (Proposed changes 10 and 11): most heights are defaults
-under the specified satellite rule, and the Walled City has no outline in the open map.
+**Still open for the owner:** a sourced Walled City outline (Proposed change 11) and ward
+boundaries for the Walled City (Proposed change 8). The height rule was settled on measured
+evidence (`docs/14` #51).
 
 ## Build status
 | # | Phase | Outcome | Status |
@@ -32,13 +33,13 @@ under the specified satellite rule, and the Walled City has no outline in the op
 
 ## Phase 2 in detail
 Code: `scripts/scene/` (see its README), run by `make scene` then `make scene-check`. Decisions
-#40-#50 in `docs/14`; as-built format notes in `docs/04` sections 6, 7, 8 and 9. The scene folder
+#40-#51 in `docs/14`; as-built format notes in `docs/04` sections 6, 7, 8 and 9. The scene folder
 (about 46 MiB, 119 files) is **not in git** (owner's choice, #40): bake it from `data/raw/`.
 
 ### Acceptance
 | Check | Result |
 |---|---|
-| `make scene` and `make scene-check` pass | **Pass.** All 16 checks (`eval/results/scene_20261205-1855.json`) |
+| `make scene` and `make scene-check` pass | **Pass.** All 16 checks (`eval/results/scene_20261205-1904.json`) |
 | Grid round-trip under 0.1 m across DETAIL | **Pass.** 0.0008 m (REGION 0.007 m, limit 5 m) |
 | Every building has exactly one height source; the four counts sum to the total | **Pass.** Checked in the manifest and again by decoding every chunk |
 | No file over 25 MiB | **Pass.** Largest file 2.3 MiB (an AO tile); largest chunk well under |
@@ -47,33 +48,36 @@ Code: `scripts/scene/` (see its README), run by `make scene` then `make scene-ch
 | Every `must` landmark snapped | **Pass.** 20 of 20 (31 of 34 snappable in all) |
 | `make test`, `make lint` | Pass (Python 99 tests, 1 expected failure from Phase 0; TypeScript 15) |
 
-### Manifest stats block (scene `baef130120`)
+### Manifest stats block (scene `02a995daae`)
 | Measure | Value |
 |---|---|
 | Buildings | 856,203 |
 | Height source: curated | 0 (0.00 %): no landmark height has a source yet |
 | Height source: mapped | 198 (0.02 %) |
-| Height source: satellite | 168,519 (19.68 %) |
-| Height source: default | 687,486 (80.29 %) |
+| Height source: satellite | 404,223 (47.21 %) |
+| Height source: default | 451,782 (52.77 %) |
 | Chunks | 81 |
-| Chunk bytes | 21,378,025 (gzip about 15.8 MB) |
+| Chunk bytes | 21,378,025 (gzip about 16.1 MB) |
 | Bytes per building | 20.7 (target 25-40) |
-| Far LOD | 4,523 buildings, 3,538 road pieces, 137,592 bytes |
+| Far LOD | 5,494 buildings, 3,538 road pieces, 155,062 bytes |
 | Labels | 602 (374 localities, 150 wards, 25 landmarks, 6 gates, 13 bazaars, 20 water, 14 metro); 137 with a Hindi name |
 
 ### What the bake found
-- **Most heights are defaults.** The specified rule (footprint shrunk by 2 m, at least 4 pixels of
-  the 4 m height raster) rejects 79 % of footprints for too few pixels: Jaipur's footprints are
-  small (median 58.7 m2). Measured on the same data, share accepted as a satellite height:
+- **Heights: the satellite rule was loosened on evidence** (`docs/14` #51). As written (footprint
+  shrunk by 2 m, at least 4 pixels of the 4 m raster) it rejected 79 % of footprints for too few
+  pixels, because Jaipur's footprints are small (median 58.7 m2), and left 80.29 % at a default.
+  Measured on the bake's data (`eval/results/height_rule_20261205-1901.json`):
 
-  | Shrink | At least 4 px | At least 2 px | At least 1 px |
+  | Shrink, pixels | Satellite share | Error against mapped heights (median / mean) | Drift against the written rule (median / 90th pct) |
   |---|---|---|---|
-  | 2 m (as specified) | 19.7 % | 33.1 % | 42.5 % |
-  | 1 m | 31.6 % | 47.2 % | 57.7 % |
-  | 0 m | 45.4 % | 60.8 % | 67.8 % |
+  | 2 m, 4 (as written) | 19.7 % | 3.17 m / 4.56 m (145 buildings) | 0 / 0 |
+  | **1 m, 2 (chosen)** | **47.2 %** | 3.26 m / 4.39 m (168) | 0.10 m / 0.56 m |
+  | 0 m, 1 | 67.8 % | 3.22 m / 4.54 m (176) | 0.16 m / 0.75 m |
+  | Default heights, for comparison | | 4.20 m / 11.58 m (198) | |
 
-  The shrink keeps neighbouring roofs and street out of the estimate; loosening it trades that
-  guard for coverage. Proposed change 10.
+  The reference is small and leans to larger buildings (floor counts converted at the assumed
+  3.2 m a floor), so the small houses that the change brings in are the least checked; their
+  estimates fall between 2.9 and 8.1 m (10th to 90th percentile).
 - **No Walled City outline.** OpenStreetMap maps only short pieces of the old city's wall (near
   Chandpole and Ajmeri Gate); the 27 km of mapped "city wall" are the hill walls above Nahargarh.
   No Walled City area exists either (Overpass area query). The bake writes no outline and no
@@ -86,8 +90,10 @@ Code: `scripts/scene/` (see its README), run by `make scene` then `make scene-ch
   seed looks wrong), Surajpole Gate (the only "Suraj Pol" mapped is Amer Fort's, 7.4 km away) and
   Zorawar Singh Gate (not named in the map). Jaigarh Fort snaps only because "Jaighar Fort", the
   OpenStreetMap spelling, was added to its names.
-- **Wards:** OpenStreetMap has local-authority ward boundaries around Hawa Mahal (an `is_in` query
-  returned "84", admin level 10). They may fill the Walled City hole of Proposed change 8.
+- **Wards:** OpenStreetMap holds 92 ward relations inside the municipal corporation (admin level
+  10), named only by a number, with no source, date or corporation. That matches neither the
+  150-ward file nor any delimitation that can be confirmed, so they are not used: the Walled City
+  hole of Proposed change 8 stays open.
 - Roads: 16,010.88 km in the chunks (Phase 1 raw count 16,011.59; the gap is simplification),
   78.87 km of it on bridges; rail 209.84 km. Imagery stretch and SCL rules: `docs/14` #49.
 
@@ -173,10 +179,9 @@ overall until the later required suites have results.
    open file does not.
 9. **Docs to correct (new).** `docs/03` D5 and `HANDOFF.md` say an Earth Engine project is needed; it
    is not. `docs/03` D9 points at OpenCity, which refuses automated downloads.
-10. **Satellite height thresholds (new, Phase 2).** Under the specified rule 80.29 % of buildings get
-    a default height. Keep it, or loosen `buildings.satellite` in `config/city.yaml` (for example a
-    1 m shrink and 2 pixels: 47.2 % satellite). Table in "What the bake found". A re-bake takes
-    about two minutes.
+10. ~~Satellite height thresholds.~~ Settled 5 Dec 2026 on measured evidence: 1 m shrink and 2
+    pixels, satellite share 47.21 % (`docs/14` #51). To revisit, edit `buildings.satellite` in
+    `config/city.yaml` and re-bake (about two minutes).
 11. **A source for the Walled City outline (new, Phase 2).** Options: map the old city wall in
     OpenStreetMap (the bake then derives the outline by itself), or find a published outline with a
     licence (for example the World Heritage property map). Until then the Walled City pink wash in
@@ -190,7 +195,8 @@ overall until the later required suites have results.
 5. Who is the native Hindi reviewer?
 
 ## Known unknowns (resolve during the build)
-- Whether the satellite height threshold should change (Proposed change 10).
+- How good the satellite heights are on small houses: the reference set of mapped heights is
+  mostly larger buildings (`docs/14` #51).
 - Real values for metro headway and train capacity, lane capacity, pedestrian thresholds
   (`config/network.yaml`). The metro GTFS now in `data/raw/gtfs/` is a first thing to check against.
 - 2027 festival dates (`config/events.yaml` → `to_verify`).
@@ -216,3 +222,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Phase 1 started: all fetch scripts, manifest and inventory written with tests; DEM, WorldCover, heights, OSM extras, wards and GTFS downloaded; Overture and Sentinel-2 unfinished. Stopped at the owner's request. Repo published to GitHub |
 | 2026-12-05 | Phase 1 finished: Overture and Sentinel-2 downloaded (imagery now three dates at a time); manifest lists supporting files; acceptance checks passed; 856,246 buildings in DETAIL |
 | 2026-12-05 | Phase 2 finished: the bake and its validator written with tests; one extra OSM fetch for landmark outlines; scene baef130120 with 856,203 buildings, all 16 scene checks passed; the gate compares thresholds; two owner decisions raised (heights, Walled City outline) |
+| 2026-12-05 | Open items finished at the owner's request: satellite height rule loosened to 1 m and 2 pixels on measured evidence (#51); re-baked as scene 02a995daae, all scene checks passed; OSM ward relations checked and not used (no source or date) |

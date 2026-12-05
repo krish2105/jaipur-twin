@@ -43,7 +43,7 @@ Each building gets exactly one height and one source code.
 |---|---|---|
 | 0 `curated` | `config/landmarks.yaml` with a `source_url` | Matched to the footprint by the landmark snapping step |
 | 1 `mapped` | Overture `height`, else `num_floors` | `height` in metres as given. Floors: `floors × floor_height_m + roof_allowance_m` (3.2 and 1.0 in `city.yaml`, both assumptions) |
-| 2 `satellite` | Open Buildings 2.5D Temporal 2023 | 75th percentile of height pixels inside the footprint shrunk by 2 m; accepted when at least 4 pixels and value ≥ 2.5 m |
+| 2 `satellite` | Open Buildings 2.5D Temporal 2023 | 75th percentile of height pixels inside the footprint shrunk by `inset_m`; accepted when at least `min_pixels` pixels and value ≥ 2.5 m. Written as 2 m and 4 pixels; set to 1 m and 2 pixels in Phase 2 on measured evidence (docs/14 #51) |
 | 3 `default` | none of the above | 3.2 m when footprint under 60 m², else 6.4 m |
 
 Clamp to 2.5 to 150 m unless curated. Count buildings per code and write the counts to
