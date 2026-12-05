@@ -37,5 +37,40 @@ def test_missing_required_suite_fails_the_gate(tmp_path: Path) -> None:
     assert gate.missing_required(statuses) == ["simulator"]
 
 
-def test_gate_cannot_pass_before_threshold_checks_exist() -> None:
-    assert gate.main() == 1
+def test_gate_fails_while_required_suites_have_no_results() -> None:
+    assert gate.main() == 1  # simulator, agents and others arrive in later phases
+
+
+SCENE_RULES = gate.load_thresholds()["scene"]
+GOOD_SCENE = {
+    "grid_roundtrip_max_m": 0.001,
+    "height_sources_sum_equals_total": True,
+    "max_file_mib": 3.2,
+    "must_landmarks_snapped": 1.0,
+    "attribution_complete": True,
+}
+
+
+def test_scene_metrics_that_meet_every_rule_pass() -> None:
+    assert gate.compare(SCENE_RULES, GOOD_SCENE) == []
+
+
+def test_each_kind_of_rule_can_fail() -> None:
+    bad = {
+        **GOOD_SCENE,
+        "grid_roundtrip_max_m": 0.2,
+        "attribution_complete": False,
+        "must_landmarks_snapped": 0.95,
+    }
+    failures = gate.compare(SCENE_RULES, bad)
+    assert len(failures) == 3
+    assert any(f.startswith("grid_roundtrip_max_m") for f in failures)
+
+
+def test_a_missing_metric_fails_its_rule() -> None:
+    metrics = {k: v for k, v in GOOD_SCENE.items() if k != "max_file_mib"}
+    assert gate.compare(SCENE_RULES, metrics) == ["max_file_mib: no such metric in the results"]
+
+
+def test_a_true_false_rule_needs_a_real_boolean() -> None:
+    assert gate.compare({"ok": True}, {"ok": 1}) == ["ok: 1 (needs = True)"]

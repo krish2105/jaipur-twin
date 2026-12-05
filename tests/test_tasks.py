@@ -35,7 +35,7 @@ def test_a_task_is_either_runnable_or_assigned_to_a_phase() -> None:
 
 
 def test_unbuilt_task_says_so_and_does_not_exit_zero(capsys: pytest.CaptureFixture[str]) -> None:
-    assert tasks.run("scene-check") == tasks.NOT_IMPLEMENTED_EXIT != 0
+    assert tasks.run("synth") == tasks.NOT_IMPLEMENTED_EXIT != 0
     assert "not implemented" in capsys.readouterr().out
 
 

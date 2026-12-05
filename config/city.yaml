@@ -69,6 +69,15 @@ roads:
     living_street: 4
     pedestrian: 4
     service: 3.5
+    unclassified: 6             # added in Phase 2 for classes the Jaipur extract holds; ASSUMPTIONS
+    unknown: 5
+    track: 3
+    footway: 2
+    path: 1.5
+    steps: 2
+    cycleway: 2.5
+    rail: 5                     # one track with its bed
+  optional_classes: [service, track]    # flagged so the Lite tier can skip them (docs/04 s4)
 
 imagery:
   season: "post-monsoon (Oct-Dec)"

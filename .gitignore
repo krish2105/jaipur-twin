@@ -33,9 +33,10 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# scene builds: keep only the current hash under version control if it fits the host limits;
-# otherwise ignore the whole directory and publish scenes from CI or a release.
-# apps/web/public/scene/
+# scene builds stay out of git (owner's decision, docs/14 #40): baked on the machine that holds
+# data/raw/, uploaded to the host at deploy.
+apps/web/public/scene/
+eval/results/scene/
 
 # build leftovers
 *.egg-info/

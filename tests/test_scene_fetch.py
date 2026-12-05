@@ -359,3 +359,23 @@ def test_way_length_on_the_grid() -> None:
     way = {"type": "way", "geometry": [{"lat": 26.90, "lon": 75.80}, {"lat": 26.90, "lon": 75.81}]}
     assert inventory.way_km(way, transformer) == pytest.approx(0.993, abs=0.01)
     assert inventory.way_km({"type": "way"}, transformer) == 0.0
+
+
+def test_landmark_query_names_skip_camera_targets_and_keep_hindi() -> None:
+    landmarks = [
+        {"names": ["Hawa Mahal", "Palace of Winds"], "name_hi": "हवा महल"},
+        {"names": ["Whole city"], "snap": False},
+    ]
+    expected = ["Hawa Mahal", "Palace of Winds", "हवा महल"]
+    assert fetch_osm_extras.landmark_names(landmarks) == expected
+
+
+def test_landmark_query_is_exact_and_refuses_regex_characters() -> None:
+    statements = fetch_osm_extras.landmark_statements(["Amer Fort", "Jal Mahal"])
+    assert '"^(Amer Fort|Jal Mahal)$",i' in statements
+    with pytest.raises(ValueError):
+        fetch_osm_extras.landmark_statements(["Amer (Fort)"])
+
+
+def test_landmark_query_digest_changes_with_the_names() -> None:
+    assert fetch_osm_extras.names_digest(["a"]) != fetch_osm_extras.names_digest(["a", "b"])

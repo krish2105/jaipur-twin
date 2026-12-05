@@ -38,7 +38,7 @@ landmarks:
 
   # ---- Forts, hills, lakes ----
   - { id: amer_fort,      name: "Amer Fort",           name_hi: "आमेर किला",       lat: 26.9855, lon: 75.8513, kind: fort,      model: hero,    must: true,  chip: true,  names: ["Amer Fort", "Amber Fort", "Amer Palace", "Amber Palace"] }
-  - { id: jaigarh_fort,   name: "Jaigarh Fort",        name_hi: "जयगढ़ किला",       lat: 26.9853, lon: 75.8456, kind: fort,      model: hero,    must: true,  chip: false, names: ["Jaigarh Fort", "Jaigarh"] }
+  - { id: jaigarh_fort,   name: "Jaigarh Fort",        name_hi: "जयगढ़ किला",       lat: 26.9853, lon: 75.8456, kind: fort,      model: hero,    must: true,  chip: false, names: ["Jaigarh Fort", "Jaigarh", "Jaighar Fort"] }  # "Jaighar Fort": the OpenStreetMap spelling (node 542960968, checked 5 Dec 2026)
   - { id: nahargarh_fort, name: "Nahargarh Fort",      name_hi: "नाहरगढ़ किला",     lat: 26.9373, lon: 75.8154, kind: fort,      model: hero,    must: true,  chip: true,  names: ["Nahargarh Fort", "Nahargarh"] }
   - { id: jal_mahal,      name: "Jal Mahal",           name_hi: "जल महल",         lat: 26.9535, lon: 75.8462, kind: monument,  model: hero,    must: true,  chip: true,  names: ["Jal Mahal"] }
   - { id: maota_lake,     name: "Maota Lake",          name_hi: "मावठा झील",       lat: 26.9870, lon: 75.8530, kind: lake,      model: none,    must: false, chip: false, names: ["Maota Lake", "Maotha Lake", "Maota Sarovar"], snap_tolerance_m: 600 }

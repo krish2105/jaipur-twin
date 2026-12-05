@@ -6,18 +6,22 @@ OVERPASS_URL is tried first, then the public mirrors below; the one that answere
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
 
 import requests
+import yaml
 
 from scripts.scene.common import (
     RAW,
+    ROOT,
     Record,
     extent_bbox,
     fmt_bbox,
     is_done,
+    record_path,
     rel,
     session,
     today_ist,
@@ -64,6 +68,71 @@ LAYERS: dict[str, tuple[str, str, str]] = {
         "heritage and tourism names",
     ),
 }
+
+
+LANDMARK_LAYER = "landmark_features"
+
+
+def landmark_names(landmarks: list[dict]) -> list[str]:
+    """Every English and Hindi name of the landmarks that snap, sorted and without repeats."""
+    names: set[str] = set()
+    for landmark in landmarks:
+        if landmark.get("snap") is False:
+            continue
+        names.update(landmark.get("names", []))
+        if landmark.get("name_hi"):
+            names.add(landmark["name_hi"])
+    return sorted(names)
+
+
+def landmark_statements(names: list[str]) -> str:
+    """Named features whose name (or English name) is exactly one of `names`, ignoring case.
+
+    Asked with full geometry, so a landmark can snap to an outline and not only to a point.
+    """
+    for name in names:
+        if any(char in name for char in '"\\^$|()[]{}.*+?'):
+            raise ValueError(f"landmark name {name!r} would need escaping in an Overpass regex")
+    pattern = "^(" + "|".join(names) + ")$"
+    return f'nwr["name"~"{pattern}",i]({{b}});nwr["name:en"~"{pattern}",i]({{b}});'
+
+
+def names_digest(names: list[str]) -> str:
+    return hashlib.sha256("\n".join(names).encode("utf-8")).hexdigest()[:12]
+
+
+def fetch_landmark_features(
+    bbox: tuple[float, float, float, float], http: requests.Session
+) -> None:
+    """One query for features that carry a landmark's name, refetched when the name list changes."""
+    with (ROOT / "config" / "landmarks.yaml").open(encoding="utf-8") as handle:
+        names = landmark_names(yaml.safe_load(handle)["landmarks"])
+    digest = names_digest(names)
+    dest = OUT / f"{LANDMARK_LAYER}.json"
+    key = f"osm_{LANDMARK_LAYER}"
+    record = record_path(key)
+    if is_done(key, [dest]) and f"names {digest}" in record.read_text(encoding="utf-8"):
+        print(f"skip  {rel(dest)}")
+        return
+    data, endpoint = run_query(build_query(landmark_statements(names), "geom", bbox), http)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    osm_base = data.get("osm3s", {}).get("timestamp_osm_base", "unknown")
+    write_record(
+        Record(
+            key=key,
+            file=rel(dest),
+            dataset="OpenStreetMap via Overpass: features named like a landmark in "
+            "config/landmarks.yaml, with outlines",
+            source_url=endpoint,
+            downloaded=today_ist(),
+            coverage=f"DETAIL box {fmt_bbox(bbox)}",
+            count=f"{len(data['elements'])} elements",
+            licence="ODbL 1.0, © OpenStreetMap contributors",
+            note=f"OSM data as of {osm_base}; {len(names)} names, names {digest}",
+        )
+    )
+    print(f"done  {rel(dest)}  {len(data['elements'])} elements  ({endpoint})", flush=True)
 
 
 def build_query(statements: str, out: str, bbox: tuple[float, float, float, float]) -> str:
@@ -124,6 +193,7 @@ def main() -> int:
         )
         print(f"done  {rel(dest)}  {len(data['elements'])} elements  ({endpoint})", flush=True)
         time.sleep(PAUSE_S)
+    fetch_landmark_features(bbox, http)
     return 0
 
 

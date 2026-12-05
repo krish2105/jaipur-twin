@@ -60,8 +60,14 @@ TASKS: dict[str, Task] = {
         "Download raw open data into data/raw/ (re-runnable, needs internet)",
         (("{py}", "-m", "scripts.scene.fetch_all"),),
     ),
-    "scene": Task("Bake data/raw/ into apps/web/public/scene/<hash>/", phase="2"),
-    "scene-check": Task("Validate the bake", phase="2"),
+    "scene": Task(
+        "Bake data/raw/ into apps/web/public/scene/<hash>/",
+        (("{py}", "-m", "scripts.scene.build_scene"),),
+    ),
+    "scene-check": Task(
+        "Validate the bake; write eval/results/scene_<ts>.json and a contact sheet",
+        (("{py}", "-m", "scripts.scene.validate_scene"),),
+    ),
     "web": Task(
         "Vite dev server on port 5173",
         (("{npm}", "run", "dev", "--workspace", "@jaipur-twin/web"),),
