@@ -61,8 +61,9 @@ The full teardown of both references is in `docs/00_RESEARCH_BRIEF.md`.
 
 The kit shipped with no application code on purpose. Claude Code writes it, phase by phase, against these documents.
 
-**Status:** Phase 0 done (repo scaffold, a blank page with the wordmark, an API health route). Nothing of
-the city or the planner is built yet. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+**Status:** Phase 0 done (repo scaffold, a blank page with the wordmark, an API health route). Phase 1
+(fetch open data) is in progress. Nothing of the city or the planner is built yet. See `STATUS.md`.
+Run `make install`, then `make test` and `make web`.
 
 ## Quick start
 

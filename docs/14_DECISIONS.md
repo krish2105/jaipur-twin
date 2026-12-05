@@ -109,3 +109,39 @@ reason as #24.
 **#28 The repo was initialised inside the kit folder by the Phase 0 session.** First commit is the
 untouched kit, second is the scaffold, both under the owner's git identity, no trailers. Not pushed:
 creating the public GitHub repo stays with the owner (HANDOFF 2a).
+
+Entries 29–36 were made in Phase 1 (5 Dec 2026).
+
+**#29 Building heights come from the dataset's public bucket, not Earth Engine.** Open Buildings 2.5D
+Temporal is published as GeoTIFF tiles in `gs://open-buildings-temporal-data/v1/`, readable without an
+account. `fetch_ob25d.py` reads each tile's own 4 m overview (the dataset's effective resolution) for
+DETAIL. Why: no credentials, nothing for the owner to set up, `make fetch` runs unattended.
+`EE_PROJECT` is no longer needed. Change if: the bucket is withdrawn (then add the Earth Engine path).
+
+**#30 Clip on the server side where the format allows it.** WorldCover, Sentinel-2 and the height tiles
+are cloud-optimised, so only the pixels inside REGION or DETAIL are read. The DEM is taken as four
+whole tiles. Why: a slow link, and politeness to open-data hosts.
+
+**#31 Sentinel-2: store one mosaic per date, take the median in Phase 2.** Bands B04, B03, B02 plus
+the scene classification; DETAIL at 10 m, REGION at 40 m from the overviews. Date rule: the newest
+October–December season with at least `scenes_min` dates whose scenes cover DETAIL and REGION
+completely with every tile under `max_cloud_cover_pct`; ranked by the cloudiest tile, newest first on
+ties, capped at `scenes_max`. The choice is pinned in `data/raw/s2/selection.json`.
+
+**#32 The Overture release is pinned at first fetch** in `data/raw/overture/RELEASE`. Why: a re-run must
+skip what is present, not chase a newer release halfway through. `--refresh` resolves the latest again.
+
+**#33 Wards come from Bharatlas, not OpenCity directly.** OpenCity answers automated clients with 403
+and that is not worked around. Bharatlas republishes the same file, lists it as CC0 and welcomes
+automated use. The record keeps the upstream link.
+
+**#34 Overpass with fallback endpoints.** `OVERPASS_URL` first, then two public mirrors, one query per
+layer with a pause. Each record names the endpoint that answered and the OSM data timestamp, because
+mirrors can lag.
+
+**#35 The Jaipur Metro GTFS is fetched beside the bus GTFS.** Same repository, same handling: no
+licence stated, reference only, never redistributed. Why: it is a source to check the assumed metro
+headway and service hours against (`config/network.yaml`).
+
+**#36 `make fetch` reports a failed source and carries on.** Exit status 1 if any step failed; the
+manifest and inventory are still written for what arrived, and the inventory names missing inputs.

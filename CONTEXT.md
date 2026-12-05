@@ -30,9 +30,9 @@ especially its first section. The state already owns a survey-grade 3D model of 
 project is positioned as a crowd-rehearsal planner and a public open-data view, not as "the twin".
 
 ## State of the project
-**Planning kit complete and Phase 0 (scaffold) done: a blank page with the wordmark, an API with
-`/healthz`, a typed engine interface, tooling and CI. Nothing of the city or the planner is built yet.
-The repo exists locally; the owner publishes it to GitHub in `HANDOFF.md` step 2a.** See `STATUS.md`
+**Planning kit complete, Phase 0 (scaffold) done, Phase 1 (fetch open data) half done: the fetch
+scripts are written and tested and about half the data is downloaded. Nothing of the city or the
+planner is built yet. The repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
 for the checklist and `HANDOFF.md` for what to do next.
 
 ## How to work on it
@@ -63,7 +63,8 @@ for the checklist and `HANDOFF.md` for what to do next.
 - Which ward delimitation the open ward file represents.
 - Capacity thresholds in `config/network.yaml`.
 - Every Hindi string (needs a native speaker).
-- The building count for Jaipur: unknown until the data is downloaded in Phase 1.
+- The building count for Jaipur: still unknown. The Phase 1 building download has not finished.
+- The open ward file covers only the former Greater Jaipur corporation, not the Walled City (found in Phase 1).
 
 ## Map of the repo
 ```

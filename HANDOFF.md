@@ -5,45 +5,57 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-The planning kit is complete and Phase 0 (scaffold) is done and committed locally. The next steps are
-publishing the repo (2a) and Phase 1.
+Phase 0 (scaffold) is done. Phase 1 (fetch open data) is half done: every fetch script is written and
+tested, and about half the data is downloaded on the owner's machine. The repo is public at
+`https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the table of what arrived and what did not.
+
+Raw data is never in the repo. On the owner's machine it is in `data/raw/` and `make fetch` skips it.
+On any other machine `make fetch` downloads everything from the start.
 
 ## 2. Next action
 
-**2a. Publish the repo (owner, once).** The local repo already exists: Phase 0 ran `git init` here
-and made two commits under your git identity. Nothing has been pushed. To put it on GitHub, on a
-machine where `gh` is signed in as you, run these **from inside the project folder**, one line at a time:
+**2a. Get the code.**
 ```bash
-git rev-parse --show-toplevel            # must print THIS folder. If it prints your home folder, stop
+git clone https://github.com/krish2105/jaipur-twin.git
 ```
 ```bash
-git log -3 --format='%an <%ae>%n%B'      # should show only you, and no trailer lines
+cd jaipur-twin
 ```
 ```bash
-gh repo create jaipur-twin --public --source=. --remote=origin --push --description "Open-data 3D model of Jaipur with an event crowd-and-mobility planner"
+make install
 ```
-Do not paste `git init` or `git add -A` blocks into a fresh terminal: if the `cd` fails they run in
-your home folder and stage everything in it.
-Without `gh`: create an empty public repo named `jaipur-twin` on github.com, then
-`git remote add origin https://github.com/<you>/jaipur-twin.git && git push -u origin main`.
+On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the clone and run
+`make install` there. Before any git command, check you are inside the project:
+`git rev-parse --show-toplevel` must print the project folder, never your home folder.
 
-**2b. Keep building.** In the same folder (or after `git clone` on another machine), run `make install`
-once, then:
+**2b. Continue building (any Claude account, or another assistant).** Open Claude Code in the folder:
 ```bash
 claude
 ```
-Phase 0 is done, so paste the Phase 1 block from `MASTER_BUILD_PROMPT.md`. For the record, the first
-message that ran Phase 0 was:
+Then paste this as the first message. It finishes Phase 1 and stops:
 
 ```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then every file in docs/ and config/.
-Tell me in 12 bullets what the product is, the hard rules, and what is still unverified.
-Then run Phase 0 from MASTER_BUILD_PROMPT.md exactly as written and stop at its acceptance checks.
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/03_DATA_SOURCES.md,
+docs/04_SCENE_PIPELINE.md, docs/14_DECISIONS.md and scripts/scene/README.md.
+Phase 0 is done. Phase 1 (fetch open data) is half done: the fetch scripts and their tests are
+committed, but data/raw/ is not in the repo, so check what this machine already has.
+1. Run make install, then make test and make lint. Both must pass before anything else.
+2. Run make fetch. It is re-runnable and skips files already present. It needs internet and no
+   account or API key. If a step fails, show me the error, fix the script and run it again.
+   Run long downloads in the background and tell me the progress.
+3. Finish the Phase 1 acceptance in MASTER_BUILD_PROMPT.md: data/raw/MANIFEST.md lists every file;
+   the inventory has no missing inputs and prints the building count inside DETAIL, the share with
+   a mapped height or floor count, road km by class, named localities and ward polygons, saved to
+   eval/results/scene_inventory_<ts>.json; a second make fetch skips everything.
+4. Do not fetch anything from the Mumbai 3D site. Commit nothing under data/raw/ except
+   MANIFEST.md (git add -f data/raw/MANIFEST.md).
+5. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Update STATUS.md before you finish.
+Stop after Phase 1's acceptance checks and tell me the real building count. Do not start Phase 2.
 ```
 
-After each phase passes its acceptance checks: commit, then paste the next block.
+After each phase passes its acceptance checks: commit, push, then paste the next block from
+`MASTER_BUILD_PROMPT.md`.
 
 ## 3. Order of phases
 0 → 1 → 2 → 3 → 4 → **4R** → 5 → 6 → 7 → 8 → 9.
@@ -53,8 +65,8 @@ After each phase passes its acceptance checks: commit, then paste the next block
 
 ## 4. What you need on the machine
 - Node 22+, Python 3.11+, git, about 15 GB free disk.
-- Internet for Phase 1 only.
-- A Google account with an Earth Engine project (Phase 1, building heights). Put the project id in `.env`.
+- Internet for Phase 1 only. No account or key: building heights come from a public bucket
+  (`docs/14` #29), so no Earth Engine project is needed.
 - Optional: an Anthropic API key for live agents (Phase 6). The default offline mode needs none.
 - Optional: Blender with an MCP server for hero landmark models (Phase 4).
 
@@ -68,7 +80,7 @@ After each phase passes its acceptance checks: commit, then paste the next block
 - Keep the clean-room rule: do not open the Mumbai 3D site's source or data files.
 
 ## 6. Git and publishing
-- Remote: `https://github.com/krish2105/jaipur-twin` (public) once step 2a has been run.
+- Remote: `https://github.com/krish2105/jaipur-twin` (public), `origin`, branch `main`.
 - **No AI attribution in history.** `.claude/settings.json` sets `attribution.commit` and
   `attribution.pr` to empty strings and `attribution.sessionUrl` to `false` for Claude Code, so no
   co-author trailer, no "Generated with" line and no session link is added. In any other tool, write

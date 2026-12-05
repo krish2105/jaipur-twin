@@ -1,0 +1,99 @@
+{
+  "suite": "scene_inventory",
+  "git_sha": "899bc30770c5c5e7cb2af977f831b928800ed0e5",
+  "timestamp": "2026-12-05T07:22:23+05:30",
+  "models": [],
+  "dataset_version": {
+    "overture_release": "2026-11-18.0",
+    "sentinel2_dates": [
+      "2026-10-05",
+      "2026-10-10",
+      "2026-10-20",
+      "2026-10-22",
+      "2026-11-04",
+      "2026-11-11",
+      "2026-11-24",
+      "2026-11-29"
+    ]
+  },
+  "is_synthetic": false,
+  "metrics": {
+    "named_localities": 374,
+    "named_localities_with_name_hi": 95,
+    "named_localities_by_place": {
+      "neighbourhood": 173,
+      "village": 74,
+      "locality": 51,
+      "suburb": 31,
+      "quarter": 27,
+      "hamlet": 17,
+      "city": 1
+    },
+    "metro_track_km_by_status": {
+      "construction": 15.45,
+      "operational": 26.3,
+      "proposed": 14.33
+    },
+    "metro_station_names": [
+      "Ambabadi Metro (u/c)",
+      "Badi Chaupar",
+      "Chandpole",
+      "Choti Chaupar",
+      "Civil Lines",
+      "Durgapura Metro (u/c)",
+      "Manasarovar",
+      "Mansarovar Metro Station",
+      "New Aatish Market",
+      "Railway Station",
+      "Ram Nagar",
+      "Shyam Nagar",
+      "Sindhi Camp",
+      "Vivek Vihar"
+    ],
+    "metro_route_relations": [
+      "Pink Line (Badi Chaupar --> Mansarovar)",
+      "Pink Line (Mansarovar --> Badi Chaupar)"
+    ],
+    "city_wall_ways": 53,
+    "city_wall_km": 27.25,
+    "city_gates": 22,
+    "city_gate_names": [
+      "Ajmeri Gate",
+      "Bhairav Gate",
+      "Chand Pol",
+      "Man Gate",
+      "Suraj Pol"
+    ],
+    "ward_polygons": 150,
+    "ward_invalid_polygons": 0,
+    "ward_area_km2": 278.53,
+    "ward_property_keys": [
+      "extrude",
+      "objectid",
+      "state",
+      "tessellate",
+      "town_lgd_code",
+      "towncensuscode2011",
+      "townname",
+      "visibility",
+      "ward_lgd_code",
+      "ward_lgd_name",
+      "wardcode"
+    ],
+    "landmark_seed_inside_a_ward": {
+      "hawa_mahal": false,
+      "city_palace": false,
+      "badi_chaupar": false,
+      "albert_hall": true,
+      "sms_stadium": true,
+      "patrika_gate": true
+    },
+    "missing_inputs": [
+      "buildings",
+      "segments",
+      "places"
+    ]
+  },
+  "n": null,
+  "split": "DETAIL extent of config/city.yaml; features assigned by centroid or clipped"
+}

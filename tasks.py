@@ -43,18 +43,23 @@ def npm_bin() -> str:
 def install_commands() -> tuple[tuple[str, ...], ...]:
     """uv when present (uses uv.lock), else a plain venv with pip."""
     if shutil.which("uv"):
-        python_steps: tuple[tuple[str, ...], ...] = (("uv", "sync", "--extra", "dev"),)
+        python_steps: tuple[tuple[str, ...], ...] = (
+            ("uv", "sync", "--extra", "dev", "--extra", "scene"),
+        )
     else:
         python_steps = (
             (sys.executable, "-m", "venv", ".venv"),
-            ("{py}", "-m", "pip", "install", "-e", ".[dev]"),
+            ("{py}", "-m", "pip", "install", "-e", ".[dev,scene]"),
         )
     return (*python_steps, ("{npm}", "install"))
 
 
 TASKS: dict[str, Task] = {
     "install": Task("Create .venv, install Python and Node dependencies", install_commands()),
-    "fetch": Task("Download raw open data into data/raw/", phase="1"),
+    "fetch": Task(
+        "Download raw open data into data/raw/ (re-runnable, needs internet)",
+        (("{py}", "-m", "scripts.scene.fetch_all"),),
+    ),
     "scene": Task("Bake data/raw/ into apps/web/public/scene/<hash>/", phase="2"),
     "scene-check": Task("Validate the bake", phase="2"),
     "web": Task(
@@ -70,8 +75,15 @@ TASKS: dict[str, Task] = {
         "FastAPI on port 8000",
         (
             (
-                "{py}", "-m", "uvicorn", "jaipurtwin.main:app",
-                "--app-dir", "apps/api", "--port", "8000", "--reload",
+                "{py}",
+                "-m",
+                "uvicorn",
+                "jaipurtwin.main:app",
+                "--app-dir",
+                "apps/api",
+                "--port",
+                "8000",
+                "--reload",
             ),
         ),
     ),
