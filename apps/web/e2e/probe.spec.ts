@@ -10,7 +10,7 @@
  */
 
 import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -205,15 +205,22 @@ test.afterAll(() => {
   writeFileSync(resolve(UI, 'fps.json'), `${JSON.stringify(body, null, 2)}\n`);
   const desktop = results.desktop_high as { fps_median?: number; first_view_mb?: number } | undefined;
   const phone = results.phone_lite as { fps_median?: number } | undefined;
+  // First view and time to first building come from the throttled production run (firstview.spec.ts).
+  const firstViewFile = resolve(UI, 'first_view.json');
+  const firstView = existsSync(firstViewFile)
+    ? (JSON.parse(readFileSync(firstViewFile, 'utf8')) as { first_paint_mb?: number; time_to_first_building_s?: number; first_view_complete_mb?: number })
+    : {};
   writeFileSync(resolve(ROOT, `eval/results/perf_${stamp}.json`), `${JSON.stringify({
     suite: 'perf', git_sha: sha, timestamp: body.timestamp, models: [],
     dataset_version: { scene: 'apps/web/public/scene/current.json' }, is_synthetic: false,
     metrics: {
       desktop_high_fps_median_min: desktop?.fps_median ?? null,
       phone_lite_fps_median_min: phone?.fps_median ?? null,
-      first_view_mb_max: desktop?.first_view_mb ?? null,
-      details: 'eval/results/ui/fps.json',
+      first_view_mb_max: firstView.first_paint_mb ?? null,
+      time_to_first_building_s_max: firstView.time_to_first_building_s ?? null,
+      walled_city_view_mb_max: firstView.first_view_complete_mb ?? null,
+      details: 'eval/results/ui/fps.json, eval/results/ui/first_view.json',
     },
-    n: 3, split: 'Walled City orbit (desktop High, emulated phone Lite) and a two-minute flight',
+    n: 4, split: 'Walled City orbit (desktop High, emulated phone Lite), a two-minute flight, first view on a throttled production build',
   }, null, 2)}\n`);
 });

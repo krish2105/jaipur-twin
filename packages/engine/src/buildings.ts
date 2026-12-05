@@ -17,7 +17,9 @@ import {
   UnsignedByteType,
   Vector3,
 } from 'three';
-import { meshBytes, type TileMesh } from './mesh';
+import { DEFAULT_SKIRT_DM, meshBytes, type TileMesh } from './mesh';
+
+const SKIRT_M = DEFAULT_SKIRT_DM / 10;
 import { buildingFragment, buildingVertex, type SharedLight } from './shaders';
 
 export interface TileObject {
@@ -64,6 +66,7 @@ export class BuildingMaterials {
         farMode: { value: far ? 1 : 0 },
         residentTex: { value: this.resident },
         residentGrid: { value: new Vector3(this.gridWest, this.gridSouth, this.tileM) },
+        skirtM: { value: SKIRT_M },
         ...this.light,
       },
     });

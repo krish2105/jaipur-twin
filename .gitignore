@@ -26,6 +26,8 @@ dist/
 playwright-report/
 test-results/
 eval/results/ui/*.png
+eval/results/ui/**/*.png
+eval/results/ui/*.jpg
 
 # os / editor
 .DS_Store

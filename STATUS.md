@@ -1,20 +1,24 @@
 # STATUS
 
-Last updated: 5 December 2026 (Phase 3 finished).
+Last updated: 6 December 2026 (Phase 4 finished).
 Update this file at the end of every working session.
 
 ## Summary
-**Phases 0 to 3 are done.** The baked city streams in the browser: terrain, every building on its
-footprint with its roof colour, far skyline, map camera, readout and quality tiers. All Phase 3
-acceptance checks pass (`make ui-test`). Next: Phase 4 (look, light, Jaipur character).
+**Phases 0 to 4 are done.** The city has light for any hour of 14 January 2027 (sun computed for
+Jaipur and checked against a published almanac), sky and haze, facades with windows that light up
+at night, shadows, water, roads, trees, illustrative traffic, the metro with trains, walls with
+battlements on the mapped wall lines, 13 landmark models on their mapped outlines, labels in
+English and Hindi, layer toggles, landmark chips, date presets and an About panel read from the
+manifest. The Phase 3 gap is closed: the first view now costs 0.97 MB and the first building
+appears in 1.92 s on a 20 Mbit/s link. Next: Phase 4R (realism pass).
 
-**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `cb90cc4783`).
+**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `0ee2c40de5`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
 parent was replaced by its parts and four multipolygons were split. This is the number the UI shows.
 
-**Remaining work** (details under "Remaining work" below): the first view downloads about 30 MB
-against a 3 MB budget; the phone frame rate is emulated, not measured on a phone; a sourced Walled
-City outline and Walled City wards are still missing (owner).
+**Remaining work** (details under "Phase 4 in detail"): the Walled City pink wash is built but
+shows nothing until a Walled City outline is sourced (owner); the phone frame rate is still an
+emulation; the Hindi text needs a native reviewer.
 
 ## Build status
 | # | Phase | Outcome | Status |
@@ -23,14 +27,63 @@ City outline and Walled City wards are still missing (owner).
 | 0 | Orient and scaffold | Repo skeleton, Makefile, CI, blank page with wordmark | **Done** |
 | 1 | Fetch open data | `data/raw/` + manifest; **real building count for Jaipur** | **Done** (5 Dec 2026) |
 | 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | **Done** (5 Dec 2026) |
-| 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Done** (5 Dec 2026; phone figure emulated) |
-| 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | Not started |
+| 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Done** (5 Dec 2026; phone figure emulated; first-view gap closed in Phase 4) |
+| 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | **Done** (6 Dec 2026; pink wash waits for an outline; phone emulated) |
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | Not started |
 | 5 | Network, forecast, simulator | API with tested invariants | Not started |
 | 6 | Agent team | Verified plans, red-team and safety gates | Not started |
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 4 in detail
+Code: `packages/engine/src/` (new: `sun`, `look`, `sky`, `shaders`, `roads`, `roadObjects`,
+`water`, `walls`, `lines`, `metro`, `trains`, `labels`, `footprints`, `heroes`, `solids`,
+`atmosphere`, `life`, `shadows`, `post`, `features`) and `apps/web/src/` (top bar, dock, camera
+buttons, About panel, phone layout). Bake: per-chunk height, mask and AO tiles, an 80 m
+first-paint height, About text from `config/about.yaml`. Decisions #61-#72 in `docs/14`.
+
+### Acceptance (`eval/results/ui/phase4.json`, `fps.json`, `first_view.json`; `eval/results/perf_*.json`, `ui_*.json`)
+| Check | Result |
+|---|---|
+| Screenshots at the 12 landmark views for the four light presets | **Pass.** 48 in `eval/results/ui/landmarks/` (not in git) |
+| About panel numbers equal manifest.json | **Pass.** Height-source counts and shares, total, Real, Generated, Limits, Data and scene hash checked against the manifest |
+| Lite tier holds 30 fps on the phone profile | **Pass, emulated.** 59.9 fps median (5th percentile 59.5) in a 390 x 844 touch viewport with the CPU slowed 4x, 62 draw calls. Not a real phone |
+| Reduced motion disables auto-orbit | **Pass.** The button is disabled and the engine refuses auto-orbit; the kites stay off |
+| EN / HI toggle switches every label and panel string | **Pass.** Every shell string changes (key coverage 1.0, no English shell string left in Hindi). Map names with no Hindi name in the data stay in English, as docs/05 section 12 says |
+| Sunrise and sunset match an almanac within 3 minutes | **Pass.** Three dates against timeanddate.com (unit test) |
+| Every hero model under 20,000 triangles, inside its outline | **Pass.** Unit test on the baked outlines; largest is a compound wall at a few thousand |
+| Desktop at High still holds 60 fps | **Pass.** 59.9 fps median orbiting the Walled City with shadows, trees and traffic on: 7.2 ms GPU a frame, 253 draw calls (budget 400), 4.97 million triangles. Building memory peaked at 130 MB over the two-minute flight (budget 260) |
+| `make test`, `make lint`, `make scene-check` | **Pass.** Python 106 and 1 expected failure, engine 79, web 20 tests; all 16 scene checks (`eval/results/scene_20261206-0200.json`). Gate: `scene`, `perf` and `ui` pass; later phases' suites have no results yet |
+
+### The Phase 3 gap, closed (production build, 20 Mbit/s, 40 ms, gzip, cold cache)
+| Measure | Phase 3 | Now | Budget |
+|---|---|---|---|
+| First paint (app + manifest + first-paint data) | 5.07 MB, 2.77 s | **0.97 MB**, 0.93 s | 3 MB |
+| Time to first building on screen | 5.04 s | **1.92 s** | 2.5 s |
+| Walled City view fully loaded | 10.82 MB, 6.14 s | **5.74 MB**, 3.02 s | 12 MB |
+The 30 MB of Phase 3 was measured on the development server (uncompressed, every imagery and AO
+tile within 16 km). How: `docs/14` #61-#63.
+
+### What is generated (all listed in About, from `config/about.yaml`)
+Facades and lit windows; sky, haze, light, shadows, street glow and night bloom; trees on the
+land-cover tree class; traffic and trains; the metro viaduct, piers and stations; battlements along
+the mapped wall lines; landmark models on their mapped outlines; kites (Makar Sankranti) and
+string lights (Diwali night). Their positions are real (map data); their shapes are not.
+
+### Remaining work
+1. **Walled City pink wash (MUST J-01) shows nothing.** The shader and the bake flag are in
+   place; no sourced Walled City outline exists in the open data (Proposed change 11). Owner.
+2. **Landmarks with no mapped outline get no model:** Chandpole Gate, Jaigarh Fort, Nahargarh
+   Fort (they show their mapped buildings and walls). An outline in OpenStreetMap would fix it.
+3. **A real phone** at Lite has not been measured (Proposed change 4).
+4. **Hindi** strings and the About text in Hindi need a native reviewer.
+5. **Ultra tier SSAO** (docs/05 section 6) is not built; Ultra has shadows at 4096 and bloom.
+6. **Landmark model heights follow the data.** Where the satellite estimate under an outline is
+   low (Birla Mandir's spires, for one), the model is squat; no height was typed in to fix it.
+7. **Tap a building for its height source** (N-14, SHOULD) and chowkri names (J-06, SHOULD) are
+   not built. No chowkri names are in the data.
+8. Owner items carried over: Walled City wards (Proposed change 8).
 
 ## Phase 3 in detail
 Code: `packages/engine/src/` (engine, terrain, buildings, chunk worker, scheduler, camera, readout,
@@ -47,7 +100,7 @@ after `make scene`; `make ui-test` runs the Playwright probe against the install
 | Memory bounded over a two-minute flight | **Pass.** Building memory peaked at 108 MB (High budget 260 MB); JS heap 17.1 MB then 14.5 MB |
 | `make test`, `make lint`, `make scene-check` | Pass (Python 99, engine 45, web 15 tests) |
 
-### Remaining work
+### Remaining work (at the end of Phase 3; items 1 and 2 closed in Phase 4)
 1. **First-view size.** About 30 MB arrives before the first view is ready against a 3 MB budget
    (docs/05 section 15). Measured on the Vite development server: uncompressed, unbundled code,
    and every ambient occlusion tile near the camera (1 to 2.4 MB each). Measure on a production
@@ -252,3 +305,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Phase 2 finished: the bake and its validator written with tests; one extra OSM fetch for landmark outlines; scene baef130120 with 856,203 buildings, all 16 scene checks passed; the gate compares thresholds; two owner decisions raised (heights, Walled City outline) |
 | 2026-12-05 | Open items finished at the owner's request: satellite height rule loosened to 1 m and 2 pixels on measured evidence (#51); re-baked as scene 02a995daae, all scene checks passed; OSM ward relations checked and not used (no source or date) |
 | 2026-12-05 | Phase 3 finished: engine and shell built with tests; scene re-baked as cb90cc4783 (tier table in the manifest); `make ui-test` passed 3 of 3; first-view size over budget, recorded as remaining work |
+| 2026-12-06 | Phase 4 finished: first view cut from 5.07 MB to 0.97 MB and first building to 1.92 s at 20 Mbit/s (per-chunk raster tiles, scene re-baked as 0ee2c40de5); sun, sky, facades, shadows, water, roads, trees, traffic, metro and trains, walls, 13 landmark models, labels, layers, date presets, About from the manifest in English and Hindi; acceptance checks run with `make ui-test` |

@@ -22,6 +22,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import numpy as np
+import yaml
 
 from scripts.scene import build_chunks, build_grid, build_heights, build_rasters
 from scripts.scene.build_boundaries import build_boundaries
@@ -143,48 +144,91 @@ def percent(part: int, whole: int) -> float:
     return round(100.0 * part / whole, 2) if whole else 0.0
 
 
-def limits_text(
-    stats: dict, imagery_dates: list[str], boundary: dict, metro: dict, landmarks: dict, roads: dict
-) -> list[str]:
+def metro_service() -> dict[str, Any]:
+    """Headway and dwell for the generated trains (assumptions in config/network.yaml and
+    config/realism.yaml, carried with their flag so About can say so)."""
+    network = yaml.safe_load((ROOT / "config" / "network.yaml").read_text(encoding="utf-8"))
+    realism = yaml.safe_load((ROOT / "config" / "realism.yaml").read_text(encoding="utf-8"))
+    dwell = (realism.get("transit") or {}).get("metro_dwell_s")
+    return {
+        "headway_min": network["metro"]["headway_min"],
+        "dwell_s": dwell,
+        "is_assumption": True,
+        "source": "config/network.yaml metro.headway_min, config/realism.yaml metro_dwell_s",
+    }
+
+
+def indian(n: int) -> str:
+    """Indian digit grouping: 856203 -> 8,56,203 (CLAUDE.md, Style)."""
+    digits = str(abs(int(n)))
+    head, tail = digits[:-3], digits[-3:]
+    groups = []
+    while len(head) > 2:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        groups.insert(0, head)
+    return ("-" if n < 0 else "") + ",".join([*groups, tail])
+
+
+def about_values(
+    stats: dict,
+    imagery_dates: list[str],
+    boundary: dict,
+    metro: dict,
+    landmark_stats: dict,
+    landmark_items: list[dict[str, Any]],
+    sun_date: str,
+) -> dict[str, Any]:
+    """Every number and condition the About text (config/about.yaml) may use, from this bake."""
     total = stats["total"]
-    walled = (
-        "The Walled City outline is not mapped: OpenStreetMap holds only short pieces of the old "
-        "city wall, so no outline is drawn and no building is marked as inside the Walled City."
-        if not boundary["walled_city_outline"]
-        else f"The Walled City outline is derived from the mapped wall; gaps up to "
-        f"{boundary['walled_city_gap_closed_m']:g} m are bridged."
-    )
     km = metro["metro_km_by_status"]
-    return [
-        f"Heights: {percent(stats['satellite'], total)} % of buildings use the 2023 satellite "
-        f"height estimate (Google Open Buildings 2.5D, 4 m pixels, levels off near 100 m), "
-        f"{percent(stats['default'], total)} % a default of 3.2 m or 6.4 m, "
-        f"{percent(stats['mapped'], total)} % a mapped height or floor count and "
-        f"{percent(stats['curated'], total)} % a sourced height.",
-        f"Ground colour is 10 m imagery, a median of {len(imagery_dates)} dates from "
-        f"{imagery_dates[0]} to {imagery_dates[-1]}: it blurs up close.",
-        "Terrain is a 30 m surface model (Copernicus GLO-30) resampled to 20 m and smoothed where "
-        "flat; forts and dense blocks are partly in the ground.",
-        f"Wards: only the {boundary['ward_polygons']} wards of the former Greater Jaipur "
-        "corporation; the Walled City has no ward outline.",
-        walled,
-        "Road widths are class defaults (assumptions in config/city.yaml) unless the map gives a "
-        "width; a dual carriageway is two lines.",
-        f"Metro as mapped: {km.get('operational', 0)} km operational, "
-        f"{km.get('under_construction', 0)} km under construction, {km.get('proposed', 0)} km "
-        "proposed (track length, both directions counted).",
-        f"{landmarks['snapped'] - landmarks['with_footprint']} of {landmarks['snapped']} placed "
-        "landmarks have no outline in the map and stand at a point.",
-        "No hill or ridge names are in the scene yet.",
+    heroes = [
+        i
+        for i in landmark_items
+        if i.get("model") == "hero"
+        and i.get("must")
+        and i.get("snapped")
+        and not i.get("footprint")
     ]
+    return {
+        "total": indian(total),
+        "satellite_pct": percent(stats["satellite"], total),
+        "default_pct": percent(stats["default"], total),
+        "mapped_pct": percent(stats["mapped"], total),
+        "curated_pct": percent(stats["curated"], total),
+        "measured_pct": percent(stats["satellite"] + stats["mapped"] + stats["curated"], total),
+        "imagery_n": len(imagery_dates),
+        "imagery_first": imagery_dates[0],
+        "imagery_last": imagery_dates[-1],
+        "ward_polygons": boundary["ward_polygons"],
+        "walled_city_missing": not boundary["walled_city_outline"],
+        "walled_city_derived": bool(boundary["walled_city_outline"]),
+        "walled_gap_m": boundary.get("walled_city_gap_closed_m"),
+        "metro_operational_km": km.get("operational", 0),
+        "metro_construction_km": km.get("under_construction", 0),
+        "metro_proposed_km": km.get("proposed", 0),
+        "landmarks_point": landmark_stats["snapped"] - landmark_stats["with_footprint"],
+        "landmarks_snapped": landmark_stats["snapped"],
+        "heroes_without_outline": bool(heroes),
+        "heroes_without_outline_en": ", ".join(i["name"] for i in heroes),
+        "heroes_without_outline_hi": ", ".join(i.get("name_hi") or i["name"] for i in heroes),
+        "sun_date": sun_date,
+    }
 
 
-GENERATED = [
-    "Default building heights of 3.2 m or 6.4 m where no height is known.",
-    "Road widths for roads with no mapped width.",
-    "Far skyline: tall and large buildings reduced to rectangles.",
-    "Ground shading (ambient occlusion) computed from building heights.",
-]
+def about_text(values: dict[str, Any], config: dict[str, Any] | None = None) -> dict[str, Any]:
+    """config/about.yaml filled with `values`: about, real, generated and limits, each {en, hi}.
+    An entry with `when:` is kept only when that value is true. A missing placeholder fails."""
+    config = config or yaml.safe_load((ROOT / "config" / "about.yaml").read_text(encoding="utf-8"))
+
+    def fill(entry: dict[str, str]) -> dict[str, str]:
+        return {lang: entry[lang].format(**values) for lang in ("en", "hi")}
+
+    out: dict[str, Any] = {"about": fill(config["about"])}
+    for key in ("real", "generated", "limits"):
+        out[key] = [fill(e) for e in config[key] if not e.get("when") or values[e["when"]]]
+    return out
 
 
 def build(city: dict[str, Any] | None = None) -> Path:
@@ -353,6 +397,18 @@ def make_manifest(
     )
     built_at = datetime.now(ZoneInfo(city["city"]["timezone"])).isoformat(timespec="seconds")
     sat_tiles = round((detail[2] - detail[0]) / rasters["raster_tile_m"])
+    near = build_rasters.near_tiles(city)
+    about = about_text(
+        about_values(
+            stats,
+            imagery.dates,
+            bounds.stats,
+            metro,
+            landmarks.stats,
+            landmarks.items,
+            city["sun"]["date"],
+        )
+    )
     return {
         "version": 1,
         "city": city["city"]["id"],
@@ -368,23 +424,28 @@ def make_manifest(
         "zmin": terrain.zmin,
         "zstep": terrain.step,
         "height": {
-            "file": "height.png",
+            "lo": "height_lo.png",
+            "lo_res": rasters["height_lo_res_m"],
             "res": rasters["height_res_m"],
             "w": terrain.detail_spec.width,
             "h": terrain.detail_spec.height,
+            "tile": round(rasters["near_tile_m"] / rasters["height_res_m"]),
+            "nx": near,
+            "ny": near,
+            "pattern": "h_{i}_{j}.png",
         },
         "masks": {
             "res": rasters["masks_res_m"],
-            "tile": round(rasters["raster_tile_m"] / rasters["masks_res_m"]),
-            "nx": sat_tiles,
-            "ny": sat_tiles,
+            "tile": round(rasters["near_tile_m"] / rasters["masks_res_m"]),
+            "nx": near,
+            "ny": near,
             "channels": "R water, G trees, B paved road",
         },
         "ao": {
             "res": rasters["ao_res_m"],
-            "tile": round(rasters["raster_tile_m"] / rasters["ao_res_m"]),
-            "nx": sat_tiles,
-            "ny": sat_tiles,
+            "tile": round(rasters["near_tile_m"] / rasters["ao_res_m"]),
+            "nx": near,
+            "ny": near,
         },
         "sat": {
             "res": rasters["sat_res_m"],
@@ -429,6 +490,19 @@ def make_manifest(
             "water": "water.json",
         },
         "sun_date": city["sun"]["date"],
+        # Values the engine draws with, copied from config so the engine hard-codes none of them.
+        "buildings": {
+            "floor_height_m": city["buildings"]["floor_height_m"],
+            "default_height_m": city["buildings"]["default_height_m"],
+            "wall_skirt_m": city["buildings"]["wall_skirt_m"],
+        },
+        "metro_service": metro_service(),
+        "sun": {
+            "date": city["sun"]["date"],
+            "lat": city["sun"]["location"]["lat"],
+            "lon": city["sun"]["location"]["lon"],
+            "presets": city["sun"]["presets"],
+        },
         # The engine reads these rather than hard-coding them (CLAUDE.md, config/city.yaml).
         "quality_tiers": city["quality_tiers"],
         "budgets": city["budgets"],
@@ -436,10 +510,9 @@ def make_manifest(
         "sources": [c["text"] for c in credit_list],
         "credits": credit_list,
         "not_used": unused,
-        "limits": limits_text(
-            stats, imagery.dates, bounds.stats, metro, landmarks.stats, roads.stats
-        ),
-        "generated": GENERATED,
+        "about": about,
+        "limits": [entry["en"] for entry in about["limits"]],
+        "generated": [entry["en"] for entry in about["generated"]],
         "build": {
             "git_sha": git_sha(),
             "built_at": built_at,

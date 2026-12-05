@@ -1,0 +1,250 @@
+{
+  "link": "20 Mbit/s, 40 ms latency, gzip for .js .css .html .json .bin (apps/web/scripts/serve.mjs)",
+  "viewport": "1600x900",
+  "first_paint_s": 0.93,
+  "time_to_first_building_s": 1.92,
+  "first_view_complete_s": 3.02,
+  "first_paint_mb": 0.97,
+  "first_view_complete_mb": 5.74,
+  "files_before_first_paint": [
+    {
+      "file": "scene/sat_lo.jpg",
+      "kb": 293.6
+    },
+    {
+      "file": "/assets/index-DbqhrwtU.js",
+      "kb": 248
+    },
+    {
+      "file": "scene/height_lo.png",
+      "kb": 199.2
+    },
+    {
+      "file": "scene/far.bin",
+      "kb": 115.9
+    },
+    {
+      "file": "scene/boundaries.json",
+      "kb": 46.7
+    },
+    {
+      "file": "/assets/poppins-devanagari-600-normal-STEjXBNN.woff2",
+      "kb": 38.6
+    },
+    {
+      "file": "scene/manifest.json",
+      "kb": 13.2
+    },
+    {
+      "file": "scene/labels.json",
+      "kb": 11.4
+    },
+    {
+      "file": "scene/landmarks.json",
+      "kb": 8.4
+    },
+    {
+      "file": "/assets/poppins-latin-600-normal-zEkxB9Mr.woff2",
+      "kb": 8
+    },
+    {
+      "file": "scene/metro.json",
+      "kb": 6.3
+    },
+    {
+      "file": "/assets/index-DPNVNTkR.css",
+      "kb": 2.8
+    },
+    {
+      "file": "/",
+      "kb": 0.5
+    },
+    {
+      "file": "/favicon.svg",
+      "kb": 0.4
+    },
+    {
+      "file": "/scene/current.json",
+      "kb": 0.3
+    },
+    {
+      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "kb": 0.3
+    },
+    {
+      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "kb": 0
+    },
+    {
+      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "kb": 0
+    },
+    {
+      "file": "/assets/chunk.worker-HoTwpErM.js",
+      "kb": 0
+    }
+  ],
+  "files_before_first_view_complete": [
+    {
+      "file": "scene/c_4_5.bin",
+      "kb": 658.2
+    },
+    {
+      "file": "scene/c_5_5.bin",
+      "kb": 534.3
+    },
+    {
+      "file": "scene/c_5_4.bin",
+      "kb": 492.7
+    },
+    {
+      "file": "scene/c_4_4.bin",
+      "kb": 457.3
+    },
+    {
+      "file": "scene/sat_1_1.jpg",
+      "kb": 456.7
+    },
+    {
+      "file": "scene/sat_2_1.jpg",
+      "kb": 414.3
+    },
+    {
+      "file": "scene/sat_1_2.jpg",
+      "kb": 386.6
+    },
+    {
+      "file": "scene/sat_lo.jpg",
+      "kb": 293.6
+    },
+    {
+      "file": "/assets/index-DbqhrwtU.js",
+      "kb": 248
+    },
+    {
+      "file": "scene/height_lo.png",
+      "kb": 199.2
+    },
+    {
+      "file": "scene/ao_4_4.png",
+      "kb": 175.7
+    },
+    {
+      "file": "scene/ao_4_5.png",
+      "kb": 160.8
+    },
+    {
+      "file": "scene/ao_5_4.png",
+      "kb": 126.5
+    },
+    {
+      "file": "scene/ao_5_5.png",
+      "kb": 123.5
+    },
+    {
+      "file": "scene/far.bin",
+      "kb": 115.9
+    },
+    {
+      "file": "scene/masks_4_4.png",
+      "kb": 73.3
+    },
+    {
+      "file": "scene/masks_4_5.png",
+      "kb": 69
+    },
+    {
+      "file": "scene/masks_5_5.png",
+      "kb": 61.3
+    },
+    {
+      "file": "scene/masks_5_4.png",
+      "kb": 50.2
+    },
+    {
+      "file": "scene/h_5_6.png",
+      "kb": 48
+    },
+    {
+      "file": "scene/boundaries.json",
+      "kb": 46.7
+    },
+    {
+      "file": "scene/h_5_3.png",
+      "kb": 45.8
+    },
+    {
+      "file": "scene/h_4_6.png",
+      "kb": 43.4
+    },
+    {
+      "file": "scene/h_5_4.png",
+      "kb": 42.6
+    },
+    {
+      "file": "scene/h_5_5.png",
+      "kb": 42.3
+    },
+    {
+      "file": "scene/h_6_5.png",
+      "kb": 38.8
+    },
+    {
+      "file": "/assets/poppins-devanagari-600-normal-STEjXBNN.woff2",
+      "kb": 38.6
+    },
+    {
+      "file": "scene/h_4_5.png",
+      "kb": 36.5
+    },
+    {
+      "file": "scene/h_6_4.png",
+      "kb": 34.1
+    },
+    {
+      "file": "scene/h_4_4.png",
+      "kb": 31.9
+    },
+    {
+      "file": "scene/h_3_4.png",
+      "kb": 30.2
+    },
+    {
+      "file": "scene/h_4_3.png",
+      "kb": 30.1
+    },
+    {
+      "file": "scene/h_6_6.png",
+      "kb": 29.4
+    },
+    {
+      "file": "scene/h_3_3.png",
+      "kb": 29.1
+    },
+    {
+      "file": "scene/h_3_5.png",
+      "kb": 28.5
+    },
+    {
+      "file": "scene/h_5_2.png",
+      "kb": 27.9
+    },
+    {
+      "file": "scene/h_6_3.png",
+      "kb": 27.6
+    },
+    {
+      "file": "scene/h_3_6.png",
+      "kb": 27.6
+    },
+    {
+      "file": "scene/h_4_2.png",
+      "kb": 27.6
+    },
+    {
+      "file": "scene/h_7_4.png",
+      "kb": 25.3
+    }
+  ],
+  "console_errors": []
+}

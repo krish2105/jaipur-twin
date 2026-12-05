@@ -1,22 +1,32 @@
 import { useEffect, useRef } from 'react';
 import {
+  CAMERA_ACTIONS,
   createEngine,
+  DATE_PRESETS,
+  engine,
+  LAYER_IDS,
   LOAD_STAGES,
   QUALITY_TIERS,
+  setEngine,
+  type CameraAction,
   type CameraInfo,
+  type DatePreset,
   type Engine,
   type EngineError,
+  type LayerId,
   type ProgressInfo,
   type QualityTier,
   type TierInfo,
+  type TimeInfo,
 } from './engine';
-import { distance, formatLink, indianNumber, latLon, parseLink } from './format';
+import { clock, distance, formatLink, indianNumber, latLon, parseLink } from './format';
 import { t, type Lang, type MessageKey } from './i18n';
-import { useShell } from './store';
+import { useShell, type TimePreset } from './store';
 
 const SCENE_ROOT = '/scene/';
 const LINK_EVERY_MS = 1000;
 const HINT_KEY = 'jaipur-twin.hint-seen';
+const TIME_PRESETS: TimePreset[] = ['sunrise', 'midday', 'golden', 'night'];
 
 function safeStorage(read: boolean, value?: string): string | null {
   try {
@@ -28,44 +38,63 @@ function safeStorage(read: boolean, value?: string): string | null {
   return null;
 }
 
+/** The deep link for the current view, time and layers (docs/05 section 5). */
+function currentLink(c: CameraInfo): string {
+  const { time, layers } = useShell.getState();
+  return formatLink({ ...c, time, layers: LAYER_IDS.filter((id) => layers[id]) });
+}
+
 /** The canvas and the engine's lifetime. The engine owns the canvas; React never re-renders it. */
 function CityCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const engineRef = useRef<Engine | null>(null);
   const lang = useShell((s) => s.lang);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const engine = createEngine();
-    engineRef.current = engine;
+    const e = createEngine();
+    setEngine(e);
     const set = useShell.getState().set;
     let lastLink = 0;
+    const link = parseLink(location.hash);
+    const params = new URLSearchParams(location.search);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (link?.layers) set({ layers: Object.fromEntries(LAYER_IDS.map((id) => [id, link.layers!.includes(id)])) as Record<LayerId, boolean> });
+    set({ reducedMotion });
     const off = [
-      engine.on('progress', (p) => {
+      e.on('progress', (p) => {
         const { stage, fraction } = p as ProgressInfo;
         set({ stage, fraction });
-        if (stage === 'terrain' && fraction >= 1) set({ buildings: engine.summary()?.buildings ?? null });
+        if (stage === 'terrain' && fraction >= 1) {
+          set({ buildings: e.summary()?.buildings ?? null, timePresets: e.timePresets(), chips: e.chips(), about: e.about(), time: e.getTime() });
+          const { layers, lang: current } = useShell.getState();
+          for (const id of LAYER_IDS) if (id !== 'region') e.setLayer(id, layers[id]);
+          e.setLanguage(current);
+        }
       }),
-      engine.on('camera', (c) => {
+      e.on('camera', (c) => {
         set({ camera: c as CameraInfo });
         const now = performance.now();
         if (now - lastLink > LINK_EVERY_MS) {
           lastLink = now;
-          history.replaceState(null, '', formatLink(c as CameraInfo));
+          history.replaceState(null, '', currentLink(c as CameraInfo));
         }
       }),
-      engine.on('tier', (p) => set({ tier: (p as TierInfo).tier, auto: (p as TierInfo).auto })),
-      engine.on('error', (e) => set({ error: e as EngineError })),
+      e.on('time', (info) => set({ time: (info as TimeInfo).minutes })),
+      e.on('tier', (p) => set({ tier: (p as TierInfo).tier, auto: (p as TierInfo).auto })),
+      e.on('error', (err) => set({ error: err as EngineError })),
     ];
-    const params = new URLSearchParams(location.search);
-    if (params.has('probe')) (window as unknown as { __jaipurTwin: Engine }).__jaipurTwin = engine;
+    if (params.has('probe')) {
+      (window as unknown as { __jaipurTwin: Engine }).__jaipurTwin = e;
+      set({ hintVisible: false });
+    }
     const quality = params.get('quality');
-    void engine
+    void e
       .mount(canvas, SCENE_ROOT, {
-        view: parseLink(location.hash) ?? undefined,
+        view: link ?? undefined,
         quality: QUALITY_TIERS.includes(quality as QualityTier) ? (quality as QualityTier) : undefined,
-        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        reducedMotion,
+        minutesIST: link?.time,
       })
       .catch((error: unknown) => {
         if (!useShell.getState().error) set({ error: { kind: 'other', message: String(error) } });
@@ -80,21 +109,29 @@ function CityCanvas() {
     return () => {
       for (const undo of off) undo();
       for (const type of ['pointerdown', 'wheel', 'keydown'] as const) canvas.removeEventListener(type, hideHint);
-      engine.dispose();
-      engineRef.current = null;
+      e.dispose();
+      setEngine(null);
     };
   }, []);
 
   useEffect(() => {
     const unsubscribe = useShell.subscribe((state, previous) => {
-      if (state.requestedTier !== previous.requestedTier && state.requestedTier) {
-        engineRef.current?.setQuality(state.requestedTier);
-      }
+      const e = engine();
+      if (!e) return;
+      if (state.requestedTier !== previous.requestedTier && state.requestedTier) e.setQuality(state.requestedTier);
+      if (state.lang !== previous.lang) e.setLanguage(state.lang);
+      if (state.time !== previous.time && state.time !== e.getTime()) e.setTime(state.time);
+      if (state.datePreset !== previous.datePreset) e.setDatePreset(state.datePreset);
+      for (const id of LAYER_IDS) if (state.layers[id] !== previous.layers[id]) e.setLayer(id, state.layers[id]);
     });
     return unsubscribe;
   }, []);
 
-  return <canvas ref={canvasRef} className="city" tabIndex={0} aria-label={t('map_label', lang)} />;
+  return (
+    <div className="city-wrap">
+      <canvas ref={canvasRef} className="city" tabIndex={0} aria-label={t('map_label', lang)} />
+    </div>
+  );
 }
 
 function Wordmark() {
@@ -146,12 +183,48 @@ function Loading() {
   );
 }
 
+function Compass() {
+  const { camera, lang } = useShell();
+  const bearing = camera?.bearing ?? 0;
+  return (
+    <button type="button" className="compass" aria-label={t('compass', lang)} title={t('compass', lang)} onClick={() => engine()?.cameraAction('north')}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}>
+        <path d="M12 2 L16 12 L12 10 L8 12 Z" fill="var(--accent)" />
+        <path d="M12 22 L8 12 L12 14 L16 12 Z" fill="var(--text-dim)" />
+      </svg>
+    </button>
+  );
+}
+
+function LayerToggles() {
+  const { layers, lang, set } = useShell();
+  return (
+    <div className="layers" role="group" aria-label={t('layers', lang)}>
+      {LAYER_IDS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={layers[id]}
+          onClick={() => set({ layers: { ...useShell.getState().layers, [id]: !layers[id] } })}
+        >
+          {t(`layer_${id}` as MessageKey, lang)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Controls() {
-  const { lang, tier, auto, setLang, set } = useShell();
+  const { lang, tier, auto, setLang, set, sheetOpen } = useShell();
   const tierName = (q: QualityTier) => t(`tier_${q}` as MessageKey, lang);
   const value = auto ? 'auto' : (tier ?? 'auto');
   return (
-    <nav className="panel controls" aria-label={t('detail', lang)}>
+    <nav className={`panel controls${sheetOpen ? ' controls--open' : ''}`} aria-label={t('detail', lang)}>
+      <Compass />
+      <button type="button" className="controls__sheet" aria-expanded={sheetOpen} onClick={() => set({ sheetOpen: !sheetOpen })}>
+        {t('layers', lang)}
+      </button>
+      <LayerToggles />
       <label className="controls__detail">
         <span className="visually-hidden">{t('detail', lang)}</span>
         <select value={value} onChange={(e) => set({ requestedTier: e.target.value as QualityTier })}>
@@ -162,15 +235,12 @@ function Controls() {
           ))}
         </select>
       </label>
+      <button type="button" className="controls__about" onClick={() => set({ aboutOpen: true })}>
+        {t('about', lang)}
+      </button>
       <div className="controls__lang" role="group" aria-label={t('language', lang)}>
         {(['en', 'hi'] as Lang[]).map((code) => (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={lang === code}
-            lang={code}
-            onClick={() => setLang(code)}
-          >
+          <button key={code} type="button" aria-pressed={lang === code} lang={code} onClick={() => setLang(code)}>
             {code === 'en' ? 'EN' : 'हिं'}
           </button>
         ))}
@@ -179,11 +249,196 @@ function Controls() {
   );
 }
 
+function Dock() {
+  const { lang, chips, time, timePresets, datePreset, set, stage } = useShell();
+  if (stage === 'terrain') return null;
+  const about = useShell.getState().about;
+  return (
+    <section className="panel dock" aria-label={t('time_label', lang)}>
+      <div className="dock__chips" role="group" aria-label={t('landmarks', lang)}>
+        {chips.map((c) => (
+          <button key={c.id} type="button" className="chip" lang={lang === 'hi' && c.nameHi ? 'hi' : 'en'} onClick={() => void engine()?.flyTo(c.id)}>
+            {lang === 'hi' && c.nameHi ? c.nameHi : c.name}
+          </button>
+        ))}
+      </div>
+      <div className="dock__time">
+        <label className="dock__slider">
+          <span className="visually-hidden">{t('time_label', lang)}</span>
+          <input type="range" min={0} max={1439} step={1} value={time} onChange={(e) => set({ time: Number(e.target.value) })} />
+        </label>
+        <output className="dock__clock" title={about ? t('sun_for', lang).replace('{date}', about.sunDate) : undefined}>
+          {clock(time)} {t('ist', lang)}
+        </output>
+        <div className="dock__presets" role="group" aria-label={t('time_label', lang)}>
+          {TIME_PRESETS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={timePresets !== null && Math.abs(timePresets[p] - time) < 1}
+              onClick={() => timePresets && set({ time: timePresets[p] })}
+            >
+              {t(`preset_${p}` as MessageKey, lang)}
+            </button>
+          ))}
+        </div>
+        <div className="dock__dates" role="group" aria-label={t('date_label', lang)}>
+          {DATE_PRESETS.map((d) => (
+            <button key={d} type="button" aria-pressed={datePreset === d} onClick={() => set({ datePreset: d as DatePreset })}>
+              {t(`date_${d}` as MessageKey, lang)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const CAMERA_ICONS: Record<CameraAction | 'orbit' | 'fullscreen', string> = {
+  overview: '⌂',
+  topDown: '⊙',
+  orbit: '↻',
+  recentre: '◎',
+  zoomIn: '+',
+  zoomOut: '−',
+  north: 'N',
+  fullscreen: '⛶',
+};
+
+function CameraButtons() {
+  const { lang, autoOrbit, reducedMotion, set, stage } = useShell();
+  if (stage === 'terrain') return null;
+  const actions: readonly string[] = CAMERA_ACTIONS;
+  const order: (CameraAction | 'orbit' | 'fullscreen')[] = ['overview', 'topDown', 'orbit', 'recentre', 'zoomIn', 'zoomOut', 'fullscreen'];
+  const label = (a: CameraAction | 'orbit' | 'fullscreen') =>
+    a === 'orbit' && reducedMotion ? t('orbit_reduced', lang) : t(`cam_${a === 'orbit' ? 'orbit' : a}` as MessageKey, lang);
+  return (
+    <div className="panel camera" role="group" aria-label={t('camera', lang)}>
+      {order.map((a) => (
+        <button
+          key={a}
+          type="button"
+          aria-label={label(a)}
+          title={label(a)}
+          aria-pressed={a === 'orbit' ? autoOrbit : undefined}
+          disabled={a === 'orbit' && reducedMotion}
+          onClick={() => {
+            const e = engine();
+            if (!e) return;
+            if (a === 'orbit') set({ autoOrbit: e.setAutoOrbit(!autoOrbit) });
+            else if (a === 'fullscreen') {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void document.documentElement.requestFullscreen?.();
+            } else if (actions.includes(a)) e.cameraAction(a as CameraAction);
+          }}
+        >
+          <span aria-hidden="true">{CAMERA_ICONS[a]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const SOURCE_KEYS: Record<string, MessageKey> = {
+  curated: 'source_curated',
+  mapped: 'source_mapped',
+  satellite: 'source_satellite',
+  default: 'source_default',
+};
+
+function percent(part: number, whole: number): string {
+  return whole ? `${((100 * part) / whole).toFixed(2)} %` : '0 %';
+}
+
+function AboutPanel() {
+  const { about, aboutOpen, lang, set } = useShell();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!aboutOpen) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') set({ aboutOpen: false });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [aboutOpen, set]);
+  if (!aboutOpen || !about) return null;
+  const pick = (b: { en: string; hi: string }) => (lang === 'hi' ? b.hi : b.en);
+  return (
+    <div className="about-backdrop" onClick={() => set({ aboutOpen: false })}>
+      <section className="panel about" role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={(e) => e.stopPropagation()}>
+        <header className="about__head">
+          <h2 id="about-title">{t('about_title', lang)}</h2>
+          <button ref={closeRef} type="button" onClick={() => set({ aboutOpen: false })}>
+            {t('close', lang)}
+          </button>
+        </header>
+        <p>{pick(about.about)}</p>
+        <h3>{t('about_heights', lang)}</h3>
+        <table className="about__table" data-testid="height-sources">
+          <thead>
+            <tr>
+              <th scope="col">{t('col_source', lang)}</th>
+              <th scope="col">{t('col_buildings', lang)}</th>
+              <th scope="col">{t('col_share', lang)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {about.heightSources.map((row) => (
+              <tr key={row.source} data-source={row.source}>
+                <th scope="row">{SOURCE_KEYS[row.source] ? t(SOURCE_KEYS[row.source]!, lang) : row.source}</th>
+                <td data-count={row.count}>{indianNumber(row.count)}</td>
+                <td>{percent(row.count, about.total)}</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">{t('total', lang)}</th>
+              <td data-count={about.total}>{indianNumber(about.total)}</td>
+              <td>100 %</td>
+            </tr>
+          </tbody>
+        </table>
+        {(
+          [
+            ['about_real', about.real],
+            ['about_generated', about.generated],
+            ['about_limits', about.limits],
+          ] as const
+        ).map(([key, list]) => (
+          <div key={key}>
+            <h3>{t(key, lang)}</h3>
+            <ul>
+              {list.map((item, i) => (
+                <li key={i}>{pick(item)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <h3>{t('about_data', lang)}</h3>
+        <ul className="about__data" lang="en">
+          {about.sources.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+        <h3>{t('about_build', lang)}</h3>
+        <dl className="about__build">
+          <dt>{t('build_scene', lang)}</dt>
+          <dd data-testid="scene-hash">{about.hash}</dd>
+          <dt>{t('build_date', lang)}</dt>
+          <dd>{about.builtAt}</dd>
+          <dt>{t('build_overture', lang)}</dt>
+          <dd>{about.overtureRelease}</dd>
+        </dl>
+      </section>
+    </div>
+  );
+}
+
 function Readout() {
   const { camera, lang } = useShell();
   if (!camera) return null;
   const place = (lang === 'hi' && camera.localityHi) || camera.locality;
-  const ward = camera.wardNumber !== null ? camera.ward : t('outside_wards', lang);
+  const ward = camera.wardNumber !== null ? (lang === 'hi' ? `वार्ड ${camera.wardNumber}` : camera.ward) : t('outside_wards', lang);
   return (
     <section className="panel readout" aria-label={t('readout_label', lang)} aria-live="polite">
       <p className="readout__place">{[place, ward].filter(Boolean).join(' · ')}</p>
@@ -231,10 +486,14 @@ export function App() {
       <Notice />
       <TitleCard />
       <Controls />
+      <CameraButtons />
       <Readout />
+      <Dock />
       <Hint />
+      <AboutPanel />
       <Loading />
       <ErrorPanel />
     </main>
   );
 }
+

@@ -40,6 +40,11 @@ export interface TierSettings {
   l0RadiusM: number;
   pixelRatioCap: number;
   buildingBytes: number;
+  /** Shadow map size in texels, or 0 for no shadows (docs/05 section 6). */
+  shadowSize: number;
+  /** off, sparse, normal or dense. */
+  trees: string;
+  traffic: boolean;
 }
 
 export function settingsFor(table: Record<Tier, QualityTierConfig>, tier: Tier): TierSettings {
@@ -49,6 +54,9 @@ export function settingsFor(table: Record<Tier, QualityTierConfig>, tier: Tier):
     l0RadiusM: row.l0_km * 1000,
     pixelRatioCap: row.dpr_cap,
     buildingBytes: row.buildings_mb * 2 ** 20,
+    shadowSize: typeof row.shadows === 'number' ? row.shadows : row.shadows ? 2048 : 0,
+    trees: row.trees,
+    traffic: row.traffic,
   };
 }
 

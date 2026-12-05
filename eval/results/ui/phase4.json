@@ -1,0 +1,100 @@
+{
+  "suite": "ui",
+  "git_sha": "0c0f768a3ac216c3fe7a30a33d9fd03e10a114e5",
+  "timestamp": "2026-12-06T03:07:19+05:30",
+  "landmark_views": {
+    "views": [
+      "hawa_mahal",
+      "city_palace",
+      "jantar_mantar",
+      "amer_fort",
+      "jaigarh_fort",
+      "nahargarh_fort",
+      "jal_mahal",
+      "albert_hall",
+      "birla_mandir",
+      "patrika_gate",
+      "sms_stadium",
+      "tripolia_gate"
+    ],
+    "presets": [
+      "sunrise",
+      "midday",
+      "golden",
+      "night"
+    ],
+    "screenshots": 48,
+    "hero_triangles": {
+      "ajmeri_gate": 1052,
+      "new_gate": 472,
+      "sanganeri_gate": 712,
+      "albert_hall": 1904,
+      "hawa_mahal": 2952,
+      "city_palace:wall": 3504,
+      "jantar_mantar:wall": 2556,
+      "tripolia_gate": 692,
+      "jal_mahal": 1995,
+      "amer_fort:wall": 4550,
+      "birla_mandir": 164,
+      "sms_stadium": 358,
+      "patrika_gate": 652
+    },
+    "console_errors": []
+  },
+  "about_matches_manifest": {
+    "ok": true,
+    "checks": {
+      "hash": true,
+      "count_curated": true,
+      "share_curated": true,
+      "count_mapped": true,
+      "share_mapped": true,
+      "count_satellite": true,
+      "share_satellite": true,
+      "count_default": true,
+      "share_default": true,
+      "total": true,
+      "real": true,
+      "generated": true,
+      "limits": true,
+      "data": true
+    },
+    "scene": "0ee2c40de5",
+    "console_errors": []
+  },
+  "reduced_motion": {
+    "orbit_button_disabled": true,
+    "orbit_accepted": false,
+    "orbit_on": false,
+    "kites_shown": false,
+    "console_errors": []
+  },
+  "date_presets": {
+    "kitesByDay": true,
+    "kitesAtNight": false,
+    "diwaliTime": 1149,
+    "golden": 1029,
+    "night": 1260,
+    "console_errors": []
+  },
+  "i18n": {
+    "key_coverage": 1,
+    "english_strings_left_in_hindi": [],
+    "labels_on_screen_in_hindi": [
+      "जयपुर",
+      "हवा महल",
+      "सिटी पैलेस",
+      "न्यू गेट",
+      "सांगानेरी गेट",
+      "अजमेरी गेट",
+      "त्रिपोलिया गेट",
+      "छोटी चौपड़",
+      "रामगंज",
+      "चांदपोल गेट",
+      "गोविंद देव जी मंदिर",
+      "Nehru Bazaar"
+    ],
+    "note": "Map names without a Hindi name in the data stay in English (docs/05 section 12); data credits stay in English.",
+    "console_errors": []
+  }
+}

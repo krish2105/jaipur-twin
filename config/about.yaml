@@ -1,0 +1,83 @@
+# The About panel's text (docs/09 screen 7, CLAUDE.md rule 2). The bake fills each {placeholder}
+# with its own numbers and writes both languages into manifest.json under "about"; the web app
+# only displays them, so no number in the panel is typed by hand.
+#
+# Hindi: written for this project, NEEDS NATIVE REVIEW before any public use (docs/09 Copy).
+# An entry with `when:` is kept only when that condition holds for the bake (see build_scene.py).
+
+about:
+  en: "A 3D model of Jaipur built from open map data: every mapped building in a 36 x 36 km area, on real terrain, under a computed sun. Some of what you see is generated; the lists below say which."
+  hi: "खुले नक्शा डेटा से बना जयपुर का 3D मॉडल: 36 x 36 किमी क्षेत्र की नक्शे में दर्ज हर इमारत, असली भू-भाग पर, गणना किए गए सूरज के नीचे। जो दिखता है उसका कुछ हिस्सा बनाया गया है; नीचे की सूचियाँ बताती हैं कि कौन-सा।"
+
+real:
+  - en: "Building footprints and their positions ({total} buildings): Overture Maps, from Google Open Buildings, Microsoft ML Buildings and OpenStreetMap."
+    hi: "इमारतों की ज़मीनी रूपरेखा और जगह ({total} इमारतें): ओवरचर मैप्स, गूगल ओपन बिल्डिंग्स, माइक्रोसॉफ्ट एमएल बिल्डिंग्स और ओपनस्ट्रीटमैप से।"
+  - en: "Building heights where a satellite estimate or a mapped height exists ({measured_pct} % of buildings)."
+    hi: "इमारतों की ऊँचाई, जहाँ उपग्रह अनुमान या नक्शे में दर्ज ऊँचाई है ({measured_pct} % इमारतें)।"
+  - en: "Terrain: the Copernicus GLO-30 surface model."
+    hi: "भू-भाग: कॉपरनिकस GLO-30 सतह मॉडल।"
+  - en: "Ground colour: Sentinel-2 satellite imagery, {imagery_n} dates from {imagery_first} to {imagery_last}."
+    hi: "ज़मीन का रंग: सेंटिनल-2 उपग्रह चित्र, {imagery_first} से {imagery_last} तक की {imagery_n} तारीखें।"
+  - en: "Roads, rail, metro lines and stations, water, city walls and gates, as mapped."
+    hi: "सड़कें, रेल, मेट्रो लाइनें और स्टेशन, जल-क्षेत्र, शहर की दीवारें और दरवाज़े, जैसे नक्शे में दर्ज हैं।"
+  - en: "Names of localities, landmarks and wards, from the map."
+    hi: "मोहल्लों, प्रमुख स्थलों और वार्डों के नाम, नक्शे से।"
+  - en: "The sun's position over Jaipur, computed for {sun_date} and the time you choose."
+    hi: "जयपुर पर सूरज की स्थिति, {sun_date} और आपके चुने समय के लिए गणना से।"
+
+generated:
+  - en: "Default building heights of 3.2 m or 6.4 m where no height is known ({default_pct} % of buildings)."
+    hi: "जहाँ ऊँचाई ज्ञात नहीं, वहाँ 3.2 मी या 6.4 मी की मानक ऊँचाई ({default_pct} % इमारतें)।"
+  - en: "Road widths for roads with no mapped width."
+    hi: "जिन सड़कों की चौड़ाई नक्शे में नहीं है, उनकी चौड़ाई।"
+  - en: "Far skyline: tall and large buildings reduced to rectangles."
+    hi: "दूर का क्षितिज: ऊँची और बड़ी इमारतें आयतों के रूप में।"
+  - en: "Ground shading (ambient occlusion) computed from building heights."
+    hi: "इमारतों की ऊँचाई से गणना की गई ज़मीन की छाया।"
+  - en: "Facades: floors, windows and the windows lit at night are a pattern, not the real buildings."
+    hi: "इमारतों के अग्रभाग: मंज़िलें, खिड़कियाँ और रात में जलती खिड़कियाँ एक नमूना हैं, असली इमारतें नहीं।"
+  - en: "Sky, haze, light, shadows and street glow."
+    hi: "आकाश, धुंध, रोशनी, छाया और सड़कों की चमक।"
+  - en: "Trees: placed where land cover shows trees; their shapes and exact positions are illustrative."
+    hi: "पेड़: जहाँ भू-आवरण में पेड़ दिखते हैं वहाँ रखे गए; उनका आकार और ठीक जगह सांकेतिक है।"
+  - en: "Metro viaduct, piers and stations: generated shapes on the mapped line and station points."
+    hi: "मेट्रो का पुल, खंभे और स्टेशन: नक्शे में दर्ज लाइन और स्टेशनों पर बनाए गए आकार।"
+  - en: "Traffic and metro trains: illustrative, not real counts or timetables."
+    hi: "यातायात और मेट्रो ट्रेनें: सांकेतिक, असली गिनती या समय-सारणी नहीं।"
+  - en: "Landmark models: simplified shapes on the mapped outlines; their heights are not surveyed."
+    hi: "प्रमुख स्थलों के मॉडल: नक्शे की रूपरेखा पर सरल आकार; उनकी ऊँचाई मापी नहीं गई है।"
+  - en: "Battlements and gateways along the mapped city and fort walls."
+    hi: "नक्शे में दर्ज शहर और किलों की दीवारों पर कंगूरे और द्वार।"
+  - en: "The Walled City's pink colour, drawn only inside a known Walled City outline."
+    hi: "परकोटे का गुलाबी रंग, केवल परकोटे की ज्ञात सीमा के भीतर।"
+  - en: "Kites over the old city (Makar Sankranti) and string lights (Diwali night)."
+    hi: "पुराने शहर के ऊपर पतंगें (मकर संक्रांति) और रोशनी की लड़ियाँ (दीवाली की रात)।"
+
+limits:
+  - en: "Heights: {satellite_pct} % of buildings use the 2023 satellite height estimate (Google Open Buildings 2.5D, 4 m pixels, levels off near 100 m), {default_pct} % a default of 3.2 m or 6.4 m, {mapped_pct} % a mapped height or floor count and {curated_pct} % a sourced height."
+    hi: "ऊँचाई: {satellite_pct} % इमारतों में 2023 का उपग्रह अनुमान (गूगल ओपन बिल्डिंग्स 2.5D, 4 मी पिक्सेल, लगभग 100 मी पर सीमित), {default_pct} % में 3.2 मी या 6.4 मी की मानक ऊँचाई, {mapped_pct} % में नक्शे में दर्ज ऊँचाई या मंज़िलें और {curated_pct} % में स्रोत सहित ऊँचाई।"
+  - en: "Ground colour is 10 m imagery, a median of {imagery_n} dates from {imagery_first} to {imagery_last}: it blurs up close."
+    hi: "ज़मीन का रंग 10 मी के उपग्रह चित्रों से है, {imagery_first} से {imagery_last} तक की {imagery_n} तारीखों का मध्यमान: पास से धुंधला दिखता है।"
+  - en: "Terrain is a 30 m surface model (Copernicus GLO-30) resampled to 20 m and smoothed where flat; forts and dense blocks are partly in the ground."
+    hi: "भू-भाग 30 मी का सतह मॉडल (कॉपरनिकस GLO-30) है, जिसे 20 मी पर बदला और समतल जगहों पर चिकना किया गया; किले और घनी बस्तियाँ कुछ हद तक ज़मीन में दिख सकती हैं।"
+  - en: "Wards: only the {ward_polygons} wards of the former Greater Jaipur corporation; the Walled City has no ward outline."
+    hi: "वार्ड: केवल पूर्व ग्रेटर जयपुर नगर निगम के {ward_polygons} वार्ड; परकोटे के वार्डों की सीमा उपलब्ध नहीं है।"
+  - when: walled_city_missing
+    en: "The Walled City outline is not mapped: OpenStreetMap holds only short pieces of the old city wall, so no outline is drawn, no building is marked as inside the Walled City and the pink colour is not shown."
+    hi: "परकोटे की सीमा नक्शे में नहीं है: ओपनस्ट्रीटमैप में पुराने शहर की दीवार के केवल छोटे हिस्से हैं, इसलिए न सीमा खींची गई, न कोई इमारत परकोटे के भीतर चिह्नित है, और गुलाबी रंग नहीं दिखाया गया।"
+  - when: walled_city_derived
+    en: "The Walled City outline is derived from the mapped wall; gaps up to {walled_gap_m} m are bridged."
+    hi: "परकोटे की सीमा नक्शे में दर्ज दीवार से बनाई गई है; {walled_gap_m} मी तक के अंतराल जोड़े गए हैं।"
+  - en: "Road widths are class defaults (assumptions in config/city.yaml) unless the map gives a width; a dual carriageway is two lines."
+    hi: "सड़कों की चौड़ाई उनकी श्रेणी के मानक मान हैं (config/city.yaml में मान्यताएँ), जब तक नक्शे में चौड़ाई न दी हो; दोहरी सड़क दो रेखाएँ है।"
+  - en: "Metro as mapped: {metro_operational_km} km operational, {metro_construction_km} km under construction, {metro_proposed_km} km proposed (track length, both directions counted)."
+    hi: "नक्शे के अनुसार मेट्रो: {metro_operational_km} किमी चालू, {metro_construction_km} किमी निर्माणाधीन, {metro_proposed_km} किमी प्रस्तावित (पटरी की लंबाई, दोनों दिशाएँ गिनी गईं)।"
+  - en: "{landmarks_point} of {landmarks_snapped} placed landmarks have no outline in the map and stand at a point."
+    hi: "{landmarks_snapped} में से {landmarks_point} प्रमुख स्थलों की नक्शे में रूपरेखा नहीं है; वे एक बिंदु पर दिखाए गए हैं।"
+  - when: heroes_without_outline
+    en: "Landmarks with no mapped outline get no model: {heroes_without_outline_en}. They show their mapped buildings and walls only."
+    hi: "जिन प्रमुख स्थलों की रूपरेखा नक्शे में नहीं है, उनका मॉडल नहीं बना: {heroes_without_outline_hi}। वहाँ केवल नक्शे में दर्ज इमारतें और दीवारें दिखती हैं।"
+  - en: "Light is computed for {sun_date}; the time slider changes the hour, not the date."
+    hi: "रोशनी {sun_date} के लिए गणना की गई है; समय स्लाइडर घंटा बदलता है, तारीख नहीं।"
+  - en: "No hill or ridge names are in the scene yet."
+    hi: "पहाड़ियों और चोटियों के नाम अभी दृश्य में नहीं हैं।"

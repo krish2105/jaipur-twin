@@ -79,6 +79,12 @@ def bilinear(field: np.ndarray, spec: GridSpec, gx: np.ndarray, gy: np.ndarray) 
     return top * (1 - fr) + bottom * fr
 
 
+def near_tiles(city: dict[str, Any]) -> int:
+    """Tiles per side for the rasters loaded near the camera (height, masks, AO): one per chunk."""
+    detail = extent_m("detail", city)
+    return round((detail[2] - detail[0]) / city["rasters"]["near_tile_m"])
+
+
 def tiles(spec: GridSpec, n: int) -> list[tuple[int, int, slice, slice]]:
     """(i, j, row slice, col slice) for an n x n split; j counts north from the south edge."""
     th, tw = spec.height // n, spec.width // n
@@ -171,7 +177,12 @@ def build_terrain(out: Path, city: dict[str, Any] | None = None) -> Terrain:
     detail = smooth_flat(detail, detail_spec.res)
     region = smooth_flat(region, region_spec.res)
     zmin = float(np.floor(min(detail.min(), region.min())))
-    for name, field in (("height.png", detail), ("region_h.png", region)):
+    k = round(rasters["height_lo_res_m"] / detail_spec.res)
+    lo = detail.reshape(detail.shape[0] // k, k, detail.shape[1] // k, k).mean(axis=(1, 3))
+    save = {"region_h.png": region, "height_lo.png": lo}
+    for i, j, rows, cols in tiles(detail_spec, near_tiles(city)):
+        save[f"h_{i}_{j}.png"] = detail[rows, cols]
+    for name, field in save.items():
         Image.fromarray(pack_elevation(field, zmin, step), "RGB").save(out / name, optimize=True)
     return Terrain(
         unpack_elevation(pack_elevation(detail, zmin, step), zmin, step),
@@ -345,7 +356,7 @@ def build_masks(
     city = city or load_city()
     rasters = city["rasters"]
     spec = GridSpec.over(extent_m("detail", city), rasters["masks_res_m"])
-    n = round(spec.width * spec.res / rasters["raster_tile_m"])
+    n = near_tiles(city)
     classes = worldcover_classes(spec)
     water_tree, road_tree = shapely.STRtree(water), shapely.STRtree(road_areas)
     shares = {"water": 0.0, "trees": 0.0, "roads": 0.0}
@@ -407,7 +418,9 @@ def build_ao(
     city = city or load_city()
     rasters = city["rasters"]
     spec = GridSpec.over(extent_m("detail", city), rasters["ao_res_m"])
-    n = round(spec.width * spec.res / rasters["raster_tile_m"])
+    n = near_tiles(city)
+    if spec.width % n:
+        raise ValueError("ao_res_m must divide near_tile_m into whole pixels")
     apron = int(np.ceil(AO_REACH_M / spec.res))
     tree = shapely.STRtree(footprints)
     means = []

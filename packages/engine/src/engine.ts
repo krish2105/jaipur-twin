@@ -5,7 +5,9 @@
  */
 
 import {
+  ACESFilmicToneMapping,
   Box3,
+  Mesh,
   Frustum,
   Matrix4,
   PerspectiveCamera,
@@ -17,14 +19,19 @@ import {
   WebGLRenderer,
 } from 'three';
 import type {
+  AboutData,
+  CameraAction,
   CameraInfo,
+  DatePreset,
   Engine,
   EngineError,
   EngineEvent,
   EngineStats,
   GeoTarget,
   GeoView,
+  LandmarkChip,
   LandmarkId,
+  LayerId,
   LoadStage,
   MountOptions,
   ProgressInfo,
@@ -40,8 +47,17 @@ import {
   rangeOver,
   sampleHeight,
   unpackElevation,
+  upsample,
   type HeightField,
 } from './heightfield';
+import { CityFeatures, type FeatureData } from './features';
+import { Life, selectTrees, TREE_SHARE } from './life';
+import { litFraction, lookFor } from './look';
+import type { WaterArea } from './water';
+import { BLOOM_FROM_NIGHT, NightBloom } from './post';
+import { CASTER_LAYER, SunShadows } from './shadows';
+import { Sky } from './sky';
+import { presetMinutes, solarNoon, sunPosition, sunVector, TIME_PRESETS, type TimePreset } from './sun';
 import {
   chunkUrl,
   gridToLonLat,
@@ -53,7 +69,10 @@ import {
   type Manifest,
   type SceneRef,
 } from './manifest';
+import type { LandmarkHit } from './footprints';
 import type { TileMesh } from './mesh';
+import { RoadMaterials } from './roadObjects';
+import { ribbonBytes, type RibbonMesh, type RoadMeshes } from './roads';
 import {
   Governor,
   initialTier,
@@ -106,11 +125,28 @@ export class JaipurEngine implements Engine {
   private readonly light: SharedLight = sharedLight();
   private tiles: TileInfo[] = [];
   private readonly boxes = new Map<number, Box3>();
-  private readonly resident = new Map<number, TileObject & { lastWanted: number }>();
+  private readonly resident = new Map<number, TileObject & { lastWanted: number; extras: Mesh[] }>();
   private readonly pending = new Map<number, Pending>();
   private readonly requests = new Map<number, { tiles: Set<number>; cx: number; cy: number }>();
-  private readonly uploads: { id: number; mesh: TileMesh; far: boolean }[] = [];
+  private readonly uploads: { id: number; mesh: TileMesh; roads: RoadMeshes; traffic: Float32Array | null }[] = [];
   private readonly farTiles = new Map<number, TileObject>();
+  private readonly farRoads: Mesh[] = [];
+  private pendingFarRoads: { ribbon: RibbonMesh; x: number; z: number }[] = [];
+  private roadMaterials: RoadMaterials | null = null;
+  private features: CityFeatures | null = null;
+  private get heroes() {
+    return this.features?.heroes ?? null;
+  }
+  private autoOrbit = false;
+  private chipList: LandmarkChip[] = [];
+  private life: Life | null = null;
+  private readonly shadows = new SunShadows(this.light);
+  private readonly shadowCentre = new Vector3();
+  private bloom: NightBloom | null = null;
+  /** Tiles whose trees were asked for: the worker answers once per tile. */
+  private readonly treeState = new Map<number, 'pending' | 'done'>();
+  private datePreset: DatePreset = 'normal';
+  private beforeRegion: View | null = null;
   private wantedNow = new Set<number>();
   private view: View = { x: 0, z: 0, distance: 3000, bearing: 0, pitch: 55 };
   private flight: Flight | null = null;
@@ -142,6 +178,13 @@ export class JaipurEngine implements Engine {
   private resizeObserver: ResizeObserver | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private disposed = false;
+  private readonly marks: EngineStats['marks'] = { firstPaintMs: null, firstBuildingMs: null, readyMs: null };
+  private sky: Sky | null = null;
+  private minutes = 720;
+  private lightDirty = true;
+  private regionLoading = false;
+  private readonly layerOn: Record<string, boolean> = { roads: true, labels: true, wards: false, walledCity: true, metro: true, region: false };
+  private uploadedSinceRender = false;
 
   // ---- events ----
 
@@ -157,6 +200,7 @@ export class JaipurEngine implements Engine {
   }
 
   private progress(stage: LoadStage, fraction: number): void {
+    if (stage === 'ready' && this.marks.readyMs === null) this.marks.readyMs = performance.now();
     this.stage = stage;
     this.emit('progress', { stage, fraction: Math.min(1, Math.max(0, fraction)) } satisfies ProgressInfo);
   }
@@ -187,6 +231,7 @@ export class JaipurEngine implements Engine {
       reversedDepthBuffer: true,
     });
     this.renderer = renderer;
+    renderer.toneMapping = ACESFilmicToneMapping;
     this.scene3.background = this.light.fogColor.value;
     this.watchContext(canvas);
     this.setupGpuTimer(renderer);
@@ -214,45 +259,67 @@ export class JaipurEngine implements Engine {
     this.tier = requested === 'auto' ? initialTier(isPhone) : requested;
     this.applyTier(performance.now());
 
-    const [heightPx, regionPx, satLo, regionSat, labels, boundaries, landmarks] = await Promise.all([
-      decodeImagePixels(scene.base + m.height.file),
-      decodeImagePixels(scene.base + m.region.height.file),
+    // The far skyline loads while the first-paint rasters decode (docs/05 section 2).
+    const { nx, ny } = tilesPerSide(m);
+    this.materials = new BuildingMaterials(this.light, nx, ny, m.extent[0], m.extent[1], m.tile);
+    this.pool = new WorkerPool(poolSize(navigator.hardwareConcurrency || 4));
+    const far = this.loadFar();
+    const [loPx, satLo, labels, boundaries, landmarks, metro] = await Promise.all([
+      decodeImagePixels(scene.base + m.height.lo),
       loadImageTexture(scene.base + m.sat.lo, true),
-      loadImageTexture(scene.base + m.region.sat.file, true),
       fetch(scene.base + m.files.labels).then((r) => r.json() as Promise<Label[]>),
       fetch(scene.base + m.files.boundaries).then((r) => r.json()),
       fetch(scene.base + m.files.landmarks).then((r) => r.json()),
+      fetch(scene.base + m.files.metro).then((r) => r.json()),
     ]);
     if (this.disposed) return;
     this.progress('terrain', 0.6);
-    this.field = makeHeightField(
-      unpackElevation(heightPx.data, heightPx.w, heightPx.h, m.zmin, m.zstep),
-      heightPx.w, heightPx.h, m.height.res, m.extent[0], m.extent[3],
-    );
-    this.regionField = makeHeightField(
-      unpackElevation(regionPx.data, regionPx.w, regionPx.h, m.zmin, m.zstep),
-      regionPx.w, regionPx.h, m.region.height.res, m.region.extent[0], m.region.extent[3],
-    );
+    const factor = Math.round(m.height.lo_res / m.height.res);
+    const lo = unpackElevation(loPx.data, loPx.w, loPx.h, m.zmin, m.zstep);
+    this.field = makeHeightField(upsample(lo, loPx.w, loPx.h, factor), m.height.w, m.height.h, m.height.res, m.extent[0], m.extent[3]);
     this.localities = localitiesFrom(labels);
     this.wards = wardsFrom((boundaries as { wards: { items: { number: number; name: string; polygons: number[][][][] }[] } }).wards.items);
-    for (const item of (landmarks as { landmarks: { id: string; position: number[] | null; eye_m?: number }[] }).landmarks) {
-      if (item.position) this.landmarks.set(item.id, { x: item.position[0] ?? 0, z: item.position[1] ?? 0, eye: item.eye_m ?? null });
+    for (const item of (landmarks as { landmarks: { id: string; name: string; name_hi?: string; kind: string; chip?: boolean; position: number[] | null; eye_m?: number }[] }).landmarks) {
+      if (!item.position) continue;
+      this.landmarks.set(item.id, { x: item.position[0] ?? 0, z: item.position[1] ?? 0, eye: item.eye_m ?? null });
+      if (item.chip) this.chipList.push({ id: item.id, name: item.name, nameHi: item.name_hi ?? '', kind: item.kind });
     }
 
-    this.terrain = new Terrain(m, scene.base, this.field, this.light, satLo);
-    await this.terrain.addRegion(this.regionField, regionSat);
-    if (this.disposed) return;
+    this.terrain = new Terrain(m, scene.base, this.field, this.light, satLo, renderer);
+    this.terrain.onHeights = (cx, cy) => this.refreshBoxes(cx, cy);
+    this.roadMaterials = new RoadMaterials(this.light, this.terrain.heightUniforms, {
+      residentTex: { value: this.materials.resident },
+      residentGrid: { value: new Vector3(m.extent[0], m.extent[1], m.tile) },
+    });
+    this.flushFarRoads();
+    this.life = new Life(this.light, this.terrain.heightUniforms);
     this.scene3.add(this.terrain.group);
-    this.terrain.warm(renderer);
-
-    const { nx, ny } = tilesPerSide(m);
-    this.materials = new BuildingMaterials(this.light, nx, ny, m.extent[0], m.extent[1], m.tile);
+    this.terrain.warm();
+    this.sky = new Sky(this.light);
+    this.scene3.add(this.sky.group);
+    this.light.fogBase.value = this.field.min + (this.field.max - this.field.min) * 0.1;
+    if (m.buildings) this.light.floorHeight.value = m.buildings.floor_height_m;
+    this.features = new CityFeatures(
+      m,
+      { labels, boundaries, landmarks, metro } as unknown as FeatureData,
+      this.light,
+      this.terrain.heightUniforms,
+      canvas.parentElement ?? document.body,
+      (ring) => Math.min(...ring.map(([x, z]) => this.heightAt(x ?? 0, z ?? 0))),
+      this.reducedMotion,
+    );
+    this.features.heroes.ladderDefaultMaxM = Math.max(m.buildings?.default_height_m.small ?? 3.2, m.buildings?.default_height_m.other ?? 6.4);
+    this.features.labels.onClick = (target) => void this.flyTo(target);
+    this.features.heroes.onBuilt = () => this.shadows.invalidate();
+    this.pool.setLandmarks(this.features.heroes.outlines);
+    this.scene3.add(this.features.group);
+    for (const [id, on] of Object.entries(this.layerOn)) if (id !== 'roads') this.features.setLayer(id as LayerId, on);
     this.buildTileIndex();
-    this.pool = new WorkerPool(poolSize(navigator.hardwareConcurrency || 4));
     this.progress('terrain', 0.8);
-    await this.loadFar();
+    await far;
     if (this.disposed) return;
     this.progress('terrain', 1);
+    this.minutes = options.minutesIST ?? this.timePresets()?.golden ?? 720;
 
     this.view = options.view ? this.fromGeo(options.view) : this.defaultView();
     this.controls = new MapControls(canvas, {
@@ -308,16 +375,29 @@ export class JaipurEngine implements Engine {
     const per = Math.round(Math.sqrt(n));
     return new Promise((resolve) => {
       this.pool!.load(scene.base + m.far.file, [...Array(n).keys()], FAR_KEY, 1_000_000, {
-        onTile: (t, mesh) => {
+        onTile: (t, mesh, roads) => {
           const gx = m.extent[0] + (t % per) * m.far.tile_m;
           const gy = m.extent[1] + Math.floor(t / per) * m.far.tile_m;
           const tile = this.materials!.createTile(mesh, gx, -gy, m.zmin, true);
           this.farTiles.set(t, tile);
           this.scene3.add(tile.mesh);
+          if (roads.roads) this.pendingFarRoads.push({ ribbon: roads.roads, x: gx, z: -gy });
+          this.flushFarRoads();
         },
         onDone: () => resolve(),
-      });
+      }, { roads: true });
     });
+  }
+
+  /** Far roads wait for the terrain's height texture, which drapes them. */
+  private flushFarRoads(): void {
+    if (!this.roadMaterials) return;
+    for (const r of this.pendingFarRoads) {
+      const mesh = this.roadMaterials.create(r.ribbon, r.x, r.z, 'far');
+      this.farRoads.push(mesh);
+      this.scene3.add(mesh);
+    }
+    this.pendingFarRoads = [];
   }
 
   // ---- geometry helpers ----
@@ -414,22 +494,226 @@ export class JaipurEngine implements Engine {
   private applyTier(now: number): void {
     if (!this.m) return;
     this.settings = settingsFor(this.m.quality_tiers, this.tier);
+    this.light.l0Radius.value = this.settings.l0RadiusM;
+    this.shadows.setSize(this.settings.shadowSize);
     this.governor = this.auto ? new Governor(this.tier, now) : null;
     this.renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.settings.pixelRatioCap));
     this.resize();
     this.emit('tier', { tier: this.tier, auto: this.auto } satisfies TierInfo);
   }
 
-  setTime(): void {
-    // Phase 4: sun position from the IST time (docs/05 section 7).
+  // ---- time of day (docs/05 section 7) ----
+
+  /** Minutes IST for Sunrise, Midday, Golden hour and Night on the scene's sun date. */
+  timePresets(): Record<TimePreset, number> | null {
+    const m = this.m;
+    if (!m) return null;
+    const sun = m.sun;
+    const out = {} as Record<TimePreset, number>;
+    for (const preset of TIME_PRESETS) out[preset] = presetMinutes(preset, sun.date, sun.lat, sun.lon, sun.presets);
+    return out;
   }
 
-  setDatePreset(): void {
-    // Phase 4 (docs/05 section 14).
+  setTime(minutesIST: number): void {
+    const minutes = ((Math.round(minutesIST) % 1440) + 1440) % 1440;
+    if (minutes === this.minutes) return;
+    this.minutes = minutes;
+    this.lightDirty = true;
   }
 
-  setLayer(): void {
-    // Phase 4 (docs/05 section 12).
+  getTime(): number {
+    return this.minutes;
+  }
+
+  /** Sun, sky, haze, exposure and lit windows for the current time. */
+  private applyLight(): void {
+    const m = this.m;
+    if (!m) return;
+    this.lightDirty = false;
+    const sun = sunPosition(m.sun.date, this.minutes, m.sun.lat, m.sun.lon);
+    const look = lookFor(sun.elevation);
+    const l = this.light;
+    const [x, y, z] = sunVector(sun);
+    l.sunDir.value.set(x, y, z);
+    l.sunColor.value.setRGB(...look.sunColor);
+    l.skyAmbient.value.setRGB(...look.skyAmbient);
+    l.groundAmbient.value.setRGB(...look.groundAmbient);
+    l.zenith.value.setRGB(...look.zenith);
+    l.horizon.value.setRGB(...look.horizon);
+    l.fogColor.value.setRGB(...look.fogColor);
+    l.fogDensity.value = look.fogDensity;
+    l.night.value = look.night;
+    l.stars.value = look.stars;
+    l.litHome.value = litFraction(this.minutes, look.night, 'home');
+    l.litWork.value = litFraction(this.minutes, look.night, 'work');
+    if (this.renderer) this.renderer.toneMappingExposure = look.exposure;
+    if (this.life) this.life.clockMinutes.value = this.minutes;
+    this.emit('time', { minutes: this.minutes, elevation: sun.elevation, azimuth: sun.azimuth, solarNoon: solarNoon(m.sun.date, m.sun.lon) });
+  }
+
+  /** How near each kind of terrain tile is fetched, from the tier (docs/05 section 6). */
+  private terrainRadii() {
+    const s = this.settings;
+    const stream = s?.streamRadiusM ?? 5000;
+    const l0 = s?.l0RadiusM ?? 1000;
+    return {
+      height: stream + 1000,
+      sat: Math.min(Math.max(stream, 3000), 6000),
+      ao: Math.max(1500, Math.min(3000, l0 * 2)),
+      masks: Math.max(1500, l0 + 1000),
+    };
+  }
+
+  /** Buildings found on hero landmark outlines (footprints.ts): heights for their models. */
+  private onLandmarkHits(hits: LandmarkHit[]): void {
+    this.heroes?.addHits(hits);
+  }
+
+  /** A chunk's 20 m heights arrived: refit its tiles' boxes for culling. */
+  private refreshBoxes(cx: number, cy: number): void {
+    const m = this.m;
+    const field = this.field;
+    if (!m || !field) return;
+    for (const info of this.tiles) {
+      if (info.cx !== cx || info.cy !== cy) continue;
+      const range = rangeOver(field, info.minX, info.maxZ, m.tile);
+      info.minY = range.min - 5;
+      info.maxY = range.max + TILE_Y_ALLOWANCE_M;
+      this.boxes.get(info.id)?.set(new Vector3(info.minX, info.minY, info.minZ), new Vector3(info.maxX, info.maxY, info.maxZ));
+    }
+  }
+
+  /** The region ring (108 km) after the first view: it is only seen when zoomed far out. */
+  private async loadRegion(): Promise<void> {
+    const m = this.m;
+    const scene = this.scene;
+    if (!m || !scene || this.regionLoading) return;
+    this.regionLoading = true;
+    try {
+      const [regionPx, regionSat] = await Promise.all([
+        decodeImagePixels(scene.base + m.region.height.file),
+        loadImageTexture(scene.base + m.region.sat.file, true),
+      ]);
+      if (this.disposed) return;
+      this.regionField = makeHeightField(
+        unpackElevation(regionPx.data, regionPx.w, regionPx.h, m.zmin, m.zstep),
+        regionPx.w, regionPx.h, m.region.height.res, m.region.extent[0], m.region.extent[3],
+      );
+      await this.terrain?.addRegion(this.regionField, regionSat);
+      const water = (await fetch(scene.base + m.files.water).then((r) => r.json())) as { areas: WaterArea[] };
+      if (!this.disposed) this.features?.addWater(water.areas, (x, z) => this.heightAt(x, z));
+    } catch {
+      this.regionLoading = false; // try again on the next ready
+    }
+  }
+
+  setDatePreset(preset: DatePreset): void {
+    this.datePreset = preset;
+    this.features?.atmosphere.setPreset(preset, this.field ? this.heightAt(this.view.x, this.view.z) : 430);
+    // Diwali is an evening: move the clock to an hour and a quarter after sunset.
+    if (preset === 'diwali' && this.m) {
+      const sun = this.m.sun;
+      const golden = presetMinutes('golden', sun.date, sun.lat, sun.lon, sun.presets);
+      this.setTime(golden - sun.presets.golden_hour_offset_min + 75);
+    }
+  }
+
+  setLayer(id: LayerId, on: boolean): void {
+    this.layerOn[id] = on;
+    this.features?.setLayer(id, on);
+    if (id === 'region') {
+      // The Region layer zooms out to the 108 km ring, and back again (docs/05 section 12).
+      if (on) {
+        this.beforeRegion = this.view;
+        void this.flyTo('view_region');
+      } else if (this.beforeRegion) {
+        const back = this.beforeRegion;
+        this.beforeRegion = null;
+        this.flyToView(back);
+      }
+    }
+  }
+
+  setLanguage(lang: 'en' | 'hi'): void {
+    this.features?.labels.setLanguage(lang);
+  }
+
+  setAutoOrbit(on: boolean): boolean {
+    this.autoOrbit = on && !this.reducedMotion;
+    return this.autoOrbit;
+  }
+
+  cameraAction(action: CameraAction): void {
+    const v = this.view;
+    switch (action) {
+      case 'overview':
+        void this.flyTo('view_city');
+        break;
+      case 'recentre':
+        this.flyToView(this.defaultView());
+        break;
+      case 'topDown':
+        this.flyToView({ ...v, pitch: 85 });
+        break;
+      case 'zoomIn':
+        this.flyToView({ ...v, distance: v.distance * 0.6 });
+        break;
+      case 'zoomOut':
+        this.flyToView({ ...v, distance: v.distance / 0.6 });
+        break;
+      case 'north':
+        this.flyToView({ ...v, bearing: 0 });
+        break;
+    }
+  }
+
+  private flyToView(to: View): void {
+    this.cancelFlight();
+    const target = clampView(to, this.m ? this.bounds() : undefined);
+    if (this.reducedMotion) {
+      this.view = target;
+      return;
+    }
+    this.flight = { from: this.view, to: target, start: performance.now(), seconds: Math.min(flightSeconds(this.view, target), 1.2), resolve: () => undefined };
+  }
+
+  /** Trees for resident tiles within the facade radius, once their masks are in (docs/05 s10). */
+  private plantTrees(): void {
+    const m = this.m;
+    const share = TREE_SHARE[this.settings?.trees ?? 'off'] ?? 0;
+    if (!m || !this.pool || !this.scene || !this.life || !this.terrain || share <= 0) return;
+    const radius = Math.max(this.settings?.l0RadiusM ?? 0, 800);
+    const cx = this.camera.position.x;
+    const cz = this.camera.position.z;
+    let asked = 0;
+    for (const [id, tile] of this.resident) {
+      if (this.treeState.has(id) || asked >= 2) continue;
+      const info = this.tiles[id]!;
+      const d = Math.hypot(Math.max(info.minX - cx, 0, cx - info.maxX), Math.max(info.minZ - cz, 0, cz - info.maxZ));
+      if (d > radius || !this.terrain.hasMasks(info.cx, info.cy)) continue;
+      this.treeState.set(id, 'pending');
+      asked++;
+      const key = info.cy * m.ncx + info.cx;
+      this.pool.trees(chunkUrl(this.scene, info.cx, info.cy), key, info.t, id + 1, m.tile, (points) => {
+        const still = this.resident.get(id);
+        if (!still || still !== tile || !this.life || !this.terrain) return void this.treeState.delete(id);
+        this.treeState.set(id, 'done');
+        const mesh = this.life.trees(selectTrees(points, info.minX, info.maxZ, share, (x, z) => this.terrain!.treeMaskAt(x, z)));
+        if (!mesh) return;
+        still.extras.push(mesh);
+        this.scene3.add(mesh);
+      });
+    }
+  }
+
+  private tileResidentAt(x: number, z: number): boolean {
+    const m = this.m;
+    if (!m) return false;
+    const tx = Math.floor((x - m.extent[0]) / m.tile);
+    const ty = Math.floor((-z - m.extent[1]) / m.tile);
+    const { nx, ny } = tilesPerSide(m);
+    if (tx < 0 || ty < 0 || tx >= nx || ty >= ny) return false;
+    return this.resident.has(ty * nx + tx);
   }
 
   setOverlay(): void {
@@ -447,6 +731,7 @@ export class JaipurEngine implements Engine {
     renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.bloom?.resize();
   }
 
   private tick(now: number): void {
@@ -466,19 +751,43 @@ export class JaipurEngine implements Engine {
         done();
       }
     }
+    if (this.autoOrbit && !this.flight && this.stage === 'ready') this.view = { ...this.view, bearing: (this.view.bearing + dt * 4) % 360 };
     this.placeCamera();
-    this.terrain?.update(this.camera.position.x, this.camera.position.z);
+    this.terrain?.update(this.camera.position.x, this.camera.position.z, this.terrainRadii());
+    this.sky?.follow(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.light.stars.value > 0.01);
+    this.light.time.value = this.reducedMotion ? 0 : now / 1000;
+    if (this.lightDirty) this.applyLight();
     if (now - this.lastSchedule > SCHEDULE_MS) {
       this.schedule(now);
       this.lastSchedule = now;
+      const radius = Math.max(this.settings?.l0RadiusM ?? 0, 1500) + 1500;
+      this.heroes?.update(this.camera.position.x, this.camera.position.z, radius, (hx, hz) => this.tileResidentAt(hx, hz));
+      this.plantTrees();
     }
     this.drainUploads(now);
+    if (this.features && this.canvas) {
+      const eye = this.camera.position;
+      this.features.update(this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1, eye.y - this.heightAt(eye.x, eye.z), (x, z) => this.heightAt(x, z), now, this.minutes);
+    }
 
+    if (this.shadows.enabled && this.stage !== 'terrain') {
+      this.shadowCentre.set(this.view.x, this.heightAt(this.view.x, this.view.z), this.view.z);
+      this.shadows.update(this.renderer, this.scene3, this.shadowCentre, Math.max(this.settings?.l0RadiusM ?? 1500, 800));
+    }
     const started = performance.now();
     this.beginGpuTimer();
-    this.renderer.render(this.scene3, this.camera);
+    const bloomTier = this.tier === 'high' || this.tier === 'ultra';
+    if (bloomTier && this.light.night.value > BLOOM_FROM_NIGHT) {
+      this.bloom ??= new NightBloom(this.renderer, this.scene3, this.camera);
+      this.bloom.render(this.light.night.value);
+    } else {
+      this.renderer.render(this.scene3, this.camera);
+    }
     this.endGpuTimer();
     const cpuMs = performance.now() - started;
+    if (this.marks.firstPaintMs === null) this.marks.firstPaintMs = performance.now();
+    if (this.uploadedSinceRender && this.marks.firstBuildingMs === null) this.marks.firstBuildingMs = performance.now();
+    this.uploadedSinceRender = false;
     this.record(this.intervals, interval);
     this.record(this.cpuTimes, cpuMs);
     const gpuMs = this.pollGpuTimer();
@@ -489,6 +798,8 @@ export class JaipurEngine implements Engine {
       if (changed) {
         this.tier = changed;
         this.settings = settingsFor(this.m.quality_tiers, this.tier);
+        this.light.l0Radius.value = this.settings.l0RadiusM;
+        this.shadows.setSize(this.settings.shadowSize);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.settings.pixelRatioCap));
         this.resize();
         this.emit('tier', { tier: this.tier, auto: true } satisfies TierInfo);
@@ -558,22 +869,28 @@ export class JaipurEngine implements Engine {
 
     const requests = chunkRequests(wanted, (t) => !this.resident.has(t.id) && !this.pending.has(t.id));
     for (const request of requests) {
-      if (this.requests.size >= MAX_IN_FLIGHT) break;
+      // On a slow link the first building appears sooner when the nearest file is not sharing it.
+      if (this.requests.size >= (this.marks.firstBuildingMs === null ? 2 : MAX_IN_FLIGHT)) break;
       const per = tilesPerSide(m).perChunk;
       const ids = new Set(request.tiles.map((t) => (request.cy * per + Math.floor(t / per)) * tilesPerSide(m).nx + request.cx * per + (t % per)));
       const key = request.cy * m.ncx + request.cx;
+      const origins = request.tiles.map((t): [number, number] => {
+        const info = this.tiles[(request.cy * per + Math.floor(t / per)) * tilesPerSide(m).nx + request.cx * per + (t % per)]!;
+        return [info.minX, info.maxZ];
+      });
       const id = this.pool!.load(chunkUrl(scene, request.cx, request.cy), request.tiles, key, key * 16, {
-        onTile: (t, mesh) => {
+        onTile: (t, mesh, roads, traffic, hits) => {
           const tileId = (request.cy * per + Math.floor(t / per)) * tilesPerSide(m).nx + request.cx * per + (t % per);
           this.pending.delete(tileId);
-          if (this.wantedNow.has(tileId) && !this.resident.has(tileId)) this.uploads.push({ id: tileId, mesh, far: false });
+          if (hits.length) this.onLandmarkHits(hits);
+          if (this.wantedNow.has(tileId) && !this.resident.has(tileId)) this.uploads.push({ id: tileId, mesh, roads, traffic });
         },
         onDone: () => {
           const info = this.requests.get(id);
           if (info) for (const tileId of info.tiles) if (this.pending.get(tileId)?.request === id) this.pending.delete(tileId);
           this.requests.delete(id);
         },
-      });
+      }, { origins, roads: true, skipOptionalRoads: this.tier === 'lite' });
       this.requests.set(id, { tiles: ids, cx: request.cx, cy: request.cy });
       for (const tileId of ids) this.pending.set(tileId, { request: id, since: now });
     }
@@ -588,7 +905,12 @@ export class JaipurEngine implements Engine {
     if (!tile) return;
     this.scene3.remove(tile.mesh);
     this.materials!.disposeTile(tile);
+    for (const extra of tile.extras) {
+      this.scene3.remove(extra);
+      extra.geometry.dispose();
+    }
     this.resident.delete(id);
+    this.treeState.delete(id);
     const info = this.tiles[id];
     if (info) this.materials!.setResident(info.tx, info.ty, false);
   }
@@ -601,9 +923,31 @@ export class JaipurEngine implements Engine {
       if (this.resident.has(next.id)) continue;
       const info = this.tiles[next.id]!;
       const tile = this.materials!.createTile(next.mesh, info.minX, info.maxZ, this.m!.zmin);
+      tile.mesh.layers.enable(CASTER_LAYER);
       this.scene3.add(tile.mesh);
-      this.resident.set(next.id, { ...tile, lastWanted: now });
+      this.shadows.invalidate();
+      const extras: Mesh[] = [];
+      let bytes = tile.bytes;
+      if (this.roadMaterials) {
+        for (const [ribbon, kind] of [[next.roads.roads, 'road'], [next.roads.bridges, 'bridge']] as const) {
+          if (!ribbon || !this.layerOn.roads) continue;
+          const mesh = this.roadMaterials.create(ribbon, info.minX, info.maxZ, kind);
+          extras.push(mesh);
+          this.scene3.add(mesh);
+          bytes += ribbonBytes(ribbon);
+        }
+      }
+      if (next.traffic && this.life && this.settings?.traffic) {
+        const mesh = this.life.traffic(next.traffic, info.minX, info.maxZ);
+        if (mesh) {
+          extras.push(mesh);
+          this.scene3.add(mesh);
+          bytes += next.traffic.byteLength;
+        }
+      }
+      this.resident.set(next.id, { ...tile, bytes, lastWanted: now, extras });
       this.materials!.setResident(info.tx, info.ty, true);
+      this.uploadedSinceRender = true;
       done++;
     }
   }
@@ -617,7 +961,10 @@ export class JaipurEngine implements Engine {
       if (loaded >= total || now - this.firstViewStarted > FIRST_VIEW_TIMEOUT_MS) {
         this.progress('lighting', 0);
         void Promise.allSettled(this.terrain?.pendingImagery() ?? []).then(() => {
-          if (this.stage === 'lighting') this.progress('ready', 1);
+          if (this.stage === 'lighting') {
+            this.progress('ready', 1);
+            void this.loadRegion();
+          }
         });
       }
     }
@@ -705,6 +1052,30 @@ export class JaipurEngine implements Engine {
 
   // ---- stats and teardown ----
 
+  about(): AboutData | null {
+    const m = this.m;
+    if (!m || !this.scene) return null;
+    const counts = m.stats as unknown as Record<string, number>;
+    return {
+      hash: this.scene.hash,
+      about: m.about.about,
+      real: m.about.real,
+      generated: m.about.generated,
+      limits: m.about.limits,
+      sources: m.sources,
+      heightSources: m.height_sources.map((source) => ({ source, count: counts[source] ?? 0 })),
+      total: m.stats.total,
+      builtAt: m.build.built_at,
+      overtureRelease: m.build.overture_release,
+      imageryDates: m.imagery_dates,
+      sunDate: m.sun.date,
+    };
+  }
+
+  chips(): LandmarkChip[] {
+    return this.chipList;
+  }
+
   summary(): SceneSummary | null {
     if (!this.m || !this.scene) return null;
     return {
@@ -741,6 +1112,12 @@ export class JaipurEngine implements Engine {
       buildingBytes: bytes,
       textureBytes: this.terrain?.textureBytes ?? 0,
       ready: this.stage === 'ready',
+      marks: { ...this.marks },
+      heroes: this.heroes?.triangleCounts() ?? {},
+      labels: this.features?.labels.visible() ?? [],
+      autoOrbit: this.autoOrbit,
+      kites: this.features?.atmosphere.kitesShown() ?? false,
+      datePreset: this.datePreset,
     };
   }
 
@@ -754,7 +1131,13 @@ export class JaipurEngine implements Engine {
     for (const id of [...this.resident.keys()]) this.evict(id);
     for (const tile of this.farTiles.values()) this.materials?.disposeTile(tile);
     this.farTiles.clear();
+    for (const mesh of this.farRoads) mesh.geometry.dispose();
+    this.roadMaterials?.dispose();
     this.terrain?.dispose();
+    this.features?.dispose();
+    this.life?.dispose();
+    this.shadows.dispose();
+    this.bloom?.dispose();
     this.materials?.dispose();
     this.renderer?.dispose();
     this.listeners.clear();

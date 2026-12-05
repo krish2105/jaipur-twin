@@ -89,7 +89,9 @@ describe('quality governor', () => {
     };
     expect(settingsFor(table, 'high')).toEqual({
       streamRadiusM: 7000, l0RadiusM: 1500, pixelRatioCap: 2, buildingBytes: 260 * 2 ** 20,
+      shadowSize: 2048, trees: 'x', traffic: true,
     });
+    expect(settingsFor(table, 'lite')).toMatchObject({ shadowSize: 0, trees: 'off', traffic: false });
   });
 });
 
@@ -204,5 +206,29 @@ describe('readout', () => {
     ];
     expect(nearestPlace(places, 900, 0)?.name).toBe('B');
     expect(nearestPlace(places, 9000, 0)).toBeNull();
+  });
+});
+
+describe('progressive heights', () => {
+  it('upsamples a coarse grid between pixel centres', async () => {
+    const { upsample } = await import('./heightfield');
+    // 2 x 2 coarse -> 4 x 4 fine; corners keep the coarse corner values, the middle averages.
+    const fine = upsample(new Float32Array([0, 10, 20, 30]), 2, 2, 2);
+    expect(fine[0]).toBe(0);
+    expect(fine[3]).toBe(10);
+    expect(fine[15]).toBe(30);
+    expect(fine[5]).toBeCloseTo(7.5);
+  });
+
+  it('writes a tile at its place, counting tiles north from the south-west', async () => {
+    const { makeHeightField, writeTile, sampleHeight } = await import('./heightfield');
+    const field = makeHeightField(new Float32Array(16), 4, 4, 10, 0, 40);
+    // Tile (1, 1) of 2 x 2 pixels is the north-east quarter: rows 0-1, columns 2-3.
+    const at = writeTile(field, new Float32Array([5, 5, 5, 5]), 1, 1, 2);
+    expect(at).toEqual({ row: 0, col: 2 });
+    expect(field.data[2]).toBe(5);
+    expect(field.data[0 * 4 + 1]).toBe(0);
+    expect(field.max).toBe(5);
+    expect(sampleHeight(field, 35, -35)).toBe(5); // north-east corner (z = -north)
   });
 });

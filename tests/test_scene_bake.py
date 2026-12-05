@@ -392,3 +392,78 @@ def test_every_record_is_credited_or_listed_as_unused() -> None:
 def test_an_unknown_record_stops_the_bake() -> None:
     with pytest.raises(RuntimeError):
         credits([rec("brand_new_dataset")])
+
+
+# ---- Phase 4: About text, near tiles, Indian grouping ----
+
+
+def test_indian_grouping() -> None:
+    from scripts.scene.build_scene import indian
+
+    assert indian(856203) == "8,56,203"
+    assert indian(594244) == "5,94,244"
+    assert indian(999) == "999"
+    assert indian(1000) == "1,000"
+
+
+def test_near_tiles_are_one_per_chunk() -> None:
+    city = {
+        "extent": {"detail_m": [-18000, -18000, 18000, 18000]},
+        "rasters": {"near_tile_m": 4000},
+    }
+    city.update(
+        {k: v for k, v in build_rasters.load_city().items() if k not in city}  # grid origin etc.
+    )
+    assert build_rasters.near_tiles(city) == 9
+
+
+def _about_values(walled: bool, heroes: list[dict]) -> dict:
+    from scripts.scene.build_scene import about_values
+
+    stats = {"total": 1000, "curated": 0, "mapped": 10, "satellite": 490, "default": 500}
+    boundary = {
+        "ward_polygons": 150,
+        "walled_city_outline": walled,
+        "walled_city_gap_closed_m": 200,
+    }
+    metro = {"metro_km_by_status": {"operational": 26.3, "under_construction": 15.45}}
+    landmarks = {"snapped": 31, "with_footprint": 23}
+    return about_values(
+        stats, ["2026-10-05", "2026-11-29"], boundary, metro, landmarks, heroes, "2027-01-14"
+    )
+
+
+def test_about_text_fills_every_placeholder_in_both_languages() -> None:
+    from scripts.scene.build_scene import about_text
+
+    heroes = [
+        {
+            "name": "Jaigarh Fort",
+            "name_hi": "जयगढ़ किला",
+            "model": "hero",
+            "must": True,
+            "snapped": True,
+        }
+    ]
+    text = about_text(_about_values(False, heroes))
+    for key in ("real", "generated", "limits"):
+        assert text[key], key
+        for entry in text[key]:
+            assert entry["en"] and entry["hi"]
+            assert "{" not in entry["en"] and "{" not in entry["hi"]
+    limits = " ".join(e["en"] for e in text["limits"])
+    assert "49.0 %" in limits  # satellite share computed, not typed
+    assert "Walled City outline is not mapped" in limits
+    assert "Jaigarh Fort" in limits
+    assert any("जयगढ़ किला" in e["hi"] for e in text["limits"])
+    assert "1,000" in text["real"][0]["en"]
+
+
+def test_about_text_keeps_only_the_entries_whose_condition_holds() -> None:
+    from scripts.scene.build_scene import about_text
+
+    text = about_text(_about_values(True, []))
+    limits = " ".join(e["en"] for e in text["limits"])
+    assert "derived from the mapped wall" in limits
+    assert "not mapped" not in limits
+    assert "get no model" not in limits

@@ -75,7 +75,21 @@ export interface EngineError {
 /** One 15-minute bin of simulator output for the 3D overlays. Defined in Phase 7 (docs/05 section 16). */
 export type EventFlowFrame = Readonly<Record<string, unknown>>;
 
-export type EngineEvent = 'camera' | 'progress' | 'pick' | 'tier' | 'error';
+export const CAMERA_ACTIONS = ['overview', 'topDown', 'recentre', 'zoomIn', 'zoomOut', 'north'] as const;
+export type CameraAction = (typeof CAMERA_ACTIONS)[number];
+
+/** Payload of the 'time' event: the scene clock and where the sun stands. */
+export interface TimeInfo {
+  /** Minutes after midnight IST. */
+  minutes: number;
+  /** Degrees above the horizon and clockwise from north. */
+  elevation: number;
+  azimuth: number;
+  /** Solar noon on the scene's sun date, minutes IST. */
+  solarNoon: number;
+}
+
+export type EngineEvent = 'camera' | 'progress' | 'pick' | 'tier' | 'error' | 'time';
 
 export interface MountOptions {
   /** Start here instead of the default Walled City view (deep links). */
@@ -83,6 +97,8 @@ export interface MountOptions {
   quality?: QualityTier;
   /** Cut instead of flying; no automatic motion. */
   reducedMotion?: boolean;
+  /** Start at this time of day (minutes IST); default the Golden hour preset. */
+  minutesIST?: number;
 }
 
 /** Counters for tests and the Playwright probe. Measured values only. */
@@ -107,6 +123,48 @@ export interface EngineStats {
   buildingBytes: number;
   textureBytes: number;
   ready: boolean;
+  /** Milliseconds after navigation start (performance.now()): first frame with terrain and the far
+   * skyline, first frame with a streamed building tile, and the first view complete. */
+  marks: { firstPaintMs: number | null; firstBuildingMs: number | null; readyMs: number | null };
+  /** Built hero landmark models and their triangle counts. */
+  heroes: Record<string, number>;
+  /** Label texts on screen now. */
+  labels: string[];
+  autoOrbit: boolean;
+  kites: boolean;
+  datePreset: DatePreset;
+}
+
+/** A text in both languages. */
+export interface Bilingual {
+  en: string;
+  hi: string;
+}
+
+/** Everything the About panel shows, read from manifest.json; nothing typed by hand (docs/09). */
+export interface AboutData {
+  hash: string;
+  about: Bilingual;
+  real: Bilingual[];
+  generated: Bilingual[];
+  limits: Bilingual[];
+  /** One line per dataset (the manifest's `sources`). */
+  sources: string[];
+  /** Building counts by height source, in the manifest's order. */
+  heightSources: { source: string; count: number }[];
+  total: number;
+  builtAt: string;
+  overtureRelease: string;
+  imageryDates: string[];
+  sunDate: string;
+}
+
+/** A landmark fly-to chip (config/landmarks.yaml `chip: true`). */
+export interface LandmarkChip {
+  id: string;
+  name: string;
+  nameHi: string;
+  kind: string;
 }
 
 /** What the shell shows about the scene, read from manifest.json. */
@@ -121,8 +179,17 @@ export interface Engine {
   mount(canvas: HTMLCanvasElement, sceneRoot: string, options?: MountOptions): Promise<void>;
   /** Minutes after midnight IST, 0 to 1439. */
   setTime(minutesIST: number): void;
+  getTime(): number;
+  /** Minutes IST of Sunrise, Midday, Golden hour and Night on the scene's sun date. */
+  timePresets(): Record<'sunrise' | 'midday' | 'golden' | 'night', number> | null;
   setDatePreset(preset: DatePreset): void;
   setLayer(id: LayerId, on: boolean): void;
+  /** Label language; Hindi falls back to English where the map has no Hindi name. */
+  setLanguage(lang: 'en' | 'hi'): void;
+  /** Slow automatic orbit. Refused (returns false) under reduced motion. */
+  setAutoOrbit(on: boolean): boolean;
+  /** Camera buttons (docs/09 Explore layout) and the compass. */
+  cameraAction(action: CameraAction): void;
   setQuality(tier: QualityTier): void;
   flyTo(target: LandmarkId | GeoTarget): Promise<void>;
   setView(view: GeoView): void;
@@ -132,5 +199,7 @@ export interface Engine {
   on(event: EngineEvent, callback: (payload: unknown) => void): () => void;
   stats(): EngineStats;
   summary(): SceneSummary | null;
+  about(): AboutData | null;
+  chips(): LandmarkChip[];
   dispose(): void;
 }

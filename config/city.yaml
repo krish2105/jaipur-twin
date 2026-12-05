@@ -25,12 +25,14 @@ chunking:
 
 rasters:
   height_res_m: 20
+  height_lo_res_m: 80           # first paint before the 20 m tiles arrive (Phase 4, docs/14 #61)
   masks_res_m: 10
-  ao_res_m: 6
+  ao_res_m: 8                   # was 6: a 4 km tile needs a whole number of pixels (docs/14 #61)
   sat_res_m: 10
   sat_lo_res_m: 40
-  raster_tile_m: 12000
-  region_height_res_m: 80
+  raster_tile_m: 12000          # satellite imagery tiles
+  near_tile_m: 4000             # height, masks and AO tiles: one per chunk, loaded near the camera
+  region_height_res_m: 240      # was 80: the region mesh is 240 m (docs/14 #61)
   region_sat_res_m: 60
   elevation_step_m: 0.1
   max_texture_px: 2048
@@ -87,6 +89,16 @@ imagery:
 
 sun:
   date: "2027-01-14"            # Makar Sankranti; decision #14
+  location: { lat: 26.90, lon: 75.80 }    # where the sun is computed (docs/05 section 7)
+  # Published times for Jaipur, to the minute, that the engine's sun maths must match within
+  # 3 minutes (docs/05 section 7, packages/engine/src/sun.test.ts). Local time is IST.
+  almanac:
+    source_url: "https://www.timeanddate.com/sun/india/jaipur"
+    accessed: "2026-12-05"
+    days:
+      - { date: "2027-01-14", sunrise: "07:17", sunset: "17:54", solar_noon: "12:35", url: "https://www.timeanddate.com/sun/india/jaipur?month=1&year=2027" }
+      - { date: "2027-06-21", sunrise: "05:33", sunset: "19:23", solar_noon: "12:28", url: "https://www.timeanddate.com/sun/india/jaipur?month=6&year=2027" }
+      - { date: "2026-11-01", sunrise: "06:36", sunset: "17:44", solar_noon: "12:10", url: "https://www.timeanddate.com/sun/india/jaipur?month=11&year=2026" }
   presets:
     sunrise_offset_min: 20      # after sunrise
     golden_hour_offset_min: -45 # before sunset

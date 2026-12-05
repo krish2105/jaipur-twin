@@ -5,9 +5,10 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phases 0 to 3 are done: data fetched, scene baked, and the 3D city streams in the browser
-(`make web`). Baked scenes are not in the repo: after `make fetch`, run `make scene` and
-`make scene-check` (about two minutes). The repo is public at
+Phases 0 to 4 are done: data fetched, scene baked, and the 3D city streams in the browser
+(`make web`) with light for any hour, facades, shadows, water, trees, traffic, metro, walls,
+landmark models, labels in English and Hindi and an About panel. Baked scenes are not in the repo:
+after `make fetch`, run `make scene` and `make scene-check` (about two minutes). The repo is public at
 `https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the measured results and the
 remaining work.
 
@@ -34,20 +35,19 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It closes the Phase 3 gap and does Phase 4:
+Then paste this as the first message. It does the first half of the realism pass (Phase 4R):
 
 ```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/05_RENDERING_SPEC.md (sections 7
-onward), docs/09_UI_SPEC.md and docs/16_REALISM_SPEC.md.
-Phases 0-3 are done. If apps/web/public/scene/current.json is missing, run make fetch, make scene
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/16_REALISM_SPEC.md,
+config/realism.yaml, config/pois.yaml and the city-twin-realism skill.
+Phases 0-4 are done. If apps/web/public/scene/current.json is missing, run make fetch, make scene
 and make scene-check first (data and scenes are not in git).
-1. Close the Phase 3 gap in STATUS.md "Remaining work": measure the first-view download on a
-   production build with compression, cut it to the 3 MB budget, and record time to first building.
-2. Do Phase 4 from MASTER_BUILD_PROMPT.md.
-3. Check with make test, make lint, make scene-check and make ui-test.
-4. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
+1. Do Phase 4R Session A from MASTER_BUILD_PROMPT.md: weather and wet streets, clickable places,
+   clickable roads, bridges and flyovers.
+2. Check with make test, make lint, make scene-check and make ui-test.
+3. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Phase 4's acceptance checks.
+Stop after Session A's checks. Session B (vehicles, people, look-around) is the next session.
 ```
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from

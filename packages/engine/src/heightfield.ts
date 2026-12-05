@@ -99,3 +99,45 @@ export async function decodeImagePixels(
   bitmap.close();
   return { data: pixels, w: canvas.width, h: canvas.height };
 }
+
+/**
+ * Fill a fine grid (w x h at `res`) from a coarse one covering the same area at `res * factor`,
+ * bilinear between the coarse pixel centres. Used for the first paint before the 20 m tiles.
+ */
+export function upsample(coarse: Float32Array, cw: number, ch: number, factor: number): Float32Array {
+  const w = cw * factor;
+  const h = ch * factor;
+  const out = new Float32Array(w * h);
+  for (let r = 0; r < h; r++) {
+    const y = Math.min(Math.max((r + 0.5) / factor - 0.5, 0), ch - 1);
+    const r0 = Math.min(Math.floor(y), ch - 2);
+    const fy = y - r0;
+    for (let c = 0; c < w; c++) {
+      const x = Math.min(Math.max((c + 0.5) / factor - 0.5, 0), cw - 1);
+      const c0 = Math.min(Math.floor(x), cw - 2);
+      const fx = x - c0;
+      const at = (rr: number, cc: number) => coarse[rr * cw + cc] ?? 0;
+      const top = at(r0, c0) * (1 - fx) + at(r0, c0 + 1) * fx;
+      const bottom = at(r0 + 1, c0) * (1 - fx) + at(r0 + 1, c0 + 1) * fx;
+      out[r * w + c] = top * (1 - fy) + bottom * fy;
+    }
+  }
+  return out;
+}
+
+/**
+ * Copy a tile into the field. Tile (i, j): i counted east, j counted north from the south-west
+ * (docs/04 raster layout), `size` pixels a side. Returns the first row and column it wrote.
+ */
+export function writeTile(f: HeightField, tile: Float32Array, i: number, j: number, size: number): { row: number; col: number } {
+  const col = i * size;
+  const row = f.h - (j + 1) * size;
+  for (let r = 0; r < size; r++) {
+    f.data.set(tile.subarray(r * size, (r + 1) * size), (row + r) * f.w + col);
+  }
+  for (const v of tile) {
+    if (v < f.min) f.min = v;
+    if (v > f.max) f.max = v;
+  }
+  return { row, col };
+}

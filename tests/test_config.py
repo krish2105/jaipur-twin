@@ -10,7 +10,15 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config"
 CONFIG_FILES = [
-    "agents", "city", "events", "interventions", "landmarks", "network", "pois", "realism",
+    "about",
+    "agents",
+    "city",
+    "events",
+    "interventions",
+    "landmarks",
+    "network",
+    "pois",
+    "realism",
 ]
 
 
@@ -26,6 +34,22 @@ def test_config_file_parses_to_a_mapping(name: str) -> None:
 
 def test_every_config_file_is_covered() -> None:
     assert sorted(p.stem for p in CONFIG.glob("*.yaml")) == CONFIG_FILES
+
+
+def test_about_entries_carry_both_languages() -> None:
+    about = load("about")
+    assert about["about"]["en"] and about["about"]["hi"]
+    for key in ("real", "generated", "limits"):
+        for entry in about[key]:
+            assert entry["en"] and entry["hi"], entry
+
+
+def test_sun_almanac_carries_its_source() -> None:
+    # CLAUDE.md rule 7: published times need a source_url.
+    almanac = load("city")["sun"]["almanac"]
+    assert almanac["source_url"].startswith("https://")
+    for day in almanac["days"]:
+        assert day["url"].startswith("https://") and day["sunrise"] and day["sunset"]
 
 
 def test_landmark_ids_are_unique() -> None:
@@ -85,7 +109,10 @@ def test_there_are_nine_interventions_owned_by_the_four_specialists() -> None:
     interventions = load("interventions")["interventions"]
     assert len(interventions) == 9
     assert {spec["specialist"] for spec in interventions.values()} == {
-        "streets", "transit", "traffic", "venue",
+        "streets",
+        "transit",
+        "traffic",
+        "venue",
     }
 
 

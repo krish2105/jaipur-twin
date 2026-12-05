@@ -25,14 +25,15 @@ Requests carry a generic client name and no personal details. No Earth Engine ac
 the height tiles are read from the dataset's public Cloud Storage bucket.
 
 ## Phase 2: bake (`make scene`, then `make scene-check`)
-`build_scene.py` runs the steps in order into a temporary folder, writes `manifest.json`, names the
+`build_scene.py` runs the steps in order into a temporary folder, writes `manifest.json` (with the
+About text from `config/about.yaml`, filled with the bake's numbers), names the
 folder after a SHA-256 over its files and moves it to `apps/web/public/scene/<hash>/`, then writes
 `scene/current.json`. About two minutes on an M4 Pro. Scene folders are not committed (docs/14 #40).
 
 | Module | Does | Writes |
 |---|---|---|
 | `build_grid.py` | Cubic lon/lat polynomials for the grid, round-trip error | `manifest.lonlat` |
-| `build_rasters.py` | Terrain (smoothed where flat, two-channel PNG), Sentinel-2 median and stretch, masks, ambient occlusion | `height.png`, `region_h.png`, `sat_*.jpg`, `sat_lo.jpg`, `region_sat.jpg`, `masks_*.png`, `ao_*.png` |
+| `build_rasters.py` | Terrain (smoothed where flat, two-channel PNG) as an 80 m first-paint raster and 20 m tiles per chunk, Sentinel-2 median and stretch, masks and ambient occlusion per chunk | `height_lo.png`, `h_*.png`, `region_h.png`, `sat_*.jpg`, `sat_lo.jpg`, `region_sat.jpg`, `masks_*.png`, `ao_*.png` |
 | `build_boundaries.py` | City outline, wards, city walls; the Walled City outline when the wall encloses it | `boundaries.json` |
 | `build_heights.py` | Clean footprints, height ladder, base on the terrain, roof colour | (in memory) |
 | `build_landmarks.py` | Snap the seeds in `config/landmarks.yaml`; a `must` that does not snap fails the bake | `landmarks.json` |

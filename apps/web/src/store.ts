@@ -4,8 +4,10 @@
  */
 
 import { create } from 'zustand';
-import type { CameraInfo, EngineError, LoadStage, QualityTier } from './engine';
+import type { AboutData, CameraInfo, DatePreset, EngineError, LandmarkChip, LayerId, LoadStage, QualityTier } from './engine';
 import type { Lang } from './i18n';
+
+export type TimePreset = 'sunrise' | 'midday' | 'golden' | 'night';
 
 export interface ShellState {
   lang: Lang;
@@ -19,9 +21,23 @@ export interface ShellState {
   hintVisible: boolean;
   /** The detail selector's choice, sent to the engine. */
   requestedTier: QualityTier | null;
+  /** Minutes after midnight IST. */
+  time: number;
+  timePresets: Record<TimePreset, number> | null;
+  layers: Record<LayerId, boolean>;
+  datePreset: DatePreset;
+  autoOrbit: boolean;
+  reducedMotion: boolean;
+  chips: LandmarkChip[];
+  about: AboutData | null;
+  aboutOpen: boolean;
+  /** Phones: the layers sheet. */
+  sheetOpen: boolean;
   setLang: (lang: Lang) => void;
   set: (patch: Partial<ShellState>) => void;
 }
+
+export const DEFAULT_LAYERS: Record<LayerId, boolean> = { labels: true, wards: false, walledCity: true, metro: true, region: false };
 
 export const useShell = create<ShellState>((set) => ({
   lang: 'en',
@@ -34,6 +50,16 @@ export const useShell = create<ShellState>((set) => ({
   error: null,
   hintVisible: true,
   requestedTier: null,
+  time: 720,
+  timePresets: null,
+  layers: { ...DEFAULT_LAYERS },
+  datePreset: 'normal',
+  autoOrbit: false,
+  reducedMotion: false,
+  chips: [],
+  about: null,
+  aboutOpen: false,
+  sheetOpen: false,
   setLang: (lang) => set({ lang }),
   set: (patch) => set(patch),
 }));

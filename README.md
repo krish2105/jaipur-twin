@@ -61,8 +61,9 @@ The full teardown of both references is in `docs/00_RESEARCH_BRIEF.md`.
 
 The kit shipped with no application code on purpose. Claude Code writes it, phase by phase, against these documents.
 
-**Status:** Phases 0 to 3 are done: the baked city streams in the browser (`make web`). Light and
-Jaipur character come in Phase 4; nothing of the planner is built yet. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+**Status:** Phases 0 to 4 are done: the baked city streams in the browser (`make web`) with light
+for any hour, landmarks, metro, labels in English and Hindi and an About panel. The realism pass
+(4R) and the planner are next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
 
 ## Quick start
 

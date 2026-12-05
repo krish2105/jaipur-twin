@@ -65,6 +65,7 @@ def decode_chunk(path: str) -> dict[str, Any]:
         ys.append(ty * 1000.0 - first[:, 1] * q)
         min_ring = min(min_ring, min(len(r) for rings in buildings.rings for r in rings))
         max_height_dm = max(max_height_dm, int(buildings.height_dm.max()))
+
     def cat(parts: list[np.ndarray], dtype: Any) -> np.ndarray:
         return np.concatenate(parts) if parts else np.zeros(0, dtype)
 
@@ -246,15 +247,18 @@ def check_attribution(manifest: dict[str, Any]) -> Check:
 
 def check_rasters(folder: Path, manifest: dict[str, Any]) -> Check:
     problems = []
-    height = np.asarray(Image.open(folder / manifest["height"]["file"]).convert("RGB"))
-    if height.shape[:2] != (manifest["height"]["h"], manifest["height"]["w"]):
-        problems.append("height.png size")
-    for key in ("masks", "ao", "sat"):
+    h = manifest["height"]
+    lo = Image.open(folder / h["lo"]).size
+    if lo != (round(h["w"] * h["res"] / h["lo_res"]), round(h["h"] * h["res"] / h["lo_res"])):
+        problems.append(f"{h['lo']} size")
+    if (h["tile"] * h["nx"], h["tile"] * h["ny"]) != (h["w"], h["h"]):
+        problems.append("height tiles do not cover the height grid")
+    for key, prefix in (("height", "h"), ("masks", "masks"), ("ao", "ao"), ("sat", "sat")):
         spec = manifest[key]
         ext = "jpg" if key == "sat" else "png"
         for i in range(spec["nx"]):
             for j in range(spec["ny"]):
-                path = folder / f"{key}_{i}_{j}.{ext}"
+                path = folder / f"{prefix}_{i}_{j}.{ext}"
                 if not path.exists() or Image.open(path).size != (spec["tile"], spec["tile"]):
                     problems.append(path.name)
     return Check(
@@ -263,6 +267,20 @@ def check_rasters(folder: Path, manifest: dict[str, Any]) -> Check:
 
 
 # ---- contact sheet ----
+
+
+def mosaic(folder: Path, prefix: str, spec: dict[str, Any], mode: str) -> np.ndarray:
+    """Join tiles {prefix}_{i}_{j}.png (i east, j north) into one array, north row first."""
+    rows = [
+        np.hstack(
+            [
+                np.asarray(Image.open(folder / f"{prefix}_{i}_{j}.png").convert(mode))
+                for i in range(spec["nx"])
+            ]
+        )
+        for j in reversed(range(spec["ny"]))
+    ]
+    return np.vstack(rows)
 
 
 def panel_points(points: dict[str, np.ndarray], values: np.ndarray | None, extent, size=PANEL):
@@ -277,9 +295,7 @@ def contact_sheet(
 ) -> None:
     extent = extent_m("detail")
     z = unpack_elevation(
-        np.asarray(Image.open(folder / "height.png").convert("RGB")),
-        manifest["zmin"],
-        manifest["zstep"],
+        mosaic(folder, "h", manifest["height"], "RGB"), manifest["zmin"], manifest["zstep"]
     )
     dzdy, dzdx = np.gradient(z.astype(float), manifest["height"]["res"])
     shade = np.clip(0.5 + (dzdx * -0.7 + dzdy * 0.7) * 2, 0, 1)
@@ -298,14 +314,7 @@ def contact_sheet(
     src[row[order], col[order]] = colours[points["source"][order]]
     source_map = Image.fromarray(src)
 
-    ao_tiles = manifest["ao"]
-    n = ao_tiles["nx"]
-    strip = []
-    for j in reversed(range(n)):
-        strip.append(
-            np.hstack([np.asarray(Image.open(folder / f"ao_{i}_{j}.png")) for i in range(n)])
-        )
-    ao = Image.fromarray(np.vstack(strip)).resize((PANEL, PANEL))
+    ao = Image.fromarray(mosaic(folder, "ao", manifest["ao"], "L")).resize((PANEL, PANEL))
     sat = Image.open(folder / manifest["sat"]["lo"]).convert("RGB").resize((PANEL, PANEL))
 
     sheet = Image.new("RGB", (PANEL * 5 + 40, PANEL + 20), "white")

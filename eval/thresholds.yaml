@@ -16,6 +16,7 @@ perf:
   phone_lite_fps_median_min: 28
   first_view_mb_max: 3
   time_to_first_building_s_max: 2.5
+  walled_city_view_mb_max: 12     # docs/05 section 15: Walled City view fully loaded
 
 ui:
   i18n_key_coverage: 1.0

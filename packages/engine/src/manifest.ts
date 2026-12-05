@@ -47,7 +47,8 @@ export interface Manifest {
   quantum: number;
   zmin: number;
   zstep: number;
-  height: { file: string; res: number; w: number; h: number };
+  /** 20 m heights in one tile per chunk (h_{i}_{j}.png), and an 80 m raster for first paint. */
+  height: { lo: string; lo_res: number; res: number; w: number; h: number; tile: number; nx: number; ny: number };
   masks: { res: number; tile: number; nx: number; ny: number };
   ao: { res: number; tile: number; nx: number; ny: number };
   sat: { res: number; tile: number; nx: number; ny: number; lo: string; lo_res: number };
@@ -72,13 +73,26 @@ export interface Manifest {
   lonlat: LonLatPolynomial;
   files: { labels: string; boundaries: string; landmarks: string; metro: string; water: string };
   sun_date: string;
+  sun: { date: string; lat: number; lon: number; presets: { sunrise_offset_min: number; golden_hour_offset_min: number; night: string } };
+  /** Drawing values from config/city.yaml (floor height for facades, the ladder's defaults). */
+  buildings?: { floor_height_m: number; default_height_m: { small: number; other: number }; wall_skirt_m: number };
+  /** Generated trains: headway and dwell, assumptions from config (docs/05 section 11). */
+  metro_service?: { headway_min: { peak: number; off_peak: number }; dwell_s: number | null; is_assumption: boolean };
+  /** The About panel's text in English and Hindi, numbers filled in by the bake (config/about.yaml). */
+  about: { about: AboutText; real: AboutText[]; generated: AboutText[]; limits: AboutText[] };
   imagery_dates: string[];
   quality_tiers: Record<'lite' | 'low' | 'medium' | 'high' | 'ultra', QualityTierConfig>;
   budgets: Record<string, number | number[]>;
   sources: string[];
   limits: string[];
   generated: string[];
-  build: { git_sha: string; built_at: string; overture_release: string };
+  build: { git_sha: string; built_at: string; overture_release: string; osm_data_as_of?: string | null };
+  credits?: { text: string }[];
+}
+
+export interface AboutText {
+  en: string;
+  hi: string;
 }
 
 export interface SceneRef {

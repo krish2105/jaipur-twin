@@ -269,3 +269,75 @@ TypeScript decoder and grid maths are tested against them.
 **#60 The phone figure is an emulation.** The probe runs a 390 x 844 touch viewport with the CPU
 slowed 4x on this Mac's GPU. It is not a mid-range phone, and every report says so (STATUS proposed
 change 4 stays open).
+
+## Phase 4 (6 Dec 2026)
+
+**#61 Terrain arrives in two steps; height, masks and AO are tiled per chunk.** The first view
+cost 5.07 MB before the first frame on a production build at 20 Mbit/s (the whole 20 m height
+raster and the region rasters loaded first). Now the first paint takes `height_lo.png` (DETAIL at
+80 m, 0.2 MB), `sat_lo.jpg` and `far.bin`; the 20 m heights (`h_{cx}_{cy}.png`), masks and AO
+come one 4 km chunk at a time near the camera, nearest first; the region rasters load after the
+first view. AO moved from 6 m to 8 m so a 4 km tile is a whole number of pixels; the region
+height from 80 m to 240 m, the spacing of its mesh. Re-encoding the old raster could not reach the
+budget (lossless WebP 1.57 MB, a 0.5 m step 1.18 MB).
+
+**#62 The "first view" budget is the first paint.** docs/05 section 15 says "app + manifest +
+first paint data": measured to the first frame that draws terrain and the far skyline. The
+Walled City view fully loaded is the separate 12 MB budget, now in `eval/thresholds.yaml`. Both
+are measured on the production build behind a 20 Mbit/s, 40 ms link with gzip for `.js`, `.css`,
+`.json` and `.bin` (`apps/web/scripts/serve.mjs`, docs/15 section 1), cold cache.
+
+**#63 Until the first building is on screen, at most two chunk files are in flight.** On a slow
+link four parallel requests share the line and all finish late; two gets the nearest chunk in
+first. Four again afterwards.
+
+**#64 One light model for every material, driven by the sun.** The NOAA solar equations give the
+sun for the manifest's date and the slider's IST time; sunrise, sunset and solar noon match the
+published almanac for Jaipur within 3 minutes on three dates (`config/city.yaml sun.almanac`,
+timeanddate.com, tested). Sky, haze, sun colour, ambient and exposure are keyframed by sun
+elevation (`look.ts`). Haze is integrated along each view ray with height, in every material.
+ACES tone mapping is applied in every material on every tier (it costs nothing there); at
+night on High and Ultra the scene renders to a half-float target for bloom and is tone-mapped
+once in the output pass.
+
+**#65 The time slider changes the hour, not the date.** The sun date stays the manifest's
+`sun_date` (Makar Sankranti 2027, #14). The Diwali preset only moves the clock to 75 minutes after
+sunset; About says so.
+
+**#66 Default opening time: the Golden hour preset.** A deep link with a time (`#...,HHMM,layers`)
+overrides it.
+
+**#67 Hero landmarks are built in code, not Blender.** The Blender connector was not used. Each
+model is generated at load time from the landmark's mapped outline in `landmarks.json`, so a
+re-bake moves it with the map, no binary model is committed, and the triangle count is a test
+(all under 20,000). Gates, Hawa Mahal, Jal Mahal, Albert Hall, Birla Mandir and the stadium
+*replace* the extruded buildings under their outline (dropped in the chunk worker); the City Palace,
+Jantar Mantar and Amer Fort compounds keep their real buildings, drawn with the heritage facade,
+and gain a battlemented wall along the outline. Heights come from the tallest building the height
+ladder put on the outline; when that is only the ladder's 3.2 or 6.4 m default, a drawing height
+is used. Landmarks with no mapped outline (Chandpole Gate, Jaigarh, Nahargarh) get no model; About
+lists them.
+
+**#68 The Walled City pink wash is built but shows nothing.** The shader tints buildings that the
+bake flags as inside the Walled City outline; with no sourced outline (#44, proposed change 11)
+none is flagged. The Diwali lights and the kites use the mapped bazaar points instead of an
+outline.
+
+**#69 Metro as mapped, proposed lines not drawn.** Operational elevated track gets a generated
+viaduct (12 m deck, piers every 32 m), at-grade a track line, underground a dashed line; under
+construction is a dashed orange line with a tag; proposed is only counted in About. Stations
+mapped twice within 60 m are drawn once. Trains: four cars, one per headway from
+`config/network.yaml` (an assumption), carried in the manifest as `metro_service`.
+
+**#70 Trees from the land-cover mask, placed in the worker.** A jittered 7 m grid per tile; a
+candidate whose trunk or 2 m crown touches a footprint is dropped in the chunk worker, which holds
+the footprints; the main thread keeps those over the WorldCover tree class at the tier's share.
+
+**#71 Shadows: one RGBA8 depth map, re-rendered only when needed.** 2048 at High, 4096 at Ultra,
+fitted to the facade radius around the view target and snapped to whole texels. Depth is packed
+into colour so every WebGL 2 device can render it. Re-rendered when the sun moves, the target moves
+over 5 % of the radius, or tiles or models arrive. Draped solids (walls) do not cast.
+
+**#72 About text lives in `config/about.yaml`, in English and Hindi.** The bake fills each
+placeholder with its own numbers and writes both languages into `manifest.about`; the panel only
+displays them. The Hindi needs a native reviewer before public use.

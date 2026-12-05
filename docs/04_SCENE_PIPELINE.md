@@ -69,13 +69,18 @@ All rasters are aligned to the grid and tiled so no texture exceeds 2048 px on a
 
 | File | Resolution | Tiling | Encoding |
 |---|---|---|---|
-| `height.png` | 20 m | 1 × 1 (1800 × 1800) | Elevation packed in two 8-bit channels: `v = round((elev − zmin) / 0.1)`, `R = v >> 8`, `G = v & 255`. `zmin` in the manifest |
-| `masks_{i}_{j}.png` | 10 m | 3 × 3 tiles of 1200 px | RGB, no alpha: R water, G tree cover, B paved / road |
-| `ao_{i}_{j}.png` | 6 m | 3 × 3 tiles of 2000 px | 8-bit grey: ambient occlusion of the ground from building heights |
+| `h_{i}_{j}.png` | 20 m | 9 × 9 tiles of 200 px, one per chunk (Phase 4) | Elevation packed in two 8-bit channels: `v = round((elev − zmin) / 0.1)`, `R = v >> 8`, `G = v & 255`. `zmin` in the manifest |
+| `height_lo.png` | 80 m | 1 × 1 (450 × 450) | As above: the first paint, mean of the 20 m values (Phase 4) |
+| `masks_{i}_{j}.png` | 10 m | 9 × 9 tiles of 400 px, one per chunk (Phase 4) | RGB, no alpha: R water, G tree cover, B paved / road |
+| `ao_{i}_{j}.png` | 8 m (was 6) | 9 × 9 tiles of 500 px, one per chunk (Phase 4) | 8-bit grey: ambient occlusion of the ground from building heights |
 | `sat_{i}_{j}.jpg` | 10 m | 3 × 3 tiles of 1200 px | JPEG quality 85, sRGB |
 | `sat_lo.jpg` | 40 m | 1 × 1 (900 × 900) | First-paint ground |
-| `region_h.png` | 80 m | 1 × 1 (1350 × 1350) | As `height.png` |
-| `region_sat.jpg` | 60 m | 1 × 1 (1800 × 1800) | JPEG quality 80 |
+| `region_h.png` | 240 m (was 80) | 1 × 1 (450 × 450) | As the height tiles; loaded after the first view |
+| `region_sat.jpg` | 60 m | 1 × 1 (1800 × 1800) | JPEG quality 80; loaded after the first view |
+
+Phase 4 changed the tiling so the first view loads only what it draws (`docs/14` #61): the
+manifest's `height` block names `lo`, `lo_res`, `tile`, `nx`, `ny`; `masks` and `ao` give their
+per-chunk `tile` size. The single `height.png` is no longer written.
 
 Notes that save a day of debugging:
 - **Do not use 16-bit PNG for elevation.** Browsers hand 8-bit data to canvas and WebGL. Pack into two
@@ -208,7 +213,7 @@ north. The full rule is in the docstring of `build_landmarks.py`.
   "extent": [-18000, -18000, 18000, 18000],
   "chunk": 4000, "tile": 1000, "ncx": 9, "ncy": 9, "chunkExt": "bin",
   "zmin": 0, "zstep": 0.1,
-  "height": { "file": "height.png", "res": 20, "w": 1800, "h": 1800 },
+  "height": { "lo": "height_lo.png", "lo_res": 80, "res": 20, "w": 1800, "h": 1800, "tile": 200, "nx": 9, "ny": 9 },
   "masks": { "res": 10, "tile": 1200, "nx": 3, "ny": 3 },
   "ao":    { "res": 6,  "tile": 2000, "nx": 3, "ny": 3 },
   "sat":   { "res": 10, "tile": 1200, "nx": 3, "ny": 3, "lo": "sat_lo.jpg" },

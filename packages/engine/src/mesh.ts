@@ -6,7 +6,9 @@
  *   position  3 x i16  planar units of the tile's quantum (x, z from the tile's south-west
  *                      corner, scene axes) and y in decimetres above the tile's `yMinDm`
  *   aN        2 x i8   wall normal x, z scaled to 127; a roof vertex carries (0, 0)
- *   aU        u16      distance along the wall edge, decimetres (for facade bays, Phase 4)
+ *   aU        u16      distance along the wall edge in decimetres (15 bits, for facade bays);
+ *                      the high bit marks the wall's top edge, so the shader knows the height
+ *                      above the base
  *   aB        u16      building index inside the tile
  * Data texture, RGBA8, two texels a building: (roof r, g, b, flags), (height lo, height hi,
  * seed, class).
@@ -18,6 +20,11 @@ import { CLASS_SHIFT, rgb565ToRgb, type TileBuildings } from './jtc1';
 export const DATA_WIDTH = 1024;
 /** Walls run this far below the base so nothing floats on a slope (config wall_skirt_m = 3). */
 export const DEFAULT_SKIRT_DM = 30;
+/** aU: the top edge of a wall carries this bit; the rest is the distance along the edge. */
+export const TOP_BIT = 0x8000;
+export const ALONG_MAX_DM = 0x7fff;
+/** manifest.building_classes: other, residential, commercial, industrial, civic, religious, heritage. */
+export const HERITAGE_CLASS = 6;
 
 export interface TileMesh {
   n: number;
@@ -44,11 +51,19 @@ export function seedOf(tileKey: number, index: number): number {
   return (h ^ (h >>> 16)) & 255;
 }
 
+/** Per-building changes from the landmark pass (landmarks.ts): drop a building under a hero
+ * model, or restyle it as heritage inside a landmark compound. */
+export interface MeshOptions {
+  hidden?: Uint8Array;
+  heritage?: Uint8Array;
+}
+
 export function buildTileMesh(
   tile: TileBuildings,
   quantumCm: number,
   tileKey = 0,
   skirtDm = DEFAULT_SKIRT_DM,
+  options: MeshOptions = {},
 ): TileMesh {
   const { n } = tile;
   const dmPerUnit = quantumCm / 10;
@@ -82,6 +97,12 @@ export function buildTileMesh(
   let c = 0; // next coordinate pair in tile.coords
   const coords = tile.coords;
   for (let i = 0; i < n; i++) {
+    if (options.hidden?.[i]) {
+      const rings = tile.ringCount[i] ?? 1;
+      for (let k = 0; k < rings; k++) c += (tile.ringLength[ring + k] ?? 0) * 2;
+      ring += rings;
+      continue;
+    }
     const bottom = (tile.baseDm[i] ?? 0) - skirtDm - yMinDm;
     const top = (tile.baseDm[i] ?? 0) + (tile.heightDm[i] ?? 0) - yMinDm;
     const rings = tile.ringCount[i] ?? 1;
@@ -106,12 +127,12 @@ export function buildTileMesh(
         // Outward normal when the solid lies to the left walking the ring seen from above.
         const nx = len > 0 ? Math.round((-dz / len) * 127) : 0;
         const nz = len > 0 ? Math.round((dx / len) * 127) : 0;
-        const alongEnd = Math.min(65535, Math.round(len * dmPerUnit));
+        const alongEnd = Math.min(ALONG_MAX_DM, Math.round(len * dmPerUnit));
         const quad: [number, number, number, number][] = [
           [ax, bottom, az, 0],
           [bx, bottom, bz, alongEnd],
-          [bx, top, bz, alongEnd],
-          [ax, top, az, 0],
+          [bx, top, bz, alongEnd | TOP_BIT],
+          [ax, top, az, TOP_BIT],
         ];
         for (const [x, y, z, u] of quad) {
           position[v * 3] = x;
@@ -166,7 +187,8 @@ export function buildTileMesh(
     ring += rings;
   }
 
-  const index = vertexCount > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+  const used = v;
+  const index = used > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   const dataHeight = Math.max(1, Math.ceil((2 * n) / DATA_WIDTH));
   const data = new Uint8Array(DATA_WIDTH * dataHeight * 4);
   for (let i = 0; i < n; i++) {
@@ -181,14 +203,14 @@ export function buildTileMesh(
     data[o + 4] = height & 255;
     data[o + 5] = height >> 8;
     data[o + 6] = seedOf(tileKey, i);
-    data[o + 7] = (flags >> CLASS_SHIFT) & 7;
+    data[o + 7] = options.heritage?.[i] ? HERITAGE_CLASS : (flags >> CLASS_SHIFT) & 7;
   }
   return {
     n,
-    position,
-    normal,
-    along,
-    building,
+    position: position.subarray(0, used * 3),
+    normal: normal.subarray(0, used * 2),
+    along: along.subarray(0, used),
+    building: building.subarray(0, used),
     index,
     data,
     dataWidth: DATA_WIDTH,

@@ -85,7 +85,7 @@ packages/engine/          three.js engine: streaming, terrain, buildings, sky, l
 scripts/scene/            fetch_*.py, build_*.py, validate_scene.py
 scripts/                  synth.py, build_network.py, snapshot, report_metrics.py
 config/                   city.yaml, landmarks.yaml, pois.yaml, realism.yaml, events.yaml, network.yaml,
-                          interventions.yaml, agents.yaml
+                          interventions.yaml, agents.yaml, about.yaml (About panel text, EN + HI)
 .claude/                  settings.json (no attribution), skills/city-twin-realism/
 data/raw|interim|processed|synthetic|demo_cache
 eval/                     gold/, suites/, results/, gate.py, thresholds.yaml

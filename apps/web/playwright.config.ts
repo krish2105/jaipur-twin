@@ -16,10 +16,19 @@ export default defineConfig({
     headless: true,
     launchOptions: { args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] },
   },
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'npm run dev',
+      url: 'http://localhost:5173',
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
+    {
+      // The production build behind a 20 Mbit/s link (first view and time to first building).
+      command: 'npm run build && node scripts/serve.mjs --port 4173 --mbit 20 --latency-ms 40',
+      url: 'http://localhost:4173',
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
 });
