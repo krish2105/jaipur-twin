@@ -101,3 +101,9 @@ connection for Phase 1 (data download). Everything after Phase 2 can run offline
 - Mumbai 3D is an inspiration, not a source. Do not copy its code, shaders, data files or landmark models.
 - People, vehicles and rain are generated. No real individuals, logos or number plates. No scraped
   reviews, ratings or photos on place cards.
+
+## Licence
+
+Code and documents: MIT, see `LICENSE`. Map, terrain, imagery and height data are not part of this
+repo and keep their own licences (ODbL for OpenStreetMap-derived data, CC BY 4.0 and Copernicus terms
+for others): see `docs/12_RISKS_AND_INTEGRITY.md` and, after `make fetch`, `data/raw/MANIFEST.md`.

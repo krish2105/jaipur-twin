@@ -110,7 +110,7 @@ another machine starts with no data and downloads everything.
 
 ## Open questions for the owner
 1. Both layers, or the 3D city only? (The kit assumes both; Phases 0–4R alone give the city.)
-2. Licence for the public repo? None is set, which means all rights reserved.
+2. ~~Licence for the public repo?~~ Decided 5 Dec 2026: MIT (`LICENSE`, `docs/14` #37).
 3. Is there an Indian entity or Rajasthan-based partner for the government route (`docs/17` section 6)?
 4. Will anyone capture hero landmarks for L3 realism, and with whose permission?
 5. Who is the native Hindi reviewer?

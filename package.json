@@ -2,6 +2,7 @@
   "name": "jaipur-twin",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Open-data 3D model of Jaipur with an event crowd-and-mobility planner",
   "engines": {

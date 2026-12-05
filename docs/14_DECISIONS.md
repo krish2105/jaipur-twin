@@ -145,3 +145,8 @@ headway and service hours against (`config/network.yaml`).
 
 **#36 `make fetch` reports a failed source and carries on.** Exit status 1 if any step failed; the
 manifest and inventory are still written for what arrived, and the inventory names missing inputs.
+
+**#37 MIT licence (owner's choice, 5 Dec 2026).** Replaces #21. Covers this project's code and
+documents. It does not relicense third-party data: OpenStreetMap and Overture stay ODbL and their
+own terms, and credits follow `docs/12`. Baked scene files derived from ODbL data carry ODbL duties
+whatever the code licence says: settle how scenes are published before Phase 2 ships one.

@@ -112,8 +112,8 @@ and have the agents use structured outputs, not forced tool calls, which it also
 - Check before every push: `git log -5 --format='%an <%ae>%n%B'` should show only the owner and no
   trailer lines.
 - `data/raw/`, `.env` and anything over 25 MiB never go into the repo (`.gitignore` covers the first two).
-- No licence file is present. Until the owner adds one, others may read the repo but have no right to
-  reuse it. Decide before inviting contributors.
+- Licence: MIT (`LICENSE`), for this project's code and documents. Third-party data keeps its own
+  licence (`docs/12`, `data/raw/MANIFEST.md`), and the unlicensed GTFS feeds are never redistributed.
 
 ## 7. Using a different Claude account or another assistant
 - **Claude Code:** clone the repo and start as in section 2. `CLAUDE.md` loads automatically and the
