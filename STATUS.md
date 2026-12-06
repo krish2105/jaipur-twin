@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 6 December 2026 (Phase 4 finished; Phase 4R Sessions A and B finished).
+Last updated: 6 December 2026 (Phase 4R finished; Phase 5 finished).
 Update this file at the end of every working session.
 
 ## Summary
@@ -15,7 +15,10 @@ wet streets, 21,361 clickable places with cards and search, clickable roads, bri
 bridge decks with piers and parapets. **Phase 4R Session B is done:** generated vehicles in the
 configured mix (parked along the bazaars), people with umbrellas in rain, metro station models and
 trains that stop at stations, and a street-level look-around with a mini-map and watermarked 360°
-image export. Next: Phase 5 (network, forecast, simulator).
+image export. **Phase 5 is done:** the EventFlow network (106 nodes snapped to named map features),
+a labelled synthetic demand panel, the background forecast with event overlay, the 15-minute
+simulator with the nine interventions, ranking, break point and the v1 API. Next: Phase 6 (the
+agent team).
 
 **Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `25bf7492b1`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
@@ -35,11 +38,50 @@ emulation; the Hindi text needs a native reviewer.
 | 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Done** (5 Dec 2026; phone figure emulated; first-view gap closed in Phase 4) |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | **Done** (6 Dec 2026; pink wash waits for an outline; phone emulated) |
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | **Done** (6 Dec 2026; buses wait for a licensed feed, #78; phone emulated) |
-| 5 | Network, forecast, simulator | API with tested invariants | Not started |
+| 5 | Network, forecast, simulator | API with tested invariants | **Done** (6 Dec 2026; demand synthetic, no bus stops, #78) |
 | 6 | Agent team | Verified plans, red-team and safety gates | Not started |
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 5 in detail
+Code: `scripts/build_network.py`, `scripts/synth.py`, `scripts/write_contract.py`;
+`apps/api/jaipurtwin/` (`network`, `demand`, `forecast`, `overlay`, `simulate`, `interventions`,
+`rank`, `settings`, `bins`, `main`); `eval/suites/` (`simulator`, `forecast`); config:
+`config/demand.yaml` (new), node names, zones and geometry assumptions in `config/network.yaml`.
+Contract: `contract/openapi.json`. Examples: `docs/API_EXAMPLES.md`. Decisions #91-#98.
+
+### Acceptance (MASTER_BUILD_PROMPT Phase 5)
+| Check | Result |
+|---|---|
+| pytest green | **Pass.** 140 Python tests (14 simulator tests with hypothesis properties, 13 network, forecast and API tests), engine 110, web 20 |
+| `eval/results/forecast_<ts>.json` | **Written** (`forecast_20261206-1721.json`). Test week: MASE 0.68 (seasonal-naive 0.92), sMAPE 11.0 %, 80 % coverage 0.73; LightGBM 0.70, so not served. Event days (8 Nov 2026, 14 Jan 2027) reported separately. Synthetic: validates the method, not the city |
+| `eval/results/simulator_<ts>.json` | **Written** (`simulator_20261206-1720.json`). Conservation, no-op equality, monotonicity, bounds and determinism all 1.0 over 60 seeded scenarios on the built network |
+| curl examples in `docs/API_EXAMPLES.md` work | **Pass.** Every example run against `make api` on 6 Dec 2026; outputs recorded in the file |
+| JLF 2027 Day 1 baseline has a node over the comfort line, or say why not | **Yes, but not a pedestrian one.** Over the line: four Tonk Road links (volume up to 1.65 times capacity) and the Clarks Amer car park (no parking is mapped there, so all event cars overflow). The venue gate stays at level of service B (peak density 0.33 per m2): with an assumed 12 m gate it passes 10,800 people per 15 minutes, far above the 2,500 a quarter-hour peak of 40,000 (assumed) visitors |
+| Gate | scene and simulator **pass**; forecast, perf and ui (advisory) pass; agents, orchestration, critic, redteam and safety have no results until Phase 6 |
+
+### What the data showed
+- The network: 11 stations, 5 gates, 2 squares, 9 bazaar streets (none long enough past a square
+  to split), 6 venues, 4 car parks, 69 road links from 10 corridors; 64 walk, 87 road and 10
+  transit links. Four configured names are not in the map (#91).
+- The panel: 106 nodes x 181 days x 96 bins = 1,841,856 rows, all `is_synthetic = true`. Scaling
+  error before scaling: metro -2.9 %, Amer Fort +33 % (#97).
+- Baselines: Diwali evening (150,000 assumed visitors) puts Johari, Chaura Rasta, Kishanpole and
+  Chandpol bazaars over the comfort line (peak 2.6 people per m2); the Teej procession (50,000
+  assumed) reaches 4.4 per m2 at Chaugan, above the 4.0 danger line; an IPL night strands metro
+  riders after the assumed 22:00 closing.
+
+### Remaining work (Phase 5)
+1. **Demand is synthetic.** Nothing here describes the real city until a real source replaces the
+   panel (docs/07 section 7.10: JMRC station entries, junction counts, monument gate counts).
+2. **No bus stops or routes** (no licensed feed, #78); bus riders reach venues directly.
+3. **Event traffic is spread by distance**, not routed from origin zones (#93).
+4. **Car park capacities are assumptions** from mapped points (#94); Clarks Amer has none mapped.
+5. **Road calibration to the TomTom rush-hour speed (17.5 km/h) is not done**: the free speed and
+   BPR parameters are assumptions; the gap is not yet reported.
+6. Every capacity parameter marked `verify: true` in `config/network.yaml` needs checking against
+   its primary reference before a public claim.
 
 ## Phase 4R Session B in detail
 Code: `packages/engine/src/` (new: `vehicles`, `people`, `slots`, `street`, `panorama`; changed:
@@ -385,3 +427,4 @@ Notes for the owner's machine:
 | 2026-12-06 | Phase 4 finished: first view cut from 5.07 MB to 0.97 MB and first building to 1.92 s at 20 Mbit/s (per-chunk raster tiles, scene re-baked as 0ee2c40de5); sun, sky, facades, shadows, water, roads, trees, traffic, metro and trains, walls, 13 landmark models, labels, layers, date presets, About from the manifest in English and Hindi; acceptance checks run with `make ui-test` |
 | 2026-12-06 | Phase 4R Session A finished: weather presets with 8 s cross-fades, wetness, puddles, ripples, rain streaks, cloud layer and cloud shadows, reactions; 21,361 places with icons, two-step cards, search and building highlight; clickable roads, bridges, landmarks and stations by GPU picking; bridge decks, parapets and piers; scene re-baked as 4304d7c2d9; Session A acceptance passed |
 | 2026-12-06 | Phase 4R Session B finished: generated vehicles in the configured mix with parked ones along the bazaars, people with a baked vertex-animation figure and umbrellas in rain, metro station models and trains that dwell 30 s both ways, street-level look-around with mini-map, opt-in motion sensor and watermarked 4096 x 2048 image export, About lines; scene re-baked as 25bf7492b1; Session B acceptance passed |
+| 2026-12-06 | Phase 5 finished: network of 106 nodes snapped by name (four names not in the map, listed); labelled synthetic panel scaled to the two sourced totals; background forecast and event overlay; 15-minute simulator with nine interventions, ranking and break point; v1 API with contract and curl examples; simulator invariants 1.0, forecast MASE 0.68 on synthetic data |

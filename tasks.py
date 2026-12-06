@@ -44,12 +44,12 @@ def install_commands() -> tuple[tuple[str, ...], ...]:
     """uv when present (uses uv.lock), else a plain venv with pip."""
     if shutil.which("uv"):
         python_steps: tuple[tuple[str, ...], ...] = (
-            ("uv", "sync", "--extra", "dev", "--extra", "scene"),
+            ("uv", "sync", "--extra", "dev", "--extra", "scene", "--extra", "model"),
         )
     else:
         python_steps = (
             (sys.executable, "-m", "venv", ".venv"),
-            ("{py}", "-m", "pip", "install", "-e", ".[dev,scene]"),
+            ("{py}", "-m", "pip", "install", "-e", ".[dev,scene,model]"),
         )
     return (*python_steps, ("{npm}", "install"))
 
@@ -76,7 +76,10 @@ TASKS: dict[str, Task] = {
         "Production build of the web app",
         (("{npm}", "run", "build", "--workspace", "@jaipur-twin/web"),),
     ),
-    "synth": Task("Generate labelled synthetic demand", phase="5"),
+    "synth": Task(
+        "Build the EventFlow network from the map, then the labelled synthetic demand panel",
+        (("{py}", "-m", "scripts.build_network"), ("{py}", "-m", "scripts.synth")),
+    ),
     "api": Task(
         "FastAPI on port 8000",
         (
@@ -93,8 +96,21 @@ TASKS: dict[str, Task] = {
             ),
         ),
     ),
-    "eval": Task("Run every eval suite", phase="5 to 8"),
-    "eval-fast": Task("Run the fast eval suites", phase="5 to 8"),
+    "eval": Task(
+        "Run every eval suite (simulator, forecast with the LightGBM backtest), then the gate",
+        (
+            ("{py}", "-m", "eval.suites.simulator"),
+            ("{py}", "-m", "eval.suites.forecast"),
+            ("{py}", "-m", "eval.gate"),
+        ),
+    ),
+    "eval-fast": Task(
+        "Run the fast eval suites (simulator, forecast without LightGBM)",
+        (
+            ("{py}", "-m", "eval.suites.simulator", "--cases", "20"),
+            ("{py}", "-m", "eval.suites.forecast", "--no-lgbm"),
+        ),
+    ),
     "ui-test": Task(
         "Playwright probe: fps, memory, payload, screenshots -> eval/results/ui/ (needs Chrome)",
         (("{npm}", "run", "ui-test", "--workspace", "@jaipur-twin/web"),),

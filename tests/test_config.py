@@ -13,6 +13,7 @@ CONFIG_FILES = [
     "about",
     "agents",
     "city",
+    "demand",
     "events",
     "interventions",
     "landmarks",
@@ -116,11 +117,6 @@ def test_there_are_nine_interventions_owned_by_the_four_specialists() -> None:
     }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="config/interventions.yaml names zones johari_axis and tripolia_axis that "
-    "config/network.yaml does not define yet (proposed change, Phase 0 report)",
-)
 def test_pedestrianise_zones_are_defined_in_the_network() -> None:
     zones = load("interventions")["interventions"]["pedestrianise_zone"]["params"]["zone"]["enum"]
     assert set(zones) <= set(load("network")["zones"])

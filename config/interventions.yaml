@@ -90,11 +90,12 @@ interventions:
   junction_diversion:
     specialist: traffic
     params:
-      junction: { type: junction_id }
-      diverted_movements: { type: movements }
+      junction: { type: node_id, kind: road_link }      # the road link at the junction
+      diverted_movements: { enum: [all, through, right_turns] }
       from: { type: time }
       to:   { type: time }
     bounds: { max_junctions_per_plan: 6, max_duration_min: 240 }
+    effect: { movement_share: { all: 1.0, through: 0.6, right_turns: 0.25 } }   # ASSUMPTION: share of the link's volume diverted
     cost: { fixed: 2, per_hour: 1 }
     precedent: "Staged diversions as the Teej procession advances (reported)"
 

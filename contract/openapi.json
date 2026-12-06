@@ -1,0 +1,761 @@
+{
+ "components": {
+  "schemas": {
+   "BreakpointRequest": {
+    "properties": {
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     },
+     "max_attendance": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Attendance"
+     },
+     "window": {
+      "default": [
+       "06:00",
+       "24:00"
+      ],
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Window",
+      "type": "array"
+     }
+    },
+    "required": [
+     "event_id"
+    ],
+    "title": "BreakpointRequest",
+    "type": "object"
+   },
+   "Decision": {
+    "properties": {
+     "by": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "By",
+      "type": "string"
+     },
+     "decision": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Note",
+      "type": "string"
+     },
+     "option": {
+      "title": "Option",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "option",
+     "decision",
+     "by"
+    ],
+    "title": "Decision",
+    "type": "object"
+   },
+   "ForecastRequest": {
+    "properties": {
+     "attendance": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attendance"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "YYYY-MM-DD; defaults to the event's date",
+      "title": "Date"
+     },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
+     },
+     "nodes": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nodes"
+     },
+     "window": {
+      "default": [
+       "06:00",
+       "24:00"
+      ],
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Window",
+      "type": "array"
+     }
+    },
+    "title": "ForecastRequest",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "Health": {
+    "properties": {
+     "contract_version": {
+      "default": "v1",
+      "title": "Contract Version",
+      "type": "string"
+     },
+     "demo_mode": {
+      "enum": [
+       "offline",
+       "live"
+      ],
+      "title": "Demo Mode",
+      "type": "string"
+     },
+     "engine_mode": {
+      "enum": [
+       "graph",
+       "seq"
+      ],
+      "title": "Engine Mode",
+      "type": "string"
+     },
+     "is_synthetic": {
+      "default": false,
+      "title": "Is Synthetic",
+      "type": "boolean"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     }
+    },
+    "required": [
+     "ok",
+     "engine_mode",
+     "demo_mode"
+    ],
+    "title": "Health",
+    "type": "object"
+   },
+   "Intervention": {
+    "properties": {
+     "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "Intervention",
+    "type": "object"
+   },
+   "Payload": {
+    "description": "A tool's answer: `source` says which tool and run produced every number in it.",
+    "properties": {
+     "contract_version": {
+      "default": "v1",
+      "title": "Contract Version",
+      "type": "string"
+     },
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     },
+     "is_synthetic": {
+      "default": false,
+      "title": "Is Synthetic",
+      "type": "boolean"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "data"
+    ],
+    "title": "Payload",
+    "type": "object"
+   },
+   "RankOption": {
+    "properties": {
+     "interventions": {
+      "items": {
+       "$ref": "#/components/schemas/Intervention"
+      },
+      "title": "Interventions",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "interventions"
+    ],
+    "title": "RankOption",
+    "type": "object"
+   },
+   "RankRequest": {
+    "properties": {
+     "attendance": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attendance"
+     },
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/RankOption"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Options",
+      "type": "array"
+     },
+     "window": {
+      "default": [
+       "06:00",
+       "24:00"
+      ],
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Window",
+      "type": "array"
+     }
+    },
+    "required": [
+     "event_id",
+     "options"
+    ],
+    "title": "RankRequest",
+    "type": "object"
+   },
+   "SimulateRequest": {
+    "properties": {
+     "attendance": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attendance"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "detail": {
+      "default": "full",
+      "enum": [
+       "summary",
+       "full"
+      ],
+      "title": "Detail",
+      "type": "string"
+     },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
+     },
+     "interventions": {
+      "items": {
+       "$ref": "#/components/schemas/Intervention"
+      },
+      "title": "Interventions",
+      "type": "array"
+     },
+     "window": {
+      "default": [
+       "06:00",
+       "24:00"
+      ],
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Window",
+      "type": "array"
+     }
+    },
+    "title": "SimulateRequest",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "Jaipur Twin EventFlow API",
+  "version": "v1"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/breakpoint": {
+   "post": {
+    "operationId": "breakpoint_endpoint_breakpoint_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BreakpointRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Breakpoint Endpoint"
+   }
+  },
+  "/decisions": {
+   "get": {
+    "operationId": "list_decisions_decisions_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Decisions"
+   },
+   "post": {
+    "description": "Approvals and rejections, append-only (CLAUDE.md rule 4: nothing applies without Approve).",
+    "operationId": "add_decision_decisions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Decision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Decision"
+   }
+  },
+  "/events": {
+   "get": {
+    "operationId": "events_events_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Events"
+   }
+  },
+  "/evidence": {
+   "get": {
+    "description": "The newest eval results per suite and where the data came from.",
+    "operationId": "evidence_evidence_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Evidence"
+   }
+  },
+  "/forecast": {
+   "post": {
+    "operationId": "forecast_forecast_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForecastRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Forecast"
+   }
+  },
+  "/healthz": {
+   "get": {
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Healthz"
+   }
+  },
+  "/nodes": {
+   "get": {
+    "operationId": "nodes_nodes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Nodes"
+   }
+  },
+  "/rank": {
+   "post": {
+    "operationId": "rank_endpoint_rank_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RankRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rank Endpoint"
+   }
+  },
+  "/simulate": {
+   "post": {
+    "operationId": "simulate_endpoint_simulate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimulateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Simulate Endpoint"
+   }
+  }
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "suite": "synth",
+ "git_sha": "cd58818",
+ "timestamp": "2026-12-06T17:07:34+05:30",
+ "models": [],
+ "dataset_version": "synth-v1",
+ "config_hash": "088adf12635a",
+ "is_synthetic": true,
+ "metrics": {
+  "metro_daily_boardings": {
+   "target": 60000,
+   "source_url": "https://metrorailnews.in/projects/jaipur-metro/",
+   "before_scaling": 58260,
+   "error_before_pct": -2.9,
+   "scale_factor": 1.0299,
+   "after_scaling": 60000
+  },
+  "amer_fort_daily_visits": {
+   "target": 6270,
+   "source_url": "https://www.dailyrajasthannews.com/2026/05/chief-secretary-v-srinivas-inspects.html",
+   "before_scaling": 8338,
+   "error_before_pct": 32.97,
+   "scale_factor": 0.752,
+   "after_scaling": 6270,
+   "note": "Scaled over days without events in the panel period (September to February, mostly tourist season); the source figure is a yearly average."
+  }
+ },
+ "n": 1841856,
+ "split": "all",
+ "nodes": 106,
+ "days": 181,
+ "event_days": {
+  "2026-11-08": [
+   "diwali2026_evening"
+  ],
+  "2026-12-27": [
+   "amer_peak_day"
+  ],
+  "2027-01-14": [
+   "jlf2027_d1",
+   "makar_sankranti_2027"
+  ]
+ }
+}

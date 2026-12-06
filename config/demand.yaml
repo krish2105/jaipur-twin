@@ -1,0 +1,77 @@
+# Synthetic background demand (docs/07 section 7.2), written by `make synth` into data/synthetic/.
+# There is no open hourly ridership or footfall feed for Jaipur, so EVERY ROW IS SYNTHETIC
+# (is_synthetic = true). Every number below is an ASSUMPTION unless it carries a source_url; only
+# the two scaling targets (metro ridership, Amer Fort visits) are sourced, and the scaling error is
+# reported in eval/results/synth_<ts>.json.
+
+dataset_version: "synth-v1"
+seed: 20261206
+period: { start: "2026-09-01", end: "2027-02-28" }   # whole days, 15-minute bins, Asia/Kolkata
+
+# People (pedestrian nodes, boardings at stations, vehicles at parking) or PCU (road links) per
+# typical weekday through a node. ASSUMPTIONS.
+daily_weekday:
+  gate: 25000
+  chaupar: 40000
+  bazaar_segment: 30000
+  parking_turnover_per_space: 2.5    # cars a day per mapped space (lots x spaces per lot, config/network.yaml)
+  venue_gate: { default: 500, hawa_mahal: 4000, city_palace: 3000 }
+  road_link_pcu_per_lane: { primary: 6000, trunk: 7000, secondary: 4500, default: 5000 }
+
+# Sourced scaling targets: the synthetic totals are scaled to these, nothing else is calibrated.
+scale_to:
+  metro_daily_boardings:
+    value: 60000
+    period: "2026, approximate"
+    source_url: "https://metrorailnews.in/projects/jaipur-metro/"
+  amer_fort_daily_visits:
+    value: 6270
+    period: "2026, reported average"
+    source_url: "https://www.dailyrajasthannews.com/2026/05/chief-secretary-v-srinivas-inspects.html"
+
+# Share of the metro total by station. ASSUMPTION (no station-level figures are published).
+station_weights:
+  ms_mansarovar: 1.4
+  ms_new_aatish: 0.7
+  ms_vivek_vihar: 0.7
+  ms_shyam_nagar: 0.8
+  ms_ram_nagar: 0.8
+  ms_civil_lines: 0.8
+  ms_railway_station: 1.6
+  ms_sindhi_camp: 1.5
+  ms_chandpole: 1.0
+  ms_chhoti_chaupar: 0.8
+  ms_badi_chaupar: 1.2
+
+# Day shapes: Gaussian bumps (hour, width in hours, weight) per node kind. ASSUMPTIONS.
+shapes:
+  commute:            # metro stations, road links
+    weekday: [[9.5, 1.2, 0.35], [18.5, 1.6, 0.40], [13.5, 3.0, 0.25]]
+    weekend: [[12.0, 3.0, 0.50], [18.5, 2.0, 0.50]]
+  market:             # gates, squares, bazaars, the perimeter car park
+    weekday: [[11.5, 2.0, 0.30], [19.0, 2.0, 0.50], [15.0, 3.0, 0.20]]
+    weekend: [[12.0, 2.5, 0.35], [19.0, 2.2, 0.65]]
+  monument:           # venues, their car parks
+    weekday: [[10.5, 1.5, 0.45], [14.5, 2.0, 0.55]]
+    weekend: [[10.5, 1.5, 0.40], [14.5, 2.2, 0.60]]
+shape_of_kind:
+  metro_station: commute
+  road_link: commute
+  gate: market
+  chaupar: market
+  bazaar_segment: market
+  parking: market
+  venue_gate: monument
+weekend_factor: { commute: 0.85, market: 1.2, monument: 1.3 }
+hours: { metro_station: ["06:00", "22:00"], venue_gate: ["08:00", "18:00"] }   # zero outside
+
+# Tourist season (October to March) raises monument and market demand. ASSUMPTION.
+season:
+  months: [10, 11, 12, 1, 2, 3]
+  factor: { monument: 1.25, market: 1.1, commute: 1.0 }
+
+# Random variation, lognormal sigma. ASSUMPTION.
+noise: { per_day: 0.08, per_bin: 0.12 }
+
+# Dwell (minutes a person stays at a node), for occupancy in the panel. ASSUMPTION.
+dwell_min: { gate: 1, chaupar: 4, bazaar_segment: 12, venue_gate: 90, metro_station: 4, parking: 120, road_link: 3 }

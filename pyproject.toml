@@ -22,6 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "httpx2>=2",
+  "hypothesis>=6.170.29",
   "pytest>=8",
   "ruff>=0.6",
 ]
@@ -37,6 +38,13 @@ scene = [
     "rasterio>=1.4.4",
     "requests>=2.34.2",
     "shapely>=2.2.0",
+]
+model = [
+    "lightgbm>=4.7.0",
+    "networkx>=3.6.1",
+    "numpy>=2.4.6",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
 ]
 
 [tool.setuptools.packages.find]

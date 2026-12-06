@@ -64,8 +64,9 @@ The kit shipped with no application code on purpose. Claude Code writes it, phas
 **Status:** Phases 0 to 4 are done: the baked city streams in the browser (`make web`) with light
 for any hour, landmarks, metro, labels in English and Hindi and an About panel. The realism pass (4R)
 is in too: weather and rain, clickable places, roads and bridges, generated people and vehicles, metro
-stations with trains that stop, and a street-level look-around with 360° image export. The planner
-(Phases 5 to 7) is next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+stations with trains that stop, and a street-level look-around with 360° image export. The EventFlow
+model (Phase 5) is in: network, synthetic demand, forecast, simulator and API (`make synth`,
+`make api`, `docs/API_EXAMPLES.md`). The agent team and the workspace (Phases 6 and 7) are next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
 
 ## Quick start
 

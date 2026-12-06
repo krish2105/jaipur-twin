@@ -160,12 +160,16 @@ profiles:
     plateau: true
     ramp_min: 60
     dwell_min_per_segment: 12
+    segments_per_visit: 3      # ASSUMPTION: squares and bazaar stretches a visitor walks through
     mode_share: { metro: 0.08, bus: 0.10, car: 0.22, two_wheeler: 0.35, auto_or_cab: 0.15, walk: 0.10 }
   procession_evening:
     speed_m_per_min: 15
     close_lead_min: 30
     reopen_lag_min: 20
     spectator_spread_m: 150
+    spectators_gather_min: 60  # ASSUMPTION: spectators arrive over the hour before the head passes
+    spectators_leave_min: 30   # ASSUMPTION: and leave over half an hour after the tail
+    procession_length_min: 30  # ASSUMPTION: head to tail
     mode_share: { metro: 0.08, bus: 0.10, car: 0.15, two_wheeler: 0.37, auto_or_cab: 0.15, walk: 0.15 }
   rooftop_festival:
     road_demand_factor_day: 0.8

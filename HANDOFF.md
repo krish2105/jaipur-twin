@@ -5,11 +5,12 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phases 0 to 4 and Phase 4R (both sessions) are done: data fetched, scene baked, and the 3D city
+Phases 0 to 5 are done: data fetched, scene baked, and the 3D city
 streams in the browser (`make web`) with light for any hour, weather and rain, facades, shadows,
 water, trees, generated vehicles and people (umbrellas in rain), metro stations and trains that
 stop at them, walls, landmark models, clickable places, roads and bridges with cards and search,
-a street-level look-around with 360° image export, labels in English and Hindi and an About panel. Baked scenes are not in the repo:
+a street-level look-around with 360° image export, labels in English and Hindi and an About panel.
+The EventFlow model and API (Phase 5) run on synthetic demand: `make synth`, then `make api`. Baked scenes are not in the repo:
 after `make fetch`, run `make scene` and `make scene-check` (about two minutes). The repo is public at
 `https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the measured results and the
 remaining work.
@@ -37,21 +38,20 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It starts the EventFlow layer (Phase 5):
+Then paste this as the first message. It builds the agent team (Phase 6):
 
 ```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/07_MODELING_SPEC.md,
-docs/02_ARCHITECTURE.md, docs/03 and config/network.yaml, events.yaml, interventions.yaml.
-Phases 0-4 and Phase 4R (realism) are done. If apps/web/public/scene/current.json is missing,
-run make fetch, make scene and make scene-check first (data and scenes are not in git).
-1. Do Phase 5 from MASTER_BUILD_PROMPT.md: build_network.py, synth.py (every row
-   is_synthetic=true), forecast.py, simulate.py, rank.py and the API in apps/api/jaipurtwin/,
-   with the property tests. The bus GTFS has no licence (docs/14 #78): build without bus stops
-   and say so, unless a licensed feed has been found.
-2. Check with make test, make lint and the Phase 5 acceptance in MASTER_BUILD_PROMPT.md.
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/08_AGENTS_SPEC.md,
+docs/07_MODELING_SPEC.md, docs/11_EVAL_PLAN.md, docs/API_EXAMPLES.md and config/agents.yaml.
+Phases 0-5 are done. If data/processed/network.json or data/synthetic/node_bin.parquet is
+missing, run make fetch (if data/raw is empty), make synth, then make eval.
+1. Do Phase 6 from MASTER_BUILD_PROMPT.md in apps/api/jaipurtwin/agents/. The agents call the
+   Phase 5 tools (forecast, simulate, rank, breakpoint); numbers come only from those tools.
+   Check current Claude model ids before setting LLM_MODEL; keep DEMO_MODE=offline the default.
+2. Check with make test, make lint, make eval (the gate must pass) and the Phase 6 acceptance.
 3. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Phase 5's acceptance checks.
+Stop after Phase 6's acceptance checks.
 ```
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from
