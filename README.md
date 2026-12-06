@@ -43,7 +43,7 @@ The full teardown of both references is in `docs/00_RESEARCH_BRIEF.md`.
 | `docs/12_RISKS_AND_INTEGRITY.md` | Risks, mitigations, honesty rules, licences, privacy | Ongoing |
 | `docs/13_ROADMAP.md` | Milestones from first pixels to a deployed MVP | Planning |
 | `docs/14_DECISIONS.md` | Decision log, seeded with the choices already made in this kit | Ongoing |
-| `docs/15_DEPLOY.md` | Cloudflare static deploy, optional API deploy, cache rules | Phase 9 |
+| `docs/15_DEPLOY.md` | Static deploy (Vercel live, Cloudflare kept), optional API deploy, cache rules | Phase 9 |
 | `docs/16_REALISM_SPEC.md` | Weather and light rain, wet streets, clickable places, people, vehicles, buses, metro, bridges, 360° look-around | Phase 4R |
 | `docs/17_RAJASTHAN_GOV_BRIEF.md` | Does the Rajasthan government need this, what it already has, policy hooks, who to approach | Before any pitch |
 | `docs/SOURCES.md` | Every link used in the research, grouped by topic | Checking a claim |
@@ -69,7 +69,9 @@ model (Phase 5) is in: network, synthetic demand, forecast, simulator and API (`
 `make api`, `docs/API_EXAMPLES.md`), and so is the agent team (Phase 6: options proposed, simulated,
 criticised and explained in English and Hindi, with a human approving), and so is the planning
 workspace inside the 3D twin (Phase 7: EventFlow mode, working offline from a saved snapshot).
-Phase 8 (proof) is done: `docs/metrics.md`. Deployment (Phase 9) is prepared: `make deploy-prep`. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+Phase 8 (proof) is done: `docs/metrics.md`. Phase 9 is done: the site is live at
+**https://jaipur-twin.vercel.app** (static, on the saved snapshot; `docs/WHAT_IS_DEPLOYED.md`).
+See `STATUS.md`. Run `make install`, then `make test` and `make web`.
 
 ## The project as built
 

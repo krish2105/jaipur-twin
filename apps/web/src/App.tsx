@@ -763,6 +763,10 @@ export function App() {
   useEffect(() => {
     if (stage === 'ready') engine()?.setPlaceGroups(explore ? placesOn : []);
   }, [explore, stage, placesOn]);
+  // So does look-around: its Back button lives in Explore, so leaving Explore leaves the street.
+  useEffect(() => {
+    if (stage === 'ready') engine()?.setLookAroundAllowed(explore);
+  }, [explore, stage]);
   return (
     <main className={kiosk ? 'app kiosk' : 'app'} lang={lang} data-mode={mode}>
       <CityCanvas />

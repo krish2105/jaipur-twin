@@ -1,0 +1,41 @@
+{
+  "suite": "a11y",
+  "git_sha": "776eb32",
+  "timestamp": "2026-12-07T03:43:27+05:30",
+  "models": [],
+  "dataset_version": "n/a",
+  "is_synthetic": false,
+  "metrics": {
+    "serious_or_critical_violations_max": 0,
+    "views_scanned": 4
+  },
+  "n": 4,
+  "split": "Explore and EventFlow, English and Hindi, 1600x900",
+  "views": {
+    "explore_en": {
+      "serious_or_critical": 0,
+      "violations": [],
+      "passes": 23
+    },
+    "explore_hi": {
+      "serious_or_critical": 0,
+      "violations": [],
+      "passes": 23
+    },
+    "eventflow_hi": {
+      "serious_or_critical": 0,
+      "violations": [],
+      "passes": 30
+    },
+    "eventflow_en": {
+      "serious_or_critical": 0,
+      "violations": [],
+      "passes": 30
+    }
+  },
+  "keyboard": {
+    "canvas_label": "3D map of Jaipur. Drag or use the arrow keys to move, + and − to zoom.",
+    "distinct_controls_reached": 36,
+    "without_visible_focus": 0
+  }
+}

@@ -59,7 +59,7 @@ New to the project? CONTEXT.md, then STATUS.md, then HANDOFF.md.
 - **LLM (optional, `DEMO_MODE=live`):** Anthropic Claude via `ANTHROPIC_API_KEY`, model id from `LLM_MODEL`.
   Check current model ids at docs.claude.com before setting. Keep one provider interface in
   `apps/api/jaipurtwin/agents/llm.py`. Default is `DEMO_MODE=offline`: recorded answers and code policies.
-- **Deploy:** Cloudflare Workers static assets for the web app and scene data. API optional
+- **Deploy:** Vercel prebuilt static output for the web app and scene data (`make deploy-vercel`, docs/15 section 1a, docs/14 #118); the Cloudflare Workers config is kept as an alternative. API optional
   (any container host). The offline snapshot is the fallback.
 
 ## Commands (keep these working)

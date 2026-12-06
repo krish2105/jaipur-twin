@@ -88,12 +88,24 @@ function SyntheticBadge({ lang }: { lang: Lang }) {
   );
 }
 
+/** Saved-results notice, at the top of the left panel so it never covers the mode switch. */
+function OfflineNotice({ lang }: { lang: Lang }) {
+  const offline = useFlow((s) => s.offline);
+  if (!offline) return null;
+  return (
+    <p className="ef-offline" role="status" data-testid="offline-notice">
+      {tk('offline_notice', lang)}
+    </p>
+  );
+}
+
 function LeftRail({ lang }: { lang: Lang }) {
   const { events, scenario, band, layers, offline, set } = useFlow();
   const demo = DEMO.map((id) => events.find((e) => e.id === id)).filter(Boolean);
   const current = events.find((e) => e.id === scenario);
   return (
     <aside className="panel ef-rail" aria-label={tk('rail_label', lang)}>
+      <OfflineNotice lang={lang} />
       <h2>{tk('rail_scenarios', lang)}</h2>
       <div className="ef-scenarios">
         {demo.map((e) => (
@@ -598,6 +610,7 @@ function Traveller({ lang }: { lang: Lang }) {
   const advice = baseline && event && s && nodes ? travelAdvice(baseline.rows, baseline.bins, map, event, [s.x, s.y], nodes.pedestrian) : null;
   return (
     <aside className="panel ef-travel" aria-label={tk('travel_title', lang)} data-testid="traveller">
+      <OfflineNotice lang={lang} />
       <h2>{tk('travel_title', lang)}</h2>
       <label>
         {tk('travel_event', lang)}
@@ -655,11 +668,6 @@ export default function Workspace({ traveller }: { traveller: boolean }) {
   }, [kiosk]);
   return (
     <div className="ef" data-testid="workspace" data-scenario={scenario ?? ''} data-offline={offline}>
-      {offline && (
-        <p className="panel ef-offline" role="status" data-testid="offline-notice">
-          {tk('offline_notice', lang)}
-        </p>
-      )}
       {(loading || !nodes) && <p className="panel ef-loading">{tk('loading_scenario', lang)}</p>}
       {error && <p className="panel ef-error" role="alert">{error}</p>}
       {traveller ? <Traveller lang={lang} /> : <LeftRail lang={lang} />}

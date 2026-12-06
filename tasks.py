@@ -135,6 +135,14 @@ TASKS: dict[str, Task] = {
             ("{py}", "-m", "scripts.prepare_deploy"),
         ),
     ),
+    "deploy-vercel": Task(
+        "deploy-prep, then Vercel's prebuilt output in .vercel/output/ (headers from _headers)",
+        (
+            ("{npm}", "run", "build", "--workspace", "@jaipur-twin/web"),
+            ("{py}", "-m", "scripts.prepare_deploy"),
+            ("{py}", "-m", "scripts.vercel_output"),
+        ),
+    ),
     "snapshot": Task(
         "Build the offline API snapshot into apps/web/public/cache/",
         (("{py}", "-m", "scripts.snapshot"),),

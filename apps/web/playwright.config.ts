@@ -7,6 +7,8 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  // The public-site smoke test has its own config (playwright.live.config.ts).
+  testIgnore: 'live.spec.ts',
   timeout: 600_000,
   workers: 1,
   reporter: [['list']],

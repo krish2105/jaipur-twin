@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 7 December 2026 (Phases 0 to 8 finished; Phase 9, deploy, prepared).
+Last updated: 7 December 2026 (Phases 0 to 9 finished; live at https://jaipur-twin.vercel.app).
 Update this file at the end of every working session.
 
 ## Summary
@@ -25,7 +25,9 @@ overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / af
 break point, evidence, tables, brief, traveller and kiosk modes), working from a saved snapshot when
 the API is down. **Phase 8 is done:** every figure is in `docs/metrics.md` with its source file,
 the README's results table is generated from them, accessibility checks pass and every budget is
-met. Next: Phase 9 (deploy), prepared and waiting for the owner's Cloudflare login.
+met. **Phase 9 is done:** the site is live at https://jaipur-twin.vercel.app (Vercel, by the
+owner's choice, static, EventFlow on the saved snapshot); the live smoke test passes within every
+first-view budget (`docs/WHAT_IS_DEPLOYED.md`).
 
 **Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `25bf7492b1`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
@@ -49,7 +51,23 @@ emulation; the Hindi text needs a native reviewer.
 | 6 | Agent team | Verified plans, red-team and safety gates | **Done** (6 Dec 2026; offline code policies, no live model call yet) |
 | 7 | EventFlow workspace | Full demo flow, offline | **Done** (6 Dec 2026; offline snapshot; Hindi needs native review) |
 | 8 | Proof | `docs/metrics.md`, gate passing | **Done** (7 Dec 2026) |
-| 9 | Deploy | Public URL | **Prepared** (`make deploy-prep`, `wrangler.jsonc`, `_headers`); needs the owner's Cloudflare login |
+| 9 | Deploy | Public URL | **Done** (7 Dec 2026): https://jaipur-twin.vercel.app on Vercel (#118); static only, no API; no service worker yet (N-12) |
+
+## Phase 9 in detail
+Live at **https://jaipur-twin.vercel.app**. `make deploy-vercel` builds, keeps the current scene and
+writes Vercel's prebuilt output with header routes generated from `_headers`; the deploy itself is
+`npx vercel@68.6.0 deploy --prebuilt --prod --archive=tgz --yes` from this machine. The Vercel
+project has no Git connection (the scene data is not in git). Decisions #116-#118.
+
+### Acceptance (MASTER_BUILD_PROMPT Phase 9)
+| Check | Result |
+|---|---|
+| Public URL | https://jaipur-twin.vercel.app, public, no login wall |
+| Smoke test (docs/15 section 5) | **Pass** (`eval/results/live_20261207-0350.json`): desktop first building 2.25 s (2.5), first paint 1.06 MB (3), Walled City view 6.04 MB in 3.41 s (12 MB, 5 s); emulated phone Auto picks Lite, first building 2.10 s; About count equals the manifest; EventFlow on the snapshot with 2 options; 0 console errors |
+| Headers and compression | Cache rules, security policy and Brotli checked on the live site with `curl` |
+| Offline reload | **Not met**: no service worker yet (N-12; proposed change 2 below) |
+| `docs/WHAT_IS_DEPLOYED.md` | Written |
+| Found in the deploy preview and fixed | The saved-results notice over the mode switch; the look-around mini-map left over EventFlow (#117); `/scene/current.json` matching the immutable rule on Cloudflare (#118) |
 
 ## Phase 8 in detail
 `scripts/report_metrics.py` writes `docs/metrics.md` and `docs/metrics.json` (30 figures, each with
@@ -521,3 +539,4 @@ Notes for the owner's machine:
 | 2026-12-06 | Phase 6 finished: 18-agent team with a LangGraph graph and an identical plain loop, typed proposals, critic C1-C7, stress tests, ranker, explainer and verifier in English and Hindi, messenger drafts, watcher and ask; seven agent eval suites and gold sets; gate passes; gate shown to fail with conservation and the verifier broken on purpose |
 | 2026-12-07 | Phase 7 finished: EventFlow workspace in the twin (rail, overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / after, AI team, break point, evidence, tables, brief, traveller and kiosk), offline snapshot (`make snapshot`), TypeScript types from the contract; Ramganj Chaupar restored to the network (#112) with data, evals and snapshot regenerated; gate passes; demo flow passes with the API down |
 | 2026-12-07 | Phase 8 finished: metrics report with a source for every figure, README results and credits generated, accessibility probe (axe, keyboard) passing after a global focus rule, full `make ui-test` 25 of 25, gate passes; Phase 9 prepared (`make deploy-prep`, headers, wrangler config) |
+| 2026-12-07 | Phase 9 finished: deploy build previewed under the local Workers runtime and walked through (both options approved: node-bins over the line 146 to 95); two layout bugs fixed (#117); deployed to Vercel at the owner's request (#118) with headers from `_headers` and the Git connection removed; live smoke test on desktop and an emulated phone passes every first-view budget; `docs/WHAT_IS_DEPLOYED.md` written |

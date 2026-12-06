@@ -56,3 +56,7 @@ coverage/
 
 # per-machine Claude Code settings (the shared .claude/settings.json stays tracked)
 .claude/settings.local.json
+
+# Deploy tool state (wrangler dev, vercel link and prebuilt output)
+.wrangler/
+.vercel/

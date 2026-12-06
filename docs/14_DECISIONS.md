@@ -580,3 +580,24 @@ measured figure.
 public deploy never tries `localhost`. `make deploy-prep` builds, removes every scene but the
 current one from `dist/` (the folder holds old bakes), and checks file sizes and count. The
 content security policy allows only the site's own origin.
+
+**#116 Workers compatibility date 2026-11-01.** The local Workers runtime refused the deploy
+preview with today's date ("in the future" for the installed runtime). A month back is safe for a
+static-assets Worker, which uses no runtime APIs. `.claude/launch.json` gains `deploy-preview`
+(`wrangler dev` on port 8787), which serves the exact `dist/` that `make deploy-prep` checked.
+
+**#117 The planning views own the screen edges.** Found in the deploy preview at 800 px: the
+saved-results notice sat over the mode switch, and switching to EventFlow from street level left
+the look-around mini-map over the title card with no Back button. The notice now sits at the top
+of the left panel, loading and error messages are centred on the map, and the engine refuses
+look-around outside Explore (`setLookAroundAllowed`), leaving it when the mode changes.
+
+**#118 The live site is on Vercel, by the owner's choice (7 Dec 2026).** Cloudflare was not logged
+in; the owner asked for Vercel, where the CLI already was. The deploy is Vercel's prebuilt output
+(Build Output API v3) made by `make deploy-vercel` from the same checked `dist/`, with header
+routes generated from `_headers` (one source) and no `index.html` fallback. The project is linked
+from this machine and its GitHub connection, which `vercel link` adds by itself, was removed: the
+scene data is not in git, so a Git build could only fail or replace the site with a broken one.
+The Cloudflare config stays as an alternative. Fixed on the way: `/scene/*` also matched
+`/scene/current.json`, and Cloudflare joins the values of every matching rule, so the scene
+pointer would have been sent as both no-cache and immutable; the rule is now `/scene/*/*`.

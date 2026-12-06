@@ -12,6 +12,9 @@ export default tseslint.config(
       'data/**',
       'apps/web/public/**',
       'eval/results/**',
+      // Deploy tool state: wrangler dev bundles and Vercel's prebuilt copy of dist.
+      '.wrangler/**',
+      '.vercel/**',
     ],
   },
   js.configs.recommended,

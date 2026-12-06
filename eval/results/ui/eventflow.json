@@ -1,6 +1,6 @@
 {
   "suite": "eventflow_workspace",
-  "timestamp": "2026-12-07T03:19:26+05:30",
+  "timestamp": "2026-12-07T03:43:36+05:30",
   "demo_flow": {
     "snapshot_generated": "2026-12-06T18:14:32+05:30",
     "demo_mode": "offline",
@@ -16,7 +16,7 @@
     ],
     "scoreboard_over_bins": [
       "146",
-      "95 ▼"
+      "134 ▼"
     ],
     "approvals_logged": 2,
     "brief": "event-mobility-brief-jlf2027_d1.png",

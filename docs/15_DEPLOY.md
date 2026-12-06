@@ -31,7 +31,7 @@ apps/web/dist/
 ```
 /scene/current.json
   Cache-Control: no-cache
-/scene/*
+/scene/*/*
   Cache-Control: public, max-age=31536000, immutable
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
@@ -48,6 +48,23 @@ Checks before `wrangler deploy`:
 
 Any static host works the same way (GitHub Pages, Netlify, Vercel static, an object store behind a
 CDN). The only requirements are plain file serving, long cache lifetimes and compression.
+
+## 1a. Static site on Vercel (the live deploy, decision #118)
+Limits checked 7 Dec 2026 on vercel.com/docs/limits (Hobby): 15,000 files and 100 MB per CLI
+deployment. The bundle is about 1,275 files and 57 MB.
+
+```
+make deploy-vercel        # build, keep the current scene, write .vercel/output/ (static + config.json)
+npx vercel@68.6.0 deploy --prebuilt --prod --archive=tgz --yes
+```
+- `scripts/vercel_output.py` copies the checked `apps/web/dist` to `.vercel/output/static/` and turns
+  `apps/web/public/_headers` into Build Output API v3 header routes, so `_headers` stays the one
+  place header values are written. A new `_headers` path stops the build until it is mapped.
+- No fallback to `index.html`: the app has no client-side paths, and a missing scene file must
+  stay a 404, not an HTML page the engine tries to parse.
+- The repo is linked to the Vercel project `jaipur-twin` (`.vercel/`, ignored by git) with the
+  GitHub connection **removed**: a push must not start a Vercel build, because the scene data is
+  not in git. Every deploy is the checked bundle from this machine.
 
 ## 2. API (optional)
 - Container: `apps/api` with `uvicorn`, one small instance, scale to zero.

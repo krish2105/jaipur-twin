@@ -201,6 +201,7 @@ export class JaipurEngine implements Engine {
   /** EventFlow overlays (docs/05 section 16). */
   private overlay: Overlay | null = null;
   private beforeStreet: View | null = null;
+  private lookAroundAllowed = true;
   private readonly shadows = new SunShadows(this.light);
   private readonly shadowCentre = new Vector3();
   private bloom: NightBloom | null = null;
@@ -1411,14 +1412,20 @@ export class JaipurEngine implements Engine {
     return lines;
   }
 
+  /** Look-around belongs to Explore. The app turns it off in the planning views, which leaves it. */
+  setLookAroundAllowed(on: boolean): void {
+    this.lookAroundAllowed = on;
+    if (!on) this.exitLookAround();
+  }
+
   async lookAround(x?: number, z?: number): Promise<boolean> {
-    if (!this.street || !this.m || this.stage !== 'ready') return false;
+    if (!this.street || !this.m || this.stage !== 'ready' || !this.lookAroundAllowed) return false;
     const px = x ?? this.view.x;
     const pz = z ?? this.view.z;
     const look = this.lookConfig();
     const graph = buildStreetGraph(await this.streetsNear(px, pz, look.l0_radius_m + 700));
     const near = nearestNode(graph, px, pz);
-    if (!near || near.d > look.l0_radius_m) return false;
+    if (!near || near.d > look.l0_radius_m || !this.lookAroundAllowed) return false;
     this.cancelFlight();
     this.autoOrbit = false;
     if (!this.street.active) this.beforeStreet = { ...this.view };

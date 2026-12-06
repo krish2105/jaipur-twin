@@ -3,7 +3,7 @@
 // current Cloudflare docs before the first deploy.
 {
   "name": "jaipur-twin",
-  "compatibility_date": "2026-12-07",
+  "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./apps/web/dist",
     "not_found_handling": "single-page-application"

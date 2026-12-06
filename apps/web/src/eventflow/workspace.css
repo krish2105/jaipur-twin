@@ -353,18 +353,24 @@
   overflow: auto;
 }
 
-.ef-offline,
+/* Centred on the map, clear of the title card, the rail and the option cards. */
 .ef-loading,
 .ef-error {
-  inset-block-start: 132px;
+  inset-block-start: 50%;
   inset-inline-start: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   padding: 6px 12px;
   font-size: 0.82rem;
 }
 
+/* In the flow of the left panel (see OfflineNotice). */
 .ef-offline {
-  border-color: var(--warn);
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--warn);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  line-height: 1.4;
 }
 
 .ef-handover li {

@@ -271,6 +271,8 @@ export interface Engine {
    * centre. Resolves false when no mapped street is near. */
   lookAround(x?: number, z?: number): Promise<boolean>;
   exitLookAround(): void;
+  /** Off leaves look-around and ignores requests to enter it (the planning views). */
+  setLookAroundAllowed(on: boolean): void;
   streetState(): StreetState | null;
   /** Step along the road graph towards a bearing (default ahead); turn; look. */
   streetStep(bearing?: number): boolean;

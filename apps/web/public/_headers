@@ -1,6 +1,6 @@
 /scene/current.json
   Cache-Control: no-cache
-/scene/*
+/scene/*/*
   Cache-Control: public, max-age=31536000, immutable
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
