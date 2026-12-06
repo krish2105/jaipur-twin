@@ -61,7 +61,7 @@ export function sharedLight() {
     wetAlbedo: { value: 0.7 },
     /** 0 under reduced motion: no ripples. */
     motion: { value: 1 },
-    /** 1 at High and Ultra: wet paving shows smeared reflections of street lights at night. */
+    /** 1 at High and Ultra (0.3 at street level): wet paving smears street lights at night. */
     smear: { value: 0 },
     /** Depth bias in the map's 0-1 depth units (about half a metre, set per update). */
     shadowBias: { value: 0.0001 },
@@ -180,12 +180,12 @@ export const WET = /* glsl */ `
     colour = mix(colour, sky, clamp(gloss * fresnel, 0.0, 0.9));
     colour += sky * pool * rain * motion * ripples(world.xz) * 0.35;
     // At night, lights smear across wet paving toward the eye (generated, High and Ultra).
-    if (smear > 0.5 && night > 0.05) {
+    if (smear > 0.01 && night > 0.05) {
       vec2 fwd = normalize(world.xz - cameraPosition.xz + vec2(1e-4));
       vec2 rgt = vec2(-fwd.y, fwd.x);
       vec2 q = vec2(dot(world.xz, rgt) * 0.22, dot(world.xz, fwd) * 0.018);
       float streak = smoothstep(0.58, 0.92, valueNoise(q)) * (0.5 + 0.5 * valueNoise(q * 3.1));
-      colour += vec3(1.0, 0.58, 0.26) * night * wetness * (0.3 * paved + pool) * streak * 0.55 * fresnel * 4.0;
+      colour += vec3(1.0, 0.58, 0.26) * night * wetness * (0.3 * paved + pool) * streak * 0.55 * fresnel * 4.0 * smear;
     }
     return colour;
   }

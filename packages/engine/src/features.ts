@@ -111,7 +111,9 @@ export class CityFeatures {
     this.layerGroups.metro.add(viaduct);
     this.disposers.push(() => viaduct.geometry.dispose());
     if (m.metro_service) {
-      this.trains = new Trains(data.metro.lines, solid, m.metro_service.headway_min);
+      const dwell = (m as unknown as { realism?: { transit?: { metro_dwell_s?: number } } }).realism?.transit?.metro_dwell_s ?? 30;
+      const open = data.metro.stations.filter((st) => st.status === 'operational').map((st) => ({ x: st.position[0], z: st.position[1] }));
+      this.trains = new Trains(data.metro.lines, solid, m.metro_service.headway_min, open, dwell);
       this.layerGroups.metro.add(this.trains.mesh);
     }
     this.addLines('metro', plan.atGrade, { color: COLOURS.metro, widthPx: 3, opacity: 0.9, lift: 1 });

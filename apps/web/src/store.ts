@@ -4,7 +4,7 @@
  */
 
 import { create } from 'zustand';
-import type { AboutData, CameraInfo, Card, DatePreset, EngineError, LandmarkChip, LayerId, LoadStage, PlaceGroupInfo, QualityTier } from './engine';
+import type { AboutData, CameraInfo, Card, DatePreset, EngineError, LandmarkChip, LayerId, LoadStage, PlaceGroupInfo, QualityTier, StreetState } from './engine';
 import type { Lang } from './i18n';
 
 export type TimePreset = 'sunrise' | 'midday' | 'golden' | 'night';
@@ -32,6 +32,9 @@ export interface ShellState {
   placeGroups: PlaceGroupInfo[];
   placesOn: string[];
   card: Card | null;
+  /** Street-level look-around (docs/16 section 7); a note when no street was near. */
+  street: StreetState | null;
+  streetNote: boolean;
   autoOrbit: boolean;
   reducedMotion: boolean;
   chips: LandmarkChip[];
@@ -64,6 +67,8 @@ export const useShell = create<ShellState>((set) => ({
   placeGroups: [],
   placesOn: [],
   card: null,
+  street: null,
+  streetNote: false,
   autoOrbit: false,
   reducedMotion: false,
   chips: [],

@@ -36,9 +36,11 @@ import type {
   LayerId,
   LoadStage,
   MountOptions,
+  Panorama,
   ProgressInfo,
   QualityTier,
   SceneSummary,
+  StreetState,
   TierInfo,
 } from './api';
 import { BuildingMaterials, buildingData, TILE_Y_ALLOWANCE_M, type TileObject } from './buildings';
@@ -95,6 +97,26 @@ import { sharedLight, type SharedLight } from './shaders';
 import { loadImageTexture, Terrain } from './terrain';
 import { arcView, clampView, CLEARANCE_M, eyeOf, flightSeconds, type View } from './view';
 import { poolSize, WorkerPool } from './workerPool';
+import { People, type PeopleConfig } from './people';
+import { alongStreet, buildStreetGraph, nearestNode, StreetView } from './street';
+import { exportPanorama } from './panorama';
+import { Vehicles, VEHICLE_TYPES as VEHICLE_NAMES, type VehicleType } from './vehicles';
+
+interface LookConfig {
+  eye_height_m: number;
+  fov_deg: number;
+  pitch_limit_deg: number;
+  l0_radius_m: number;
+  panorama_export_px: number[];
+  watermark: string;
+}
+
+/** The parts of the manifest's realism block the generated life reads. */
+interface RealismLife {
+  vehicles?: { budgets_by_tier: Record<string, number>; mix: Partial<Record<VehicleType, number>> };
+  people?: PeopleConfig;
+  weather?: { reactions: { umbrella_share: number } };
+}
 
 const SCHEDULE_MS = 150;
 const CAMERA_EVENT_MS = 200;
@@ -143,7 +165,7 @@ export class JaipurEngine implements Engine {
   private readonly resident = new Map<number, TileObject & { lastWanted: number; extras: Mesh[]; pieces?: Uint8Array; lengths?: Float32Array }>();
   private readonly pending = new Map<number, Pending>();
   private readonly requests = new Map<number, { tiles: Set<number>; cx: number; cy: number }>();
-  private readonly uploads: { id: number; mesh: TileMesh; roads: RoadMeshes; traffic: Float32Array | null }[] = [];
+  private readonly uploads: { id: number; mesh: TileMesh; roads: RoadMeshes; traffic: Float32Array | null; people: Float32Array | null }[] = [];
   private places: PlaceLayer | null = null;
   private readonly picker = new Picker();
   private readonly placeLoads = new Map<string, Promise<void>>();
@@ -168,6 +190,13 @@ export class JaipurEngine implements Engine {
   private autoOrbit = false;
   private chipList: LandmarkChip[] = [];
   private life: Life | null = null;
+  /** Generated vehicles and people (docs/16 sections 4 and 5), budgets from the manifest. */
+  private vehicles: Vehicles | null = null;
+  private people: People | null = null;
+  private rainAmount = 0;
+  /** Street-level look-around (docs/16 section 7) and the map view to return to. */
+  private street: StreetView | null = null;
+  private beforeStreet: View | null = null;
   private readonly shadows = new SunShadows(this.light);
   private readonly shadowCentre = new Vector3();
   private bloom: NightBloom | null = null;
@@ -326,6 +355,24 @@ export class JaipurEngine implements Engine {
     });
     this.flushFarRoads();
     this.life = new Life(this.light, this.terrain.heightUniforms);
+    const realism = (m as unknown as { realism?: RealismLife }).realism;
+    if (realism?.vehicles) {
+      this.vehicles = new Vehicles(this.light, this.terrain.heightUniforms, { trafficClock: this.life.trafficClock, vehicleLights: this.life.vehicleLights }, realism.vehicles.mix, Math.max(0, ...Object.values(realism.vehicles.budgets_by_tier)));
+      for (const mesh of this.vehicles.meshes) this.scene3.add(mesh);
+    }
+    if (realism?.people) {
+      this.people = new People(this.light, this.terrain.heightUniforms, realism.people, Math.max(0, ...Object.values(realism.people.budgets_by_tier)));
+      this.people.umbrellaShare.value = realism.weather?.reactions.umbrella_share ?? 0.35;
+      this.scene3.add(this.people.near, this.people.far);
+    }
+    const points = (list: number[][]) => list.flat();
+    this.pool.setContext(
+      {
+        bazaars: points(labels.filter((l) => l.k === 'bazaar').map((l) => [l.x, l.z])),
+        stations: points(this.stations.map((st) => st.position)),
+      },
+      realism?.people?.walk_speed_m_s ?? [1, 1.4],
+    );
     this.scene3.add(this.terrain.group);
     this.terrain.warm();
     this.sky = new Sky(this.light);
@@ -385,6 +432,17 @@ export class JaipurEngine implements Engine {
       groundAt: (x, y, planeY) => this.groundAt(x, y, planeY),
       groundY: () => this.heightAt(this.view.x, this.view.z),
       onInput: () => this.cancelFlight(),
+    });
+    const look = (m as unknown as { realism?: { lookaround?: LookConfig } }).realism?.lookaround;
+    this.street = new StreetView(canvas, canvas.parentElement ?? document.body, {
+      pitchLimit: look?.pitch_limit_deg ?? 80,
+      onExit: () => this.exitLookAround(),
+      onChange: () => this.emitStreet(),
+    });
+    canvas.addEventListener('dblclick', (e) => {
+      if (this.street?.active) return;
+      const hit = this.groundAt(e.clientX, e.clientY);
+      if (hit) void this.lookAround(hit.x, hit.z);
     });
     this.resize();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -619,13 +677,15 @@ export class JaipurEngine implements Engine {
     l.fogDensity.value = shown.fogDensity;
     if (this.renderer) this.renderer.toneMappingExposure = shown.exposure;
     const rain = state?.rain ?? 0;
+    this.rainAmount = rain;
     l.rain.value = rain;
     l.wetness.value = w?.wetness ?? 0;
     l.clouds.value = state?.clouds ?? 0.08;
     l.cloudShadow.value = (state?.cloudShadows ?? 0) * (1 - look.night);
     l.shadowStrength.value = 1 - (state?.softness ?? 0.1) * 0.9;
     l.motion.value = this.reducedMotion ? 0 : 1;
-    l.smear.value = this.tier === 'high' || this.tier === 'ultra' ? 1 : 0;
+    // Softer at eye height, where the smear fills the whole street.
+    l.smear.value = this.tier === 'high' || this.tier === 'ultra' ? (this.street?.active ? 0.3 : 1) : 0;
     if (w) {
       l.puddleThreshold.value = w.wetConfig.puddle_threshold;
       l.wetAlbedo.value = w.wetConfig.albedo_factor_at_full;
@@ -637,6 +697,7 @@ export class JaipurEngine implements Engine {
       this.life.trafficClock.value += this.reducedMotion ? 0 : dt * slow;
       this.life.vehicleLights.value = Math.max(look.night, react?.headlights_on ? rain : 0);
     }
+    if (this.people) this.people.clock.value += this.reducedMotion ? 0 : dt;
     this.features?.atmosphere.setRain(react?.kites_off ? rain > 0.3 : false);
     if (this.rain && w) {
       const perTier = w.rainConfig.streaks_by_tier[this.tier] ?? 0;
@@ -1011,7 +1072,7 @@ export class JaipurEngine implements Engine {
       down = { x: e.clientX, y: e.clientY, t: performance.now() };
     });
     canvas.addEventListener('pointerup', (e) => {
-      if (!down || e.button !== 0) return;
+      if (!down || e.button !== 0 || this.street?.active) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const quick = performance.now() - down.t < 500;
       down = null;
@@ -1119,6 +1180,10 @@ export class JaipurEngine implements Engine {
       }
     }
     if (this.autoOrbit && !this.flight && this.stage === 'ready') this.view = { ...this.view, bearing: (this.view.bearing + dt * 4) % 360 };
+    if (this.street?.active) {
+      this.street.tick(dt, this.reducedMotion);
+      this.view = { ...this.view, x: this.street.x, z: this.street.z };
+    }
     this.placeCamera();
     this.terrain?.update(this.camera.position.x, this.camera.position.z, this.terrainRadii());
     this.sky?.follow(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.light.stars.value > 0.01);
@@ -1134,6 +1199,7 @@ export class JaipurEngine implements Engine {
       this.plantTrees();
     }
     this.drainUploads(now);
+    this.updateLife(now);
     if (this.features && this.canvas) {
       const eye = this.camera.position;
       this.features.update(this.camera, this.canvas.clientWidth || 1, this.canvas.clientHeight || 1, eye.y - this.heightAt(eye.x, eye.z), (x, z) => this.heightAt(x, z), now, this.minutes);
@@ -1192,6 +1258,21 @@ export class JaipurEngine implements Engine {
   }
 
   private placeCamera(): void {
+    const st = this.street;
+    if (st?.active) {
+      const eye = this.lookConfig().eye_height_m;
+      const y = this.heightAt(st.x, st.z) + eye;
+      this.camera.position.set(st.x, y, st.z);
+      const b = (st.bearing * Math.PI) / 180;
+      const p = (st.pitch * Math.PI) / 180;
+      this.camera.lookAt(st.x + Math.sin(b) * Math.cos(p), y + Math.sin(p), st.z - Math.cos(b) * Math.cos(p));
+      if (this.camera.near !== 0.3) {
+        this.camera.near = 0.3;
+        this.camera.updateProjectionMatrix();
+      }
+      this.camera.updateMatrixWorld();
+      return;
+    }
     const groundY = this.heightAt(this.view.x, this.view.z);
     const eye = eyeOf(this.view, groundY);
     const floor = this.heightAt(eye.x, eye.z) + CLEARANCE_M;
@@ -1249,18 +1330,21 @@ export class JaipurEngine implements Engine {
         return [info.minX, info.maxZ];
       });
       const id = this.pool!.load(chunkUrl(scene, request.cx, request.cy), request.tiles, key, key * 16, {
-        onTile: (t, mesh, roads, traffic, hits) => {
+        onTile: (t, mesh, roads, traffic, people, hits) => {
           const tileId = (request.cy * per + Math.floor(t / per)) * tilesPerSide(m).nx + request.cx * per + (t % per);
           this.pending.delete(tileId);
           if (hits.length) this.onLandmarkHits(hits);
-          if (this.wantedNow.has(tileId) && !this.resident.has(tileId)) this.uploads.push({ id: tileId, mesh, roads, traffic });
+          if (this.wantedNow.has(tileId) && !this.resident.has(tileId)) this.uploads.push({ id: tileId, mesh, roads, traffic, people });
         },
         onDone: () => {
           const info = this.requests.get(id);
           if (info) for (const tileId of info.tiles) if (this.pending.get(tileId)?.request === id) this.pending.delete(tileId);
           this.requests.delete(id);
         },
-      }, { origins, roads: true, skipOptionalRoads: this.tier === 'lite' });
+      }, {
+        origins, roads: true, skipOptionalRoads: this.tier === 'lite',
+        life: { tileM: m.tile, vehicles: this.auto || this.lifeBudget('vehicles') > 0, people: this.auto || this.lifeBudget('people') > 0 },
+      });
       this.requests.set(id, { tiles: ids, cx: request.cx, cy: request.cy });
       for (const tileId of ids) this.pending.set(tileId, { request: id, since: now });
     }
@@ -1268,6 +1352,138 @@ export class JaipurEngine implements Engine {
     // Evict least recently wanted tiles over the tier's memory budget.
     const residentList = [...this.resident.entries()].map(([id, t]) => ({ id, bytes: t.bytes, lastWanted: t.lastWanted }));
     for (const id of evictions(residentList, settings.buildingBytes, now)) this.evict(id);
+  }
+
+  private lookConfig(): LookConfig {
+    const look = (this.m as unknown as { realism?: { lookaround?: LookConfig } } | null)?.realism?.lookaround;
+    return {
+      eye_height_m: look?.eye_height_m ?? 1.7, fov_deg: look?.fov_deg ?? 70, pitch_limit_deg: look?.pitch_limit_deg ?? 80,
+      l0_radius_m: look?.l0_radius_m ?? 300, panorama_export_px: look?.panorama_export_px ?? [4096, 2048],
+      watermark: look?.watermark ?? 'Generated view · Jaipur Twin · not a photograph',
+    };
+  }
+
+  /** Street centrelines of the tiles within `radius` of a point, as absolute polylines. */
+  private async streetsNear(x: number, z: number, radius: number): Promise<number[][]> {
+    const m = this.m!;
+    const scene = this.scene!;
+    const { nx, perChunk: per } = tilesPerSide(m);
+    const lines: number[][] = [];
+    const jobs: Promise<void>[] = [];
+    for (const [id, info] of this.tiles.entries()) {
+      if (!info || info.maxX < x - radius || info.minX > x + radius || info.maxZ < z - radius || info.minZ > z + radius) continue;
+      const tx = id % nx;
+      const ty = Math.floor(id / nx);
+      const cx = Math.floor(tx / per);
+      const cy = Math.floor(ty / per);
+      const t = (ty % per) * per + (tx % per);
+      jobs.push(this.pool!.streets(chunkUrl(scene, cx, cy), cy * m.ncx + cx, t).then((r) => {
+        let c = 0;
+        for (const count of r.counts) {
+          const line: number[] = [];
+          for (let k = 0; k < count; k++) line.push(r.lines[c + k * 2]! + info.minX, r.lines[c + k * 2 + 1]! + info.maxZ);
+          c += count * 2;
+          lines.push(line);
+        }
+      }));
+    }
+    await Promise.all(jobs);
+    return lines;
+  }
+
+  async lookAround(x?: number, z?: number): Promise<boolean> {
+    if (!this.street || !this.m || this.stage !== 'ready') return false;
+    const px = x ?? this.view.x;
+    const pz = z ?? this.view.z;
+    const look = this.lookConfig();
+    const graph = buildStreetGraph(await this.streetsNear(px, pz, look.l0_radius_m + 700));
+    const near = nearestNode(graph, px, pz);
+    if (!near || near.d > look.l0_radius_m) return false;
+    this.cancelFlight();
+    this.autoOrbit = false;
+    if (!this.street.active) this.beforeStreet = { ...this.view };
+    // Face along the street nearest to the map's heading, not into a wall.
+    this.street.enter(graph, near.node, alongStreet(graph, near.node, this.view.bearing));
+    if (this.controls) this.controls.enabled = false;
+    // Far labels and place icons would pile up at eye height; the street view goes without them.
+    this.features?.labels.root.style.setProperty('display', 'none');
+    this.places?.root.style.setProperty('display', 'none');
+    this.camera.fov = look.fov_deg;
+    this.camera.updateProjectionMatrix();
+    // Near-field detail at its fullest within l0_radius_m while at street level.
+    this.light.l0Radius.value = Math.max(this.settings?.l0RadiusM ?? 0, look.l0_radius_m);
+    this.emitStreet();
+    return true;
+  }
+
+  exitLookAround(): void {
+    if (!this.street?.active) return;
+    this.street.exit();
+    if (this.controls) this.controls.enabled = true;
+    this.features?.labels.root.style.removeProperty('display');
+    this.places?.root.style.removeProperty('display');
+    this.camera.fov = 45;
+    this.camera.updateProjectionMatrix();
+    if (this.settings) this.light.l0Radius.value = this.settings.l0RadiusM;
+    if (this.beforeStreet) this.view = this.beforeStreet;
+    this.beforeStreet = null;
+    this.emitStreet();
+  }
+
+  streetState(): StreetState | null {
+    const st = this.street;
+    if (!st || !this.m) return null;
+    const geo = this.toGeo({ ...this.view, x: st.x, z: st.z });
+    return { active: st.active, bearing: st.bearing, pitch: st.pitch, steps: st.steps, gyro: st.gyroOn, lat: geo.lat, lon: geo.lon };
+  }
+
+  private emitStreet(): void {
+    this.emit('street', this.streetState());
+  }
+
+  streetStep(bearing?: number): boolean {
+    return this.street?.step(bearing) ?? false;
+  }
+
+  streetLook(bearing: number, pitch: number): void {
+    this.street?.look(bearing, pitch);
+  }
+
+  async setGyro(on: boolean): Promise<boolean> {
+    if (!this.street?.active || (on && this.reducedMotion)) return false;
+    const result = await this.street.setGyro(on);
+    this.emitStreet();
+    return result;
+  }
+
+  async exportPanorama(): Promise<Panorama | null> {
+    if (!this.street?.active || !this.renderer) return null;
+    const look = this.lookConfig();
+    const [width, height] = look.panorama_export_px;
+    return exportPanorama(this.renderer, this.scene3, this.camera.position, width ?? 4096, height ?? 2048, look.watermark, this.renderer.toneMappingExposure);
+  }
+
+  /** The tier's budget of generated vehicles or people (config/realism.yaml via the manifest). */
+  private lifeBudget(kind: 'vehicles' | 'people'): number {
+    // The realism budgets (docs/16) decide; the older per-tier traffic switch only applies to a
+    // scene baked without them.
+    const realism = (this.m as unknown as { realism?: RealismLife } | null)?.realism;
+    const budget = realism?.[kind]?.budgets_by_tier[this.tier];
+    if (budget !== undefined) return budget;
+    return kind === 'vehicles' && this.settings?.traffic ? 600 : 0;
+  }
+
+  /** Deal the nearest vehicle and people slots to their meshes (cheap unless the camera moved). */
+  private updateLife(now: number): void {
+    const cam = this.camera.position;
+    this.vehicles?.update(cam.x, cam.z, this.lifeBudget('vehicles'), this.minutes, now);
+    const react = this.weather?.reactions;
+    this.people?.update(cam.x, cam.z, {
+      budget: this.lifeBudget('people'),
+      hour: this.minutes / 60,
+      rain: this.rainAmount,
+      outdoorsInRain: react?.pedestrians_outdoors_factor ?? 1,
+    }, now);
   }
 
   private evict(id: number): void {
@@ -1281,6 +1497,8 @@ export class JaipurEngine implements Engine {
     }
     this.resident.delete(id);
     this.treeState.delete(id);
+    this.vehicles?.removeTile(id);
+    this.people?.removeTile(id);
     const info = this.tiles[id];
     if (info) this.materials!.setResident(info.tx, info.ty, false);
   }
@@ -1319,13 +1537,13 @@ export class JaipurEngine implements Engine {
           bytes += ribbonBytes(next.roads.structures);
         }
       }
-      if (next.traffic && this.life && this.settings?.traffic) {
-        const mesh = this.life.traffic(next.traffic, info.minX, info.maxZ);
-        if (mesh) {
-          extras.push(mesh);
-          this.scene3.add(mesh);
-          bytes += next.traffic.byteLength;
-        }
+      if (next.traffic && this.vehicles) {
+        this.vehicles.addTile(next.id, next.traffic, info.minX, info.maxZ);
+        bytes += next.traffic.byteLength;
+      }
+      if (next.people && this.people) {
+        this.people.addTile(next.id, next.people, info.minX, info.maxZ);
+        bytes += next.people.byteLength;
       }
       this.resident.set(next.id, { ...tile, bytes, lastWanted: now, extras, pieces: next.roads.pieces, lengths: next.roads.lengths });
       this.materials!.setResident(info.tx, info.ty, true);
@@ -1500,6 +1718,15 @@ export class JaipurEngine implements Engine {
       autoOrbit: this.autoOrbit,
       kites: this.features?.atmosphere.kitesShown() ?? false,
       datePreset: this.datePreset,
+      life: {
+        vehicles: Object.fromEntries((this.vehicles?.counts ?? []).map((n, i) => [VEHICLE_NAMES[i], n])) as Partial<Record<VehicleType, number>>,
+        parked: this.vehicles?.parkedShown ?? 0,
+        vehicleSlots: this.vehicles?.slotCount ?? 0,
+        people: { ...(this.people?.shown ?? { near: 0, far: 0, umbrellas: 0 }) },
+        peopleSlots: this.people?.slotCount ?? 0,
+        vehicleBudget: this.lifeBudget('vehicles'),
+        peopleBudget: this.lifeBudget('people'),
+      },
     };
   }
 
@@ -1518,6 +1745,9 @@ export class JaipurEngine implements Engine {
     this.terrain?.dispose();
     this.features?.dispose();
     this.life?.dispose();
+    this.vehicles?.dispose();
+    this.street?.dispose();
+    this.people?.dispose();
     this.places?.dispose();
     this.picker.dispose();
     this.rain?.dispose();

@@ -62,8 +62,10 @@ The full teardown of both references is in `docs/00_RESEARCH_BRIEF.md`.
 The kit shipped with no application code on purpose. Claude Code writes it, phase by phase, against these documents.
 
 **Status:** Phases 0 to 4 are done: the baked city streams in the browser (`make web`) with light
-for any hour, landmarks, metro, labels in English and Hindi and an About panel. Weather, clickable places,
-roads and bridges (4R, first half) are in; people, vehicles, look-around and the planner are next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+for any hour, landmarks, metro, labels in English and Hindi and an About panel. The realism pass (4R)
+is in too: weather and rain, clickable places, roads and bridges, generated people and vehicles, metro
+stations with trains that stop, and a street-level look-around with 360° image export. The planner
+(Phases 5 to 7) is next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
 
 ## Quick start
 

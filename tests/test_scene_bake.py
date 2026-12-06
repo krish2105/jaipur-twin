@@ -469,6 +469,25 @@ def test_about_text_keeps_only_the_entries_whose_condition_holds() -> None:
     assert "get no model" not in limits
 
 
+def test_about_says_people_vehicles_trains_and_street_level_are_generated() -> None:
+    """docs/16 section 14: the vehicle mix, dwell and rain reactions come from config, not typed."""
+    from scripts.scene.build_scene import about_text, life_values
+
+    values = life_values()
+    assert values["vehicle_mix_pct"].count("/") == 5
+    text = about_text(_about_values(True, []))
+    generated = " ".join(e["en"] for e in text["generated"])
+    limits = " ".join(e["en"] for e in text["limits"])
+    real = " ".join(e["en"] for e in text["real"])
+    assert f"({values['vehicle_mix_pct']} %)" in generated
+    assert "never real individuals" in generated
+    assert "No number plates, logos or brand names" in generated
+    assert f"{values['metro_dwell_s']} s at each mapped station" in generated
+    assert "not a photograph" in generated
+    assert "Street level is stylised" in limits
+    assert "Street-level positions" in real
+
+
 # ---- Phase 4R: places, road names, structures ----
 
 

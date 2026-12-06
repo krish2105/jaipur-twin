@@ -37,6 +37,8 @@ export class MapControls {
   private readonly keys = new Set<string>();
   private shift = false;
   private readonly cleanup: (() => void)[] = [];
+  /** Off while the street-level view owns the canvas. */
+  enabled = true;
 
   constructor(
     private readonly element: HTMLElement,
@@ -52,13 +54,13 @@ export class MapControls {
       this.cleanup.push(() => target.removeEventListener(type, listener as EventListener, options));
     };
     element.style.touchAction = 'none';
-    on(element, 'pointerdown', (e) => this.down(e));
-    on(element, 'pointermove', (e) => this.move(e));
-    on(element, 'pointerup', (e) => this.up(e));
-    on(element, 'pointercancel', (e) => this.up(e));
-    on(element, 'wheel', (e) => this.wheel(e), { passive: false });
+    on(element, 'pointerdown', (e) => this.enabled && this.down(e));
+    on(element, 'pointermove', (e) => this.enabled && this.move(e));
+    on(element, 'pointerup', (e) => this.enabled && this.up(e));
+    on(element, 'pointercancel', (e) => this.enabled && this.up(e));
+    on(element, 'wheel', (e) => this.enabled && this.wheel(e), { passive: false });
     on(element, 'contextmenu', (e) => e.preventDefault());
-    on(element, 'keydown', (e) => this.key(e, true));
+    on(element, 'keydown', (e) => this.enabled && this.key(e, true));
     on(element, 'keyup', (e) => this.key(e, false));
     on(window, 'blur', () => this.keys.clear());
   }

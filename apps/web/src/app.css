@@ -859,6 +859,45 @@ body {
   gap: 6px;
 }
 
+.card__note {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+/* Street-level look-around (docs/16 section 7). */
+.street-bar {
+  /* Above the dock, clear of the layer buttons and the places bar. */
+  inset-block-end: 150px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  max-inline-size: min(760px, calc(100vw - 32px));
+  z-index: 4;
+}
+
+.street-bar__title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+.street-bar__hint {
+  margin: 2px 0 0;
+  color: var(--text-dim);
+  font-size: 0.74rem;
+}
+
+.street-bar__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.street-bar__actions button,
 .card__actions button {
   min-block-size: 32px;
   border: 1px solid var(--glass-border);
@@ -871,6 +910,14 @@ body {
 }
 
 @media (max-width: 760px) {
+  .street-bar {
+    inset-block-end: auto;
+    inset-block-start: 8px;
+    inset-inline: 8px;
+    transform: none;
+    flex-wrap: wrap;
+  }
+
   .places-bar {
     inset-block-start: 164px;
     inset-inline: 8px 64px;

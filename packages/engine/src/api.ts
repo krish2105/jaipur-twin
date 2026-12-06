@@ -89,7 +89,26 @@ export interface TimeInfo {
   solarNoon: number;
 }
 
-export type EngineEvent = 'camera' | 'progress' | 'pick' | 'tier' | 'error' | 'time';
+export type EngineEvent = 'camera' | 'progress' | 'pick' | 'tier' | 'error' | 'time' | 'street';
+
+/** Street-level look-around state (docs/16 section 7), sent with the 'street' event. */
+export interface StreetState {
+  active: boolean;
+  bearing: number;
+  pitch: number;
+  steps: number;
+  gyro: boolean;
+  lat: number;
+  lon: number;
+}
+
+/** A generated 360° view: an equirectangular PNG carrying the watermark. */
+export interface Panorama {
+  blob: Blob;
+  width: number;
+  height: number;
+  watermark: string;
+}
 
 export interface MountOptions {
   /** Start here instead of the default Walled City view (deep links). */
@@ -135,6 +154,16 @@ export interface EngineStats {
   autoOrbit: boolean;
   kites: boolean;
   datePreset: DatePreset;
+  /** Generated vehicles and people drawn after the last selection, and the tier's budgets. */
+  life?: {
+    vehicles: Record<string, number>;
+    parked: number;
+    vehicleSlots: number;
+    people: { near: number; far: number; umbrellas: number };
+    peopleSlots: number;
+    vehicleBudget: number;
+    peopleBudget: number;
+  };
 }
 
 /** A text in both languages. */
@@ -238,6 +267,18 @@ export interface Engine {
   setOverlay(frame: EventFlowFrame | null): void;
   /** Subscribes to an engine event. Returns the unsubscribe function. */
   on(event: EngineEvent, callback: (payload: unknown) => void): () => void;
+  /** Street level at the nearest road point (within 300 m) of a scene point, or of the view's
+   * centre. Resolves false when no mapped street is near. */
+  lookAround(x?: number, z?: number): Promise<boolean>;
+  exitLookAround(): void;
+  streetState(): StreetState | null;
+  /** Step along the road graph towards a bearing (default ahead); turn; look. */
+  streetStep(bearing?: number): boolean;
+  streetLook(bearing: number, pitch: number): void;
+  /** Opt in to the phone's motion sensor while at street level (asks permission). */
+  setGyro(on: boolean): Promise<boolean>;
+  /** A 360° panorama of the current street view, with the "generated view" watermark. */
+  exportPanorama(): Promise<Panorama | null>;
   stats(): EngineStats;
   summary(): SceneSummary | null;
   about(): AboutData | null;

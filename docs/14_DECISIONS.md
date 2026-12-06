@@ -403,3 +403,42 @@ is a rail overbridge, crossing water a bridge, otherwise a flyover; tunnels are 
 28 m (config: 25 to 30) are computed in the vertex shader from the same deck height as the bridge
 ribbon, with ramps eased over 120 m (config `bridges.ramp_ease_m`); a pier folds away where the
 deck is less than 2.5 m above the ground.
+
+**#85 Vehicles and people are picked nearest-first on the CPU, drawn in a few instanced meshes.**
+Each tile's worker output carries vehicle and people slots; every 400 ms (or after 12 to 25 m of
+camera movement) the nearest shown slots up to the tier budget (config `budgets_by_tier`) go to
+six vehicle meshes (one per type) and two people meshes (mesh near, impostor far). Eight draws in
+all, the budget is exact, and no vertex work is spent on types an instance does not show. A
+per-tile mesh holding all six models would have cost about 2,000 vertices per slot per frame.
+
+**#86 Parked vehicles take at most 30 % of the vehicle budget.** Parked slots (both kerbs within
+260 m of a mapped bazaar label) are dense and always nearest at street level; without a cap they
+filled the whole budget and the streets stopped moving. Parked ones are two-wheelers (70 %) and
+cars, two-wheelers at an angle to the kerb. The vehicle mix itself is the config assumption.
+
+**#87 People: one figure, eight variants, a baked vertex-animation texture.** Walk, walk with
+umbrella, idle, idle with umbrella and sit are baked once at start from a 12-bone box figure
+(about 300 triangles with umbrella and step) into a float texture; the vertex shader reads two
+frames by `gl_VertexID` and blends them. Variants are three ways of dressing at adult and child
+heights; no head coverings, marks or symbols. Impostors are a camera-facing quad with the
+silhouette painted in the fragment shader. Hourly density per place type (bazaar, park, office,
+transit) is the config curve; in rain 40 % fewer are out and 35 % carry umbrellas (config).
+
+**#88 Metro trains run both ways and dwell at stations.** Each operational elevated or at-grade
+track runs a timetable of legs (accelerate at 0.9 m/s², up to 16 m/s, brake) between the mapped
+operational stations within 80 m of it, standing `transit.metro_dwell_s` (30 s) with the train's
+middle at the station, entering every headway. Directions sit 1.9 m either side of the centre
+line. Stations got a generated elevated model (concourse, side platforms, canopy, stairs) or two
+entrance pavilions for underground stations.
+
+**#89 Look-around walks a graph built from the mapped centrelines on demand.** Entering asks the
+workers for the street lines of the tiles within 1 km, joins points within 1.5 m (junctions, tile
+seams) and cuts lines into pieces of at most 12 m. A step takes the link best aligned with the
+heading (within 75°) and goes straight on to at least 8 m or the next junction. The camera stays
+on the mapped road, 1.7 m above the terrain, so it never enters a building or the ground. Far
+labels and place icons are hidden at street level, and the wet-street smear is cut to 0.3.
+
+**#90 Panoramas come from a cube render, tone-mapped in the unroll pass.** A 1024 px half-float
+cube is rendered at the eye, unrolled to 4096 x 2048 with the screen's ACES tone mapping and sRGB,
+read back and stamped four times with "Generated view · Jaipur Twin · not a photograph" (config).
+DOM labels and post-processing bloom are not in the image.

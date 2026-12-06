@@ -22,7 +22,9 @@ export type {
   LoadStage,
   ProgressInfo,
   QualityTier,
+  Panorama,
   SceneSummary,
+  StreetState,
   TierInfo,
   TimeInfo,
 } from '@jaipur-twin/engine';

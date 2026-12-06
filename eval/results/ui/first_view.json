@@ -1,19 +1,19 @@
 {
   "link": "20 Mbit/s, 40 ms latency, gzip for .js .css .html .json .bin (apps/web/scripts/serve.mjs)",
   "viewport": "1600x900",
-  "first_paint_s": 1.03,
-  "time_to_first_building_s": 2.04,
-  "first_view_complete_s": 3.27,
-  "first_paint_mb": 0.98,
-  "first_view_complete_mb": 6.08,
+  "first_paint_s": 1.1,
+  "time_to_first_building_s": 2.09,
+  "first_view_complete_s": 3.31,
+  "first_paint_mb": 1,
+  "first_view_complete_mb": 6.1,
   "files_before_first_paint": [
     {
       "file": "scene/sat_lo.jpg",
       "kb": 293.6
     },
     {
-      "file": "/assets/index-DXfRjGNt.js",
-      "kb": 260
+      "file": "/assets/index-B5XuaprL.js",
+      "kb": 273.8
     },
     {
       "file": "scene/height_lo.png",
@@ -33,7 +33,7 @@
     },
     {
       "file": "scene/manifest.json",
-      "kb": 15.4
+      "kb": 16.6
     },
     {
       "file": "scene/labels.json",
@@ -52,8 +52,8 @@
       "kb": 6.3
     },
     {
-      "file": "/assets/index-JDDrUu4Q.css",
-      "kb": 3.5
+      "file": "/assets/index-BWticQsq.css",
+      "kb": 3.6
     },
     {
       "file": "/",
@@ -68,19 +68,19 @@
       "kb": 0.3
     },
     {
-      "file": "/assets/chunk.worker-cNOGc2yi.js",
+      "file": "/assets/chunk.worker-BiQh59HT.js",
       "kb": 0.3
     },
     {
-      "file": "/assets/chunk.worker-cNOGc2yi.js",
+      "file": "/assets/chunk.worker-BiQh59HT.js",
       "kb": 0
     },
     {
-      "file": "/assets/chunk.worker-cNOGc2yi.js",
+      "file": "/assets/chunk.worker-BiQh59HT.js",
       "kb": 0
     },
     {
-      "file": "/assets/chunk.worker-cNOGc2yi.js",
+      "file": "/assets/chunk.worker-BiQh59HT.js",
       "kb": 0
     }
   ],
@@ -118,8 +118,8 @@
       "kb": 293.6
     },
     {
-      "file": "/assets/index-DXfRjGNt.js",
-      "kb": 260
+      "file": "/assets/index-B5XuaprL.js",
+      "kb": 273.8
     },
     {
       "file": "scene/height_lo.png",

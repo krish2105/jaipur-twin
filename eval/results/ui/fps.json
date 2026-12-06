@@ -1,36 +1,36 @@
 {
   "suite": "perf",
-  "git_sha": "7d4e3500144705f2f56543fd7b7fe76603b99381",
-  "timestamp": "2026-12-06T03:50:32+05:30",
+  "git_sha": "cd588189ba88b21c5503877c29510fdeefae4532",
+  "timestamp": "2026-12-06T16:36:01+05:30",
   "models": [],
   "is_synthetic": false,
   "desktop_high": {
     "frames": 600,
     "fps_median": 59.9,
     "fps_p5": 59.9,
-    "frame_ms_p95": 16.8,
-    "cpu_ms_median": 0.8,
-    "gpu_ms_median": 10.9,
-    "draw_calls": 272,
-    "triangles": 4976943,
-    "resident_tiles": 67,
-    "buildings_on_gpu": 117941,
-    "gpu_mb_estimate": 123.6,
+    "frame_ms_p95": 16.7,
+    "cpu_ms_median": 0.7,
+    "gpu_ms_median": 9.34,
+    "draw_calls": 223,
+    "triangles": 5132147,
+    "resident_tiles": 66,
+    "buildings_on_gpu": 117852,
+    "gpu_mb_estimate": 126,
     "tier": "high",
     "viewport": "1600x900",
     "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
-    "first_view_mb": 19.31,
+    "first_view_mb": 19.72,
     "console_errors": []
   },
   "phone_lite": {
     "frames": 600,
     "fps_median": 59.9,
-    "fps_p5": 59.5,
-    "frame_ms_p95": 16.8,
-    "cpu_ms_median": 1.1,
-    "gpu_ms_median": 4.06,
+    "fps_p5": 59.9,
+    "frame_ms_p95": 16.7,
+    "cpu_ms_median": 1.7,
+    "gpu_ms_median": 4.16,
     "draw_calls": 61,
-    "triangles": 1522465,
+    "triangles": 1526215,
     "resident_tiles": 10,
     "buildings_on_gpu": 35581,
     "gpu_mb_estimate": 73.8,
@@ -38,7 +38,7 @@
     "viewport": "390x844 @3x, touch, CPU slowed 4x",
     "note": "Emulated phone on this machine's GPU, not a real phone (STATUS proposed change 4)",
     "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
-    "first_view_mb": 18.05,
+    "first_view_mb": 17.57,
     "console_errors": []
   },
   "memory_flight": {
@@ -47,200 +47,200 @@
       {
         "t_s": 0,
         "resident_tiles": 24,
-        "building_mb": 28.2,
-        "geometries": 132,
-        "textures": 60,
-        "js_heap_mb": 54.7
+        "building_mb": 29.8,
+        "geometries": 118,
+        "textures": 59,
+        "js_heap_mb": 38
       },
       {
         "t_s": 5,
-        "resident_tiles": 52,
-        "building_mb": 33.3,
-        "geometries": 283,
+        "resident_tiles": 51,
+        "building_mb": 35.1,
+        "geometries": 243,
         "textures": 122,
-        "js_heap_mb": 22.5
+        "js_heap_mb": 37.5
       },
       {
-        "t_s": 10.1,
+        "t_s": 10,
         "resident_tiles": 67,
-        "building_mb": 39.7,
-        "geometries": 344,
-        "textures": 146,
-        "js_heap_mb": 38.1
+        "building_mb": 42.3,
+        "geometries": 292,
+        "textures": 147,
+        "js_heap_mb": 36.9
       },
       {
-        "t_s": 15.1,
+        "t_s": 15,
         "resident_tiles": 86,
-        "building_mb": 55.6,
-        "geometries": 424,
-        "textures": 166,
-        "js_heap_mb": 24.6
+        "building_mb": 59,
+        "geometries": 353,
+        "textures": 167,
+        "js_heap_mb": 18.3
       },
       {
         "t_s": 20.1,
         "resident_tiles": 102,
-        "building_mb": 69.3,
-        "geometries": 516,
-        "textures": 187,
-        "js_heap_mb": 41
+        "building_mb": 73.3,
+        "geometries": 429,
+        "textures": 188,
+        "js_heap_mb": 27.7
       },
       {
         "t_s": 25.1,
         "resident_tiles": 117,
-        "building_mb": 82.1,
-        "geometries": 593,
-        "textures": 203,
-        "js_heap_mb": 31.9
+        "building_mb": 86.5,
+        "geometries": 491,
+        "textures": 204,
+        "js_heap_mb": 34.5
       },
       {
         "t_s": 30.1,
         "resident_tiles": 129,
-        "building_mb": 91.1,
-        "geometries": 651,
-        "textures": 216,
-        "js_heap_mb": 36.4
+        "building_mb": 95.8,
+        "geometries": 537,
+        "textures": 217,
+        "js_heap_mb": 26.1
       },
       {
         "t_s": 35.1,
         "resident_tiles": 131,
-        "building_mb": 92.2,
-        "geometries": 674,
-        "textures": 222,
-        "js_heap_mb": 34.4
+        "building_mb": 97,
+        "geometries": 558,
+        "textures": 223,
+        "js_heap_mb": 22.1
       },
       {
         "t_s": 40.1,
         "resident_tiles": 140,
-        "building_mb": 94.1,
-        "geometries": 714,
-        "textures": 236,
-        "js_heap_mb": 39
+        "building_mb": 99,
+        "geometries": 594,
+        "textures": 237,
+        "js_heap_mb": 30.3
       },
       {
         "t_s": 45.1,
         "resident_tiles": 151,
-        "building_mb": 95.3,
-        "geometries": 759,
-        "textures": 252,
-        "js_heap_mb": 42.5
+        "building_mb": 100.3,
+        "geometries": 633,
+        "textures": 253,
+        "js_heap_mb": 36.4
       },
       {
         "t_s": 50.1,
-        "resident_tiles": 166,
-        "building_mb": 98.1,
-        "geometries": 815,
+        "resident_tiles": 165,
+        "building_mb": 103.2,
+        "geometries": 678,
         "textures": 269,
-        "js_heap_mb": 31.8
+        "js_heap_mb": 30.1
       },
       {
-        "t_s": 55.2,
+        "t_s": 55.1,
         "resident_tiles": 172,
-        "building_mb": 100.5,
-        "geometries": 850,
-        "textures": 278,
-        "js_heap_mb": 34.6
+        "building_mb": 105.7,
+        "geometries": 709,
+        "textures": 279,
+        "js_heap_mb": 21.6
       },
       {
-        "t_s": 60.2,
+        "t_s": 60.1,
         "resident_tiles": 178,
-        "building_mb": 102.3,
-        "geometries": 875,
-        "textures": 285,
-        "js_heap_mb": 20.9
+        "building_mb": 107.7,
+        "geometries": 729,
+        "textures": 286,
+        "js_heap_mb": 40.2
       },
       {
-        "t_s": 65.2,
+        "t_s": 65.1,
         "resident_tiles": 190,
-        "building_mb": 103.8,
-        "geometries": 917,
-        "textures": 298,
-        "js_heap_mb": 35.6
+        "building_mb": 109.2,
+        "geometries": 766,
+        "textures": 299,
+        "js_heap_mb": 21
       },
       {
         "t_s": 70.2,
         "resident_tiles": 201,
-        "building_mb": 106,
-        "geometries": 967,
-        "textures": 316,
-        "js_heap_mb": 41.4
+        "building_mb": 111.5,
+        "geometries": 808,
+        "textures": 317,
+        "js_heap_mb": 39.9
       },
       {
         "t_s": 75.2,
         "resident_tiles": 208,
-        "building_mb": 108.6,
-        "geometries": 1000,
-        "textures": 323,
-        "js_heap_mb": 32.1
+        "building_mb": 114.3,
+        "geometries": 834,
+        "textures": 324,
+        "js_heap_mb": 24
       },
       {
         "t_s": 80.2,
         "resident_tiles": 219,
-        "building_mb": 112,
-        "geometries": 1042,
-        "textures": 337,
-        "js_heap_mb": 23.9
+        "building_mb": 117.8,
+        "geometries": 867,
+        "textures": 338,
+        "js_heap_mb": 40.7
       },
       {
         "t_s": 85.2,
         "resident_tiles": 229,
-        "building_mb": 113.8,
-        "geometries": 1080,
-        "textures": 351,
-        "js_heap_mb": 35.4
+        "building_mb": 119.6,
+        "geometries": 896,
+        "textures": 352,
+        "js_heap_mb": 43.5
       },
       {
         "t_s": 90.2,
         "resident_tiles": 237,
-        "building_mb": 118.7,
-        "geometries": 1121,
-        "textures": 360,
-        "js_heap_mb": 32.4
+        "building_mb": 124.8,
+        "geometries": 929,
+        "textures": 361,
+        "js_heap_mb": 37.4
       },
       {
         "t_s": 95.2,
         "resident_tiles": 245,
-        "building_mb": 124.4,
-        "geometries": 1165,
-        "textures": 374,
-        "js_heap_mb": 25.4
+        "building_mb": 130.7,
+        "geometries": 965,
+        "textures": 375,
+        "js_heap_mb": 33
       },
       {
-        "t_s": 100.3,
+        "t_s": 100.2,
         "resident_tiles": 251,
-        "building_mb": 127.7,
-        "geometries": 1201,
-        "textures": 380,
-        "js_heap_mb": 21.6
+        "building_mb": 134.1,
+        "geometries": 995,
+        "textures": 381,
+        "js_heap_mb": 24.9
       },
       {
-        "t_s": 105.3,
+        "t_s": 105.2,
         "resident_tiles": 256,
-        "building_mb": 131.2,
-        "geometries": 1238,
-        "textures": 386,
-        "js_heap_mb": 27
+        "building_mb": 137.8,
+        "geometries": 1027,
+        "textures": 387,
+        "js_heap_mb": 38.3
       },
       {
-        "t_s": 110.3,
+        "t_s": 110.2,
         "resident_tiles": 256,
-        "building_mb": 131.2,
-        "geometries": 1239,
-        "textures": 388,
-        "js_heap_mb": 40.4
+        "building_mb": 137.8,
+        "geometries": 1028,
+        "textures": 389,
+        "js_heap_mb": 37.8
       },
       {
         "t_s": 115.3,
         "resident_tiles": 264,
-        "building_mb": 136.4,
-        "geometries": 1275,
-        "textures": 400,
-        "js_heap_mb": 39.7
+        "building_mb": 143.3,
+        "geometries": 1056,
+        "textures": 401,
+        "js_heap_mb": 21.8
       }
     ],
     "building_budget_mb": 260,
-    "building_mb_max": 136.4,
-    "js_heap_mb_max_first_half": 54.7,
-    "js_heap_mb_max_second_half": 41.4,
+    "building_mb_max": 143.3,
+    "js_heap_mb_max_first_half": 38,
+    "js_heap_mb_max_second_half": 43.5,
     "console_errors": []
   }
 }

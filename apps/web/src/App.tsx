@@ -19,6 +19,7 @@ import {
   type LayerId,
   type ProgressInfo,
   type QualityTier,
+  type StreetState,
   type TierInfo,
   type TimeInfo,
 } from './engine';
@@ -86,6 +87,7 @@ function CityCanvas() {
       }),
       e.on('time', (info) => set({ time: (info as TimeInfo).minutes })),
       e.on('pick', (card) => set({ card: card as Card | null })),
+      e.on('street', (st) => set({ street: st as StreetState | null })),
       e.on('tier', (p) => set({ tier: (p as TierInfo).tier, auto: (p as TierInfo).auto })),
       e.on('error', (err) => set({ error: err as EngineError })),
     ];
@@ -529,7 +531,7 @@ function formatField(f: CardField, lang: Lang): string {
 }
 
 function CardPanel() {
-  const { card, lang, placeGroups, set } = useShell();
+  const { card, lang, placeGroups, streetNote, set } = useShell();
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!card) return;
@@ -589,6 +591,63 @@ function CardPanel() {
         <button type="button" onClick={() => void engine()?.orbitAround(card.x, card.z)}>
           {t('card_orbit', lang)}
         </button>
+        <button
+          type="button"
+          data-testid="look-around"
+          onClick={() =>
+            void engine()?.lookAround(card.x, card.z).then((ok) => {
+              set(ok ? { card: null, streetNote: false } : { streetNote: true });
+              if (ok) engine()?.clearHighlight();
+            })
+          }
+        >
+          {t('card_look_around', lang)}
+        </button>
+      </div>
+      {streetNote && <p className="card__note">{t('street_none', lang)}</p>}
+    </section>
+  );
+}
+
+/** Street-level bar: what this view is, how to move, back to the map, panorama, motion sensor. */
+function StreetBar() {
+  const { street, lang } = useShell();
+  const [saving, setSaving] = useState(false);
+  if (!street?.active) return null;
+  const canGyro = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
+  const save = async () => {
+    setSaving(true);
+    try {
+      const pano = await engine()?.exportPanorama();
+      if (!pano) return;
+      const url = URL.createObjectURL(pano.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jaipur-twin-generated-view-${street.lat.toFixed(5)}-${street.lon.toFixed(5)}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="panel street-bar" aria-label={t('street_title', lang)} data-testid="street-bar">
+      <div>
+        <p className="street-bar__title">{t('street_title', lang)}</p>
+        <p className="street-bar__hint">{t('street_hint', lang)}</p>
+      </div>
+      <div className="street-bar__actions">
+        <button type="button" onClick={() => engine()?.exitLookAround()} data-testid="street-back">
+          {t('street_back', lang)}
+        </button>
+        <button type="button" onClick={() => void save()} disabled={saving} data-testid="street-panorama">
+          {t(saving ? 'street_saving' : 'street_panorama', lang)}
+        </button>
+        {canGyro && (
+          <button type="button" aria-pressed={street.gyro} onClick={() => void engine()?.setGyro(!street.gyro)}>
+            {t(street.gyro ? 'street_gyro_off' : 'street_gyro_on', lang)}
+          </button>
+        )}
       </div>
     </section>
   );
@@ -649,6 +708,7 @@ export function App() {
       <CameraButtons />
       <PlacesBar />
       <CardPanel />
+      <StreetBar />
       <Readout />
       <Dock />
       <Hint />

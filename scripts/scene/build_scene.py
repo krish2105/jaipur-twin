@@ -221,6 +221,26 @@ def about_values(
         "places_linked": indian((places or {}).get("linked", 0)),
         "places_min_confidence": load_city_pois_min_confidence(),
         "curated_unmatched": (places or {}).get("curated_unmatched", 0),
+        **life_values(),
+    }
+
+
+VEHICLE_ORDER = ("two_wheeler", "car", "auto_rickshaw", "e_rickshaw", "bus", "light_truck")
+
+
+def life_values(realism: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The assumed vehicle mix, metro dwell and rain reactions (config/realism.yaml) for About."""
+    path = ROOT / "config" / "realism.yaml"
+    realism = realism or yaml.safe_load(path.read_text(encoding="utf-8"))
+    mix = realism["vehicles"]["mix"]
+    total = sum(mix.get(k, 0) for k in VEHICLE_ORDER) or 1
+    shares = [str(round(100 * mix.get(k, 0) / total)) for k in VEHICLE_ORDER]
+    reactions = realism["weather"]["reactions"]
+    return {
+        "vehicle_mix_pct": " / ".join(shares),
+        "metro_dwell_s": realism["transit"]["metro_dwell_s"],
+        "umbrella_pct": round(100 * reactions["umbrella_share"]),
+        "people_rain_pct": round(100 * (1 - reactions["pedestrians_outdoors_factor"])),
     }
 
 
@@ -540,7 +560,11 @@ def make_manifest(
         },
         "metro_service": metro_service(),
         # Phase 4R: weather, rain, reactions and bridge drawing values, from config/realism.yaml.
-        "realism": {k: realism[k] for k in ("weather", "bridges", "lookaround") if k in realism},
+        "realism": {
+            k: realism[k]
+            for k in ("weather", "bridges", "lookaround", "vehicles", "people", "transit")
+            if k in realism
+        },
         "places": {
             "groups": [
                 {

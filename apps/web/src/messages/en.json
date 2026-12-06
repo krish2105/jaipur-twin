@@ -158,6 +158,15 @@
     "kind_civic": "Civic place",
     "kind_venue": "Venue",
     "kind_transport": "Transport",
-    "kind_view": "View"
+    "kind_view": "View",
+    "card_look_around": "Look around",
+    "street_title": "Street level · a generated, stylised view",
+    "street_hint": "Drag to look around · click a direction or press ↑ to step · Esc to go back",
+    "street_back": "Back to map",
+    "street_panorama": "Save 360° image",
+    "street_saving": "Saving…",
+    "street_gyro_on": "Use motion sensor",
+    "street_gyro_off": "Stop motion sensor",
+    "street_none": "No mapped street within 300 m of this place."
   }
 }

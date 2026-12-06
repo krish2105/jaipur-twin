@@ -346,3 +346,24 @@ export function trafficInstances(roads: TileRoads, quantumCm: number): Float32Ar
   }
   return new Float32Array(out);
 }
+
+/** Street centrelines of a tile for the look-around graph: every class but tunnels and rail,
+ * tile-local metres. `counts` holds each line's point count. */
+export function streetLines(roads: TileRoads, quantumCm: number): { lines: Float32Array; counts: Uint16Array; classes: Uint8Array } {
+  const unit = quantumCm / 100;
+  const lines: number[] = [];
+  const counts: number[] = [];
+  const classes: number[] = [];
+  let c = 0;
+  for (let i = 0; i < roads.n; i++) {
+    const count = roads.pointCount[i] ?? 0;
+    const start = c;
+    c += count * 2;
+    const cls = roads.cls[i] ?? 255;
+    if (cls > 12 || (roads.flags[i] ?? 0) & ROAD_TUNNEL || count < 2) continue;
+    for (let k = 0; k < count * 2; k++) lines.push((roads.coords[start + k] ?? 0) * unit);
+    counts.push(count);
+    classes.push(cls);
+  }
+  return { lines: new Float32Array(lines), counts: new Uint16Array(counts), classes: new Uint8Array(classes) };
+}

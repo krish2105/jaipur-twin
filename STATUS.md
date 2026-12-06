@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 6 December 2026 (Phase 4 finished; Phase 4R Session A finished).
+Last updated: 6 December 2026 (Phase 4 finished; Phase 4R Sessions A and B finished).
 Update this file at the end of every working session.
 
 ## Summary
@@ -12,9 +12,12 @@ English and Hindi, layer toggles, landmark chips, date presets and an About pane
 manifest. The Phase 3 gap is closed: the first view now costs 0.97 MB and the first building
 appears in 1.92 s on a 20 Mbit/s link. **Phase 4R Session A is done too:** weather with rain and
 wet streets, 21,361 clickable places with cards and search, clickable roads, bridges and stations,
-bridge decks with piers and parapets. Next: Phase 4R Session B (vehicles, people, look-around).
+bridge decks with piers and parapets. **Phase 4R Session B is done:** generated vehicles in the
+configured mix (parked along the bazaars), people with umbrellas in rain, metro station models and
+trains that stop at stations, and a street-level look-around with a mini-map and watermarked 360°
+image export. Next: Phase 5 (network, forecast, simulator).
 
-**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `4304d7c2d9`).
+**Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `25bf7492b1`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
 parent was replaced by its parts and four multipolygons were split. This is the number the UI shows.
 
@@ -31,12 +34,47 @@ emulation; the Hindi text needs a native reviewer.
 | 2 | Bake the scene | Chunks, rasters, manifest under `apps/web/public/scene/<hash>/` | **Done** (5 Dec 2026) |
 | 3 | Viewer core | Streaming city at 60 fps desktop, 30 fps phone | **Done** (5 Dec 2026; phone figure emulated; first-view gap closed in Phase 4) |
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | **Done** (6 Dec 2026; pink wash waits for an outline; phone emulated) |
-| 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | **Session A done** (6 Dec 2026: weather, places, roads, bridges); Session B next |
+| 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | **Done** (6 Dec 2026; buses wait for a licensed feed, #78; phone emulated) |
 | 5 | Network, forecast, simulator | API with tested invariants | Not started |
 | 6 | Agent team | Verified plans, red-team and safety gates | Not started |
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 4R Session B in detail
+Code: `packages/engine/src/` (new: `vehicles`, `people`, `slots`, `street`, `panorama`; changed:
+`metro` (station models, train runs with dwell), `trains` (both directions, dwell), `footprints`
+(footprint index), `roads` (street lines), `workers/chunk.worker` (parked, people and street slots),
+`controls`, `engine`, `life` (old box traffic removed)); `apps/web/src/` (Look around on cards,
+street bar with back, 360° image and motion sensor); About lines in `config/about.yaml` with the
+mix, dwell and rain shares read from `config/realism.yaml` at bake time. Decisions #85-#90 in
+`docs/14`. Scene `25bf7492b1`.
+
+### Acceptance (`eval/results/ui/realism_b.json`; docs/16 section 13, the parts Session B builds)
+| Check | Result |
+|---|---|
+| Light rain at 19:00 in Johari Bazaar: umbrellas, fewer people, slower traffic, head lights, readable labels, frame rate within the tier target | **Pass.** Desktop High 59.9 fps median (5th percentile 59.5) with 1500 vehicles and 1951 people drawn; 634 umbrellas; 3000 people out in clear weather, 1951 in rain; traffic clock 1 s/s clear, 0.8 s/s in rain; head lights 1; 11 labels on screen. At eye height in the same street 59.9 fps |
+| A full 360° look-around at Hawa Mahal, Badi Chaupar and SMS Stadium, five steps walked, a panorama exported, back to the map | **Pass.** At each: 378/378/378° turned by mouse drag, 5 steps with the arrow key (walked 55 m, 59 m, 53 m), a 4096 x 2048 PNG saved through the button (1.19 MB, 1.15 MB, 1.0 MB), back to the map at the previous view; frame rate 59.9, 59.9, 59.9 fps median. Watermark "Generated view · Jaipur Twin · not a photograph" |
+| Frame rate per tier with rain, people and vehicles on (desktop 1600 x 900) | **Pass.** Lite 59.9 fps (0 of 0 vehicles, 0 of 0 people); Low 59.9 fps (150 of 150 vehicles, 300 of 300 people); Medium 59.9 fps (600 of 600 vehicles, 1200 of 1200 people); High 59.9 fps (1500 of 1500 vehicles, 1951 of 3000 people); Ultra 59.9 fps (2062 of 3000 vehicles, 1951 of 6000 people) |
+| Lite on an emulated phone in rain, at least 30 fps | **Pass.** 59.9 fps median (390 x 844 at 3x, CPU slowed 4x; this machine's GPU, not a real phone). Lite draws no people or vehicles (budget 0) |
+| No logos, plates or brand names in generated content; no real individuals | **Pass.** Vehicle parts: paint, glass, lights, tyres, canopy, rider; figure parts: skin, hair, clothes, shoes, umbrella, step. No text, no head coverings or symbols |
+| `make test`, `make lint`, `make scene-check`, `make ui-test` | **Pass.** Python 111 and 1 expected failure, engine 110, web 20 tests; all 17 scene checks; `make ui-test` 20 of 20 (Phase 4 and Session A checks still pass) |
+
+### What the run showed
+- Resident tiles around Johari Bazaar carry about 25,000 vehicle slots and 77,000 people slots;
+  the budget picks the nearest (Ultra draws 2,062 vehicles because that is all within 3 km).
+- Parked slots near bazaars are dense; without the 30 % cap (#86) they took 1,490 of 1,500.
+- At 19:00 in Johari Bazaar the High budget (3,000 people) is full in clear weather; in light rain
+  1,951 are out (config: 40 % fewer go out) and 634 of them, about a third, carry umbrellas.
+
+### Remaining work (Session B)
+1. **Facades at eye height** are the Phase 4 pattern: windows are large flat panels, lit ones
+   white; no shopfronts, signs or street furniture (About says street level is stylised).
+2. **Buses** are generic vehicles in the mix; no routes or stops until a licensed feed exists (#78).
+3. **People and vehicles do not avoid each other**; walkers loop along their piece of pavement.
+4. **Gyroscope** is coded and opt-in but untested on a real phone; the phone frame rate is still
+   an emulation.
+5. **Panorama** leaves out labels and night bloom; a 4096 x 2048 export takes about a second.
 
 ## Phase 4R Session A in detail
 Code: `packages/engine/src/` (new: `weather`, `rain`, `places`, `cards`, `pick`; changed: `shaders`
@@ -72,8 +110,8 @@ and structure kinds in `build_chunks.py`. Decisions #73-#84 in `docs/14`. Scene 
    carry marketing words from the data (one hospital's name includes "Best Hospital"); cards show
    names as the data gives them.
 3. **Bus stops and routes** wait for a licensed source (owner).
-4. Session B: vehicles with the local mix, buses, people with umbrellas, metro station models,
-   street-level look-around, panorama export, About lines for them.
+4. Session B (done, see above): vehicles with the local mix, people with umbrellas, metro station
+   models, street-level look-around, panorama export, About lines for them.
 
 ## Phase 4 in detail
 Code: `packages/engine/src/` (new: `sun`, `look`, `sky`, `shaders`, `roads`, `roadObjects`,
@@ -346,3 +384,4 @@ Notes for the owner's machine:
 | 2026-12-05 | Phase 3 finished: engine and shell built with tests; scene re-baked as cb90cc4783 (tier table in the manifest); `make ui-test` passed 3 of 3; first-view size over budget, recorded as remaining work |
 | 2026-12-06 | Phase 4 finished: first view cut from 5.07 MB to 0.97 MB and first building to 1.92 s at 20 Mbit/s (per-chunk raster tiles, scene re-baked as 0ee2c40de5); sun, sky, facades, shadows, water, roads, trees, traffic, metro and trains, walls, 13 landmark models, labels, layers, date presets, About from the manifest in English and Hindi; acceptance checks run with `make ui-test` |
 | 2026-12-06 | Phase 4R Session A finished: weather presets with 8 s cross-fades, wetness, puddles, ripples, rain streaks, cloud layer and cloud shadows, reactions; 21,361 places with icons, two-step cards, search and building highlight; clickable roads, bridges, landmarks and stations by GPU picking; bridge decks, parapets and piers; scene re-baked as 4304d7c2d9; Session A acceptance passed |
+| 2026-12-06 | Phase 4R Session B finished: generated vehicles in the configured mix with parked ones along the bazaars, people with a baked vertex-animation figure and umbrellas in rain, metro station models and trains that dwell 30 s both ways, street-level look-around with mini-map, opt-in motion sensor and watermarked 4096 x 2048 image export, About lines; scene re-baked as 25bf7492b1; Session B acceptance passed |

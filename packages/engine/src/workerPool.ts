@@ -6,16 +6,24 @@
 import type { LandmarkHit, LandmarkOutline } from './footprints';
 import type { TileMesh } from './mesh';
 import type { RoadMeshes } from './roads';
+import type { SlotContext } from './slots';
 import type { WorkerRequest, WorkerResponse } from './workers/chunk.worker';
 
 export interface LoadOptions {
   origins?: [number, number][];
   roads?: boolean;
   skipOptionalRoads?: boolean;
+  life?: { tileM: number; vehicles: boolean; people: boolean };
+}
+
+export interface StreetLines {
+  lines: Float32Array;
+  counts: Uint16Array;
+  classes: Uint8Array;
 }
 
 export interface LoadHandlers {
-  onTile: (t: number, mesh: TileMesh, roads: RoadMeshes, traffic: Float32Array | null, landmarks: LandmarkHit[], ms: number) => void;
+  onTile: (t: number, mesh: TileMesh, roads: RoadMeshes, traffic: Float32Array | null, people: Float32Array | null, landmarks: LandmarkHit[], ms: number) => void;
   onDone: (result: { error?: string; cancelled?: boolean }) => void;
 }
 
@@ -49,9 +57,14 @@ export class WorkerPool {
       this.treeHandlers.delete(message.id);
       return;
     }
+    if (message.type === 'streets') {
+      this.streetHandlers.get(message.id)?.(message);
+      this.streetHandlers.delete(message.id);
+      return;
+    }
     const handler = this.handlers.get(message.id);
     if (!handler) return;
-    if (message.type === 'tile') handler.onTile(message.t, message.mesh, message.roads, message.traffic, message.landmarks, message.ms);
+    if (message.type === 'tile') handler.onTile(message.t, message.mesh, message.roads, message.traffic, message.people, message.landmarks, message.ms);
     else {
       this.handlers.delete(message.id);
       this.owner.delete(message.id);
@@ -74,6 +87,22 @@ export class WorkerPool {
     const id = this.nextId++;
     this.treeHandlers.set(id, done);
     this.workers[Math.abs(key) % this.workers.length]!.postMessage({ type: 'trees', id, url, t, seed, tileM } satisfies WorkerRequest);
+  }
+
+  private readonly streetHandlers = new Map<number, (lines: StreetLines) => void>();
+
+  /** Street centrelines of tile `t` of a chunk file, for the look-around graph. */
+  streets(url: string, key: number, t: number): Promise<StreetLines> {
+    const id = this.nextId++;
+    return new Promise((resolve) => {
+      this.streetHandlers.set(id, resolve);
+      this.workers[Math.abs(key) % this.workers.length]!.postMessage({ type: 'streets', id, url, t } satisfies WorkerRequest);
+    });
+  }
+
+  /** Bazaar and station points and walking speeds for the generated life slots (slots.ts). */
+  setContext(context: SlotContext, walk: [number, number]): void {
+    for (const worker of this.workers) worker.postMessage({ type: 'context', context, walk } satisfies WorkerRequest);
   }
 
   /** Landmark outlines for the per-tile pass (footprints.ts), sent to every worker. */

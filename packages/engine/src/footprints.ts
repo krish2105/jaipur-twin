@@ -190,3 +190,62 @@ export function treeCandidates(tile: TileBuildings, unit: number, tileM: number,
   }
   return new Float32Array(out);
 }
+
+/** A tile's footprints with a coarse grid index: "is this point inside a building?" in a few
+ * tests. Coordinates are metres from the tile's south-west corner (scene axes). */
+export class FootprintIndex {
+  private readonly cell = 25;
+  private readonly n: number;
+  private readonly grid: number[][];
+  private readonly rings: { start: number; length: number; box: [number, number, number, number] }[] = [];
+
+  constructor(private readonly tile: TileBuildings, private readonly unit: number, tileM: number) {
+    this.n = Math.ceil(tileM / this.cell) + 4;
+    this.grid = Array.from({ length: this.n * this.n }, () => []);
+    let c = 0;
+    let ring = 0;
+    for (let i = 0; i < tile.n; i++) {
+      const count = tile.ringCount[i] ?? 1;
+      const length = tile.ringLength[ring] ?? 0;
+      let x0 = Infinity;
+      let z0 = Infinity;
+      let x1 = -Infinity;
+      let z1 = -Infinity;
+      for (let k = 0; k < length; k++) {
+        const x = (tile.coords[c + k * 2] ?? 0) * unit;
+        const z = (tile.coords[c + k * 2 + 1] ?? 0) * unit;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        z0 = Math.min(z0, z);
+        z1 = Math.max(z1, z);
+      }
+      this.rings.push({ start: c, length, box: [x0, z0, x1, z1] });
+      for (let k = 0; k < count; k++) c += (tile.ringLength[ring + k] ?? 0) * 2;
+      ring += count;
+      for (let gz = this.cellOf(-z1); gz <= this.cellOf(-z0); gz++) {
+        for (let gx = this.cellOf(x0); gx <= this.cellOf(x1); gx++) this.grid[gz * this.n + gx]!.push(i);
+      }
+    }
+  }
+
+  private cellOf(v: number): number {
+    return Math.min(this.n - 1, Math.max(0, Math.floor(v / this.cell) + 2));
+  }
+
+  contains(x: number, z: number): boolean {
+    for (const b of this.grid[this.cellOf(-z) * this.n + this.cellOf(x)] ?? []) {
+      const info = this.rings[b]!;
+      if (x < info.box[0] || x > info.box[2] || z < info.box[1] || z > info.box[3]) continue;
+      let inside = false;
+      for (let a = 0, p = info.length - 1; a < info.length; p = a++) {
+        const xa = (this.tile.coords[info.start + a * 2] ?? 0) * this.unit;
+        const za = (this.tile.coords[info.start + a * 2 + 1] ?? 0) * this.unit;
+        const xp = (this.tile.coords[info.start + p * 2] ?? 0) * this.unit;
+        const zp = (this.tile.coords[info.start + p * 2 + 1] ?? 0) * this.unit;
+        if (za > z !== zp > z && x < ((xp - xa) * (z - za)) / (zp - za) + xa) inside = !inside;
+      }
+      if (inside) return true;
+    }
+    return false;
+  }
+}
