@@ -1,6 +1,6 @@
 {
   "suite": "realism_session_b",
-  "timestamp": "2026-12-06T16:38:44+05:30",
+  "timestamp": "2026-12-07T03:27:23+05:30",
   "rain_johari_high": {
     "viewport": "1600x900",
     "clear": {
@@ -29,7 +29,7 @@
     },
     "rain": {
       "fps_median": 59.9,
-      "fps_p5": 59.5,
+      "fps_p5": 59.9,
       "people_out": 1951,
       "umbrellas": 634,
       "life": {
@@ -55,12 +55,12 @@
       "labels_on_screen": 11
     },
     "traffic_rate_clear": 1,
-    "traffic_rate_rain": 0.8,
+    "traffic_rate_rain": 0.81,
     "headlights": 1,
     "street_level": {
       "entered": true,
       "fps_median": 59.9,
-      "fps_p5": 59.5,
+      "fps_p5": 59.9,
       "people_near": 100,
       "umbrellas": 795
     },
@@ -86,7 +86,7 @@
       "file": "jaipur-twin-generated-view-26.92421-75.82629.png",
       "width": 4096,
       "height": 2048,
-      "bytes": 1185515
+      "bytes": 1186104
     },
     "watermark": "Generated view · Jaipur Twin · not a photograph",
     "back_to_map": true,
@@ -113,7 +113,7 @@
       "file": "jaipur-twin-generated-view-26.92359-75.82708.png",
       "width": 4096,
       "height": 2048,
-      "bytes": 1150422
+      "bytes": 1151056
     },
     "watermark": null,
     "back_to_map": true,
@@ -126,7 +126,7 @@
     "steps": 5,
     "walked_m": 53,
     "fps_median": 59.9,
-    "fps_p5": 59.9,
+    "fps_p5": 59.5,
     "people_near": 0,
     "vehicles": {
       "two_wheeler": 1006,
@@ -140,7 +140,7 @@
       "file": "jaipur-twin-generated-view-26.89488-75.80234.png",
       "width": 4096,
       "height": 2048,
-      "bytes": 997314
+      "bytes": 997425
     },
     "watermark": null,
     "back_to_map": true,
@@ -152,7 +152,7 @@
     "rows": {
       "lite": {
         "fps_median": 59.9,
-        "fps_p5": 59.5,
+        "fps_p5": 59.9,
         "tier": "lite",
         "vehicles_drawn": 0,
         "vehicle_budget": 0,
@@ -224,7 +224,7 @@
   },
   "phone_lite_rain": {
     "fps_median": 59.9,
-    "fps_p5": 59.9,
+    "fps_p5": 59.5,
     "life": {
       "vehicles": {
         "two_wheeler": 0,

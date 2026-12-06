@@ -5,7 +5,7 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phases 0 to 7 are done: data fetched, scene baked, and the 3D city
+Phases 0 to 8 are done: data fetched, scene baked, and the 3D city
 streams in the browser (`make web`) with light for any hour, weather and rain, facades, shadows,
 water, trees, generated vehicles and people (umbrellas in rain), metro stations and trains that
 stop at them, walls, landmark models, clickable places, roads and bridges with cards and search,
@@ -40,21 +40,19 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It does the proof phase (Phase 8):
+Then paste this as the first message. It deploys (Phase 9):
 
 ```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/11_EVAL_PLAN.md,
-docs/05_RENDERING_SPEC.md section 15 and docs/09_UI_SPEC.md "Accessibility".
-Phases 0-7 are done. If data/processed/network.json, data/synthetic/node_bin.parquet or
-apps/web/public/cache/ is missing, run make synth, make eval and make snapshot first.
-1. Do Phase 8 from MASTER_BUILD_PROMPT.md: make eval and make ui-test (it includes the a11y
-   probe), then python scripts/report_metrics.py --out docs/metrics.md --json docs/metrics.json,
-   the performance pass, the accessibility fixes, and the README project section with numbers
-   only from docs/metrics.json or manifest.json.
-2. Check that python -m eval.gate passes and that no number lacks a source.
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/15_DEPLOY.md.
+Phases 0-8 are done. If apps/web/public/scene/current.json or apps/web/public/cache/ is
+missing, run make fetch, make scene, make synth and make snapshot first.
+1. Do Phase 9 from MASTER_BUILD_PROMPT.md: make deploy-prep (builds, keeps only the current
+   scene, checks file sizes and count), then deploy apps/web/dist with wrangler once I have
+   logged in to Cloudflare myself (npx wrangler login). Ask me before deploying.
+2. Smoke test the public URL on desktop and a phone profile; record the first-view payload and
+   the time to first building; write docs/WHAT_IS_DEPLOYED.md.
 3. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Phase 8's acceptance checks.
 ```
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from

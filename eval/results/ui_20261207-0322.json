@@ -1,0 +1,17 @@
+{
+  "suite": "ui",
+  "git_sha": "05fc5dcb163eab13bc2cd34a90651f4e159c3dbd",
+  "timestamp": "2026-12-07T03:22:02+05:30",
+  "models": [],
+  "dataset_version": {
+    "scene": "apps/web/public/scene/current.json"
+  },
+  "is_synthetic": false,
+  "metrics": {
+    "i18n_key_coverage": 1,
+    "about_matches_manifest": true,
+    "details": "eval/results/ui/phase4.json"
+  },
+  "n": 5,
+  "split": "12 landmark views x 4 light presets; About vs manifest; reduced motion; date presets; EN/HI"
+}

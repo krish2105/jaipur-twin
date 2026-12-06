@@ -36,8 +36,8 @@ trees, traffic, the metro, walls, landmark models, labels in English and Hindi, 
 read from the manifest. Phase 4R added weather and rain, clickable places, roads and bridges,
 generated people and vehicles, metro stations with trains that stop, and the street-level
 look-around. Phase 5 built the EventFlow model and API on synthetic demand and Phase 6 the agent
-team (offline code policies by default), and Phase 7 the planning workspace in the 3D twin.
-Proof (metrics, accessibility) and deployment are next. The
+team (offline code policies by default), Phase 7 the planning workspace in the 3D twin, and
+Phase 8 the proof (docs/metrics.md, accessibility). Deployment is prepared, not done. The
 repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
 for the checklist and `HANDOFF.md` for what to do next.
 

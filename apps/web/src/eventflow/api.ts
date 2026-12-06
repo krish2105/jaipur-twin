@@ -8,7 +8,9 @@
 import type { AgentRunRequest, Decision } from './contract.gen';
 import type { AgentData, BreakpointData, DecisionRecord, Envelope, EventInfo, EvidenceData, ForecastData, NodesData, RosterData, SimData } from './types';
 
-const API = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
+// The live API: VITE_API_URL when set; the local `make api` in development; none in a static
+// production build without it (the saved snapshot is used and the page says so).
+const API = (import.meta.env.VITE_API_URL as string | undefined) ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
 const CACHE = `${import.meta.env.BASE_URL ?? '/'}cache`;
 const TIMEOUT_MS = 2500;
 const LOG_KEY = 'jt-decisions';
@@ -32,6 +34,7 @@ export function isOffline(): boolean {
 }
 
 async function live<T>(path: string, body?: unknown): Promise<Envelope<T>> {
+  if (!API) throw new Error('no live API configured');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

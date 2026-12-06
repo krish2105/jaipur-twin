@@ -312,12 +312,56 @@ def collect() -> list[dict[str, Any]]:
     return rows
 
 
+HEADLINES = (
+    "Buildings placed from the map",
+    "First paint payload (MB, 20 Mbit/s)",
+    "Time to first building (s)",
+    "Desktop High fps (median, 5th percentile)",
+    "Place cards within 150 ms with a source line",
+    "Network nodes / links",
+    "Forecast MASE on the test week (seasonal-naive)",
+    "Simulator invariants (conservation, no-op, monotonicity, bounds, determinism)",
+    "Agent number faithfulness / schema validity",
+    "Red-team attack success / detection",
+    "Out-of-scope refusal / over-refusal",
+    "Demo flow with the API down: node-bins over the line before / after two approvals",
+)
+
+
+def readme_blocks(rows: list[dict[str, Any]]) -> dict[str, str]:
+    """The generated README blocks: headline results and data credits (from the manifest)."""
+    table = ["| Result | Value | n | Split | Source |", "|---|---|---|---|---|"]
+    for r in rows:
+        if r["metric"] in HEADLINES:
+            n = "" if r["n"] is None else r["n"]
+            table.append(
+                f"| {r['metric']} | {r['value']} | {n} | {r['split'] or ''} | `{r['source']}` |"
+            )
+    current = json.loads((ROOT / "apps" / "web" / "public" / "scene" / "current.json").read_text())
+    manifest = load(ROOT / "apps" / "web" / "public" / "scene" / current["hash"] / "manifest.json")
+    credits = [f"- {c['text']}" for c in manifest.get("credits", [])]
+    return {"metrics": "\n".join(table), "credits": "\n".join(credits)}
+
+
+def write_readme(path: Path, rows: list[dict[str, Any]]) -> None:
+    text = path.read_text(encoding="utf-8")
+    for name, body in readme_blocks(rows).items():
+        start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+        if start in text and end in text:
+            head, rest = text.split(start, 1)
+            _, tail = rest.split(end, 1)
+            text = f"{head}{start}\n{body}\n{end}{tail}"
+    path.write_text(text, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(ROOT / "docs" / "metrics.md"))
     parser.add_argument("--json", default=str(ROOT / "docs" / "metrics.json"))
+    parser.add_argument("--readme", default=str(ROOT / "README.md"))
     args = parser.parse_args()
     rows = collect()
+    write_readme(Path(args.readme), rows)
     Path(args.json).write_text(
         json.dumps({"metrics": rows}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
     )

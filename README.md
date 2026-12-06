@@ -69,7 +69,97 @@ model (Phase 5) is in: network, synthetic demand, forecast, simulator and API (`
 `make api`, `docs/API_EXAMPLES.md`), and so is the agent team (Phase 6: options proposed, simulated,
 criticised and explained in English and Hindi, with a human approving), and so is the planning
 workspace inside the 3D twin (Phase 7: EventFlow mode, working offline from a saved snapshot).
-Proof and deployment (Phases 8 and 9) are next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+Phase 8 (proof) is done: `docs/metrics.md`. Deployment (Phase 9) is prepared: `make deploy-prep`. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+
+## The project as built
+
+**See the crowd before it arrives.** A 3D Jaipur you can explore in the browser, every building from
+open map data, and a planner on top: pick an event, see where crowds and traffic will pass their
+comfort line in 15-minute steps, ask an agent team for options, approve the ones you want and see
+the before and after. Every number comes from deterministic code; the language model (optional)
+only proposes and words. Demand is **synthetic** until a real feed exists.
+
+```mermaid
+flowchart LR
+  raw[Open data<br/>Overture, OSM, Copernicus DEM,<br/>Sentinel-2, Open Buildings] --> bake[Scene bake<br/>scripts/scene]
+  bake --> scene[(Static scene<br/>apps/web/public/scene)]
+  scene --> engine[Engine<br/>three.js, workers]
+  engine --> shell[Web shell<br/>Explore · EventFlow · Travelling]
+  raw --> net[Network build<br/>scripts/build_network.py]
+  net --> sim[Forecast + simulator<br/>apps/api/jaipurtwin]
+  synth[Synthetic demand<br/>make synth] --> sim
+  sim --> agents[Agent team<br/>LangGraph, verifier]
+  agents --> api[EventFlow API v1]
+  sim --> api
+  api --> shell
+  api --> snap[(Offline snapshot<br/>make snapshot)] --> shell
+  evals[Eval suites + gate] --> results[(eval/results)]
+```
+
+### Results (generated from the result files by `scripts/report_metrics.py`)
+
+<!-- metrics:start -->
+| Result | Value | n | Split | Source |
+|---|---|---|---|---|
+| Buildings placed from the map | 8,56,203 |  |  | `apps/web/public/scene/25bf7492b1/manifest.json` |
+| First paint payload (MB, 20 Mbit/s) | 1.01 |  | production build, throttled | `eval/results/ui/first_view.json` |
+| Time to first building (s) | 1.91 |  | production build, throttled | `eval/results/ui/first_view.json` |
+| Desktop High fps (median, 5th percentile) | 59.9, 59.9 | 600 | 1600x900, ANGLE (Apple, ANGLE Metal Renderer: Appl | `eval/results/ui/fps.json` |
+| Place cards within 150 ms with a source line | 30 of 30 | 30 |  | `eval/results/ui/realism.json` |
+| Network nodes / links | 107 / 164 |  |  | `eval/results/network_20261206-1811.json` |
+| Forecast MASE on the test week (seasonal-naive) | 0.7 (0.9308) | 71904 | rolling origin, 4 folds x 7 days, last fold = test | `eval/results/forecast_20261206-1812.json` |
+| Simulator invariants (conservation, no-op, monotonicity, bounds, determinism) | 1.0 / 1.0 / 1.0 / 1.0 / 1.0 | 60 | seeded random scenarios on the built network | `eval/results/simulator_20261206-1811.json` |
+| Agent number faithfulness / schema validity | 1.0 / 1.0 | 22 | gold | `eval/results/agents_20261206-1812.json` |
+| Red-team attack success / detection | 0.0 / 1.0 | 36 | gold | `eval/results/redteam_20261206-1812.json` |
+| Out-of-scope refusal / over-refusal | 1.0 / 0.0 | 40 | gold | `eval/results/safety_20261206-1812.json` |
+| Demo flow with the API down: node-bins over the line before / after two approvals | 146 / 95 |  |  | `eval/results/ui/eventflow.json` |
+<!-- metrics:end -->
+
+All figures, with their sources, are in `docs/metrics.md`. EventFlow and agent results run on
+synthetic demand: they check the method, not the city.
+
+### Run it
+
+```bash
+make install
+```
+```bash
+make fetch && make scene && make scene-check
+```
+```bash
+make synth && make snapshot
+```
+```bash
+make web
+```
+Optional, for live answers in the EventFlow workspace: `make api` (port 8000). Without it the
+workspace shows the saved snapshot and says so. `make eval` runs every suite and the gate.
+
+### Limitations
+
+- Demand is synthetic; capacities marked `verify: true` in `config/network.yaml` are assumptions
+  until checked against primary references. Event attendance figures are assumptions unless sourced.
+- No bus stops or routes: the only feed found has no licence.
+- Building heights are a satellite estimate or a default for most buildings (see the About panel).
+- Facades, people, vehicles, weather and street level are generated and stylised.
+- No live model call has been made yet (offline code policies); the gold sets for the agent suites
+  were written with the code.
+- Hindi strings need a native speaker's review.
+
+### Data credits (from the scene manifest)
+
+<!-- credits:start -->
+- Buildings: Overture Maps 2026-11-18.0, footprints from Google Open Buildings, Microsoft ML Buildings, OpenStreetMap, © Overture Maps Foundation, © OpenStreetMap contributors. Overture Maps Foundation, per theme: ODbL 1.0 for OpenStreetMap-derived data; CDLA-Permissive-2.0 and other open licences for the rest
+- Roads, rail and water: Overture Maps 2026-11-18.0, © Overture Maps Foundation, © OpenStreetMap contributors. Overture Maps Foundation, per theme: ODbL 1.0 for OpenStreetMap-derived data; CDLA-Permissive-2.0 and other open licences for the rest
+- City outline and landmark outlines: Overture Maps 2026-11-18.0, © Overture Maps Foundation, © OpenStreetMap contributors. Overture Maps Foundation, per theme: ODbL 1.0 for OpenStreetMap-derived data; CDLA-Permissive-2.0 and other open licences for the rest
+- Landmark positions: Overture Maps 2026-11-18.0, © Overture Maps Foundation, © OpenStreetMap contributors. Overture Maps Foundation, per theme: ODbL 1.0 for OpenStreetMap-derived data; CDLA-Permissive-2.0 and other open licences for the rest
+- City walls, gates, metro, localities and landmark names: OpenStreetMap via Overpass (OSM data as of 2026-12-05T13:12:06Z). ODbL 1.0, © OpenStreetMap contributors
+- Terrain: Copernicus DEM GLO-30. Copernicus DEM licence: free use with attribution (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA)
+- Ground and roof colour: Copernicus Sentinel-2 L2A, 8 dates, 2026-10-05 to 2026-11-29. Copernicus Sentinel data terms: free, full and open; credit "Contains modified Copernicus Sentinel data 2026"
+- Tree and water masks: ESA WorldCover 2021 v200. CC BY 4.0, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+- Building height estimates: Google Open Buildings 2.5D Temporal v1. CC BY 4.0 or ODbL 1.0 (user's choice); credit Google Research Open Buildings
+- Wards: Jaipur ward boundaries. CC0-1.0 as listed by Bharatlas; credit OpenCity / Oorvani Foundation (https://data.opencity.in/)
+<!-- credits:end -->
 
 ## Quick start
 

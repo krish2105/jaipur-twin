@@ -564,3 +564,19 @@ walk is straight-line distance x 1.3 at the network's free walking speed. Labell
 compared "ramganj chaupar" with the mapped "Ram Ganj Chaupar" (an Overture place) and missed the
 space. Found in Phase 7 from a place label on screen. It is a node again (107 in all), and the
 synthetic panel, every eval and the snapshot were regenerated. Three names remain not in the map.
+
+**#113 One focus rule for every control.** The keyboard walk found 13 of 36 controls (the new
+workspace and the mode switch) with no visible focus. A single `:focus-visible` outline in
+`app.css` now covers buttons, inputs, selects, links, summaries and the canvas, so a new panel
+cannot forget it.
+
+**#114 The README's numbers are generated.** `scripts/report_metrics.py` writes `docs/metrics.md`
+and `docs/metrics.json` from the newest result files and fills the README's results table and data
+credits between markers; every row names its file. Hand-written prose in the README carries no
+measured figure.
+
+**#115 A static production build has no live API unless one is configured.** Without
+`VITE_API_URL` the workspace reads the saved snapshot straight away (the page says so), so a
+public deploy never tries `localhost`. `make deploy-prep` builds, removes every scene but the
+current one from `dist/` (the folder holds old bakes), and checks file sizes and count. The
+content security policy allows only the site's own origin.

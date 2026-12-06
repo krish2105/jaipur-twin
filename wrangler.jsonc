@@ -1,0 +1,11 @@
+// Cloudflare Workers static assets (docs/15_DEPLOY.md). Deploy with `make deploy-prep`, then
+// `npx wrangler deploy` (needs the owner's Cloudflare login). Check field names against the
+// current Cloudflare docs before the first deploy.
+{
+  "name": "jaipur-twin",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}

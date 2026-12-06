@@ -995,3 +995,9 @@ body {
   min-block-size: 48px;
 }
 
+
+/* Every control shows where keyboard focus is (docs/09 "Accessibility"), including the workspace. */
+.app :is(button, input, select, a, summary, canvas, [tabindex]):focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}

@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 6 December 2026 (Phases 4R, 5, 6 and 7 finished).
+Last updated: 7 December 2026 (Phases 0 to 8 finished; Phase 9, deploy, prepared).
 Update this file at the end of every working session.
 
 ## Summary
@@ -23,7 +23,9 @@ stress-tests, ranks and explains options in English and Hindi, with a verifier o
 the evaluation gate passes. **Phase 7 is done:** the EventFlow workspace inside the 3D twin (rail,
 overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / after, AI team,
 break point, evidence, tables, brief, traveller and kiosk modes), working from a saved snapshot when
-the API is down. Next: Phase 8 (proof: metrics, performance, accessibility).
+the API is down. **Phase 8 is done:** every figure is in `docs/metrics.md` with its source file,
+the README's results table is generated from them, accessibility checks pass and every budget is
+met. Next: Phase 9 (deploy), prepared and waiting for the owner's Cloudflare login.
 
 **Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `25bf7492b1`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
@@ -46,8 +48,23 @@ emulation; the Hindi text needs a native reviewer.
 | 5 | Network, forecast, simulator | API with tested invariants | **Done** (6 Dec 2026; demand synthetic, no bus stops, #78) |
 | 6 | Agent team | Verified plans, red-team and safety gates | **Done** (6 Dec 2026; offline code policies, no live model call yet) |
 | 7 | EventFlow workspace | Full demo flow, offline | **Done** (6 Dec 2026; offline snapshot; Hindi needs native review) |
-| 8 | Proof | `docs/metrics.md`, gate passing | Not started |
-| 9 | Deploy | Public URL | Not started |
+| 8 | Proof | `docs/metrics.md`, gate passing | **Done** (7 Dec 2026) |
+| 9 | Deploy | Public URL | **Prepared** (`make deploy-prep`, `wrangler.jsonc`, `_headers`); needs the owner's Cloudflare login |
+
+## Phase 8 in detail
+`scripts/report_metrics.py` writes `docs/metrics.md` and `docs/metrics.json` (30 figures, each with
+its file, n and split) and fills the README's results and credits blocks. `apps/web/e2e/a11y.spec.ts`
+runs axe and a keyboard walk and writes `eval/results/a11y_<ts>.json`. Decisions #113-#115.
+
+### Acceptance (MASTER_BUILD_PROMPT Phase 8)
+| Check | Result |
+|---|---|
+| `make eval` and `make ui-test` | **Pass.** Every eval suite; `make ui-test` 25 of 25 |
+| `python -m eval.gate` passes | **Pass.** All 7 required suites and the advisory perf, ui, a11y, forecast and incidents; advisory latency fails only for the live-model figure (no key) |
+| Performance against docs/05 section 15 | **Within every budget** (nothing to fix first): first paint 1.01 MB (3), first building 1.91 s (2.5), Walled City view 6.11 MB (12), desktop High 59.9 fps median (55), phone profile Lite 59.9 (28, emulated), 59.9 fps on every tier in rain with people and vehicles |
+| Accessibility | **Pass.** 0 serious or critical axe violations in Explore and EventFlow, English and Hindi; 36 controls reached by keyboard, all with a visible focus (13 had none before #113); the canvas is named; reduced motion and table views as before. Hindi stays flagged `needs_native_review` in `messages/hi.json` |
+| README project section | **Done.** Pitch, architecture diagram, generated results table with n and split, how to run, limitations, data credits from the manifest |
+| No number lacks a source | `docs/metrics.md` names a file for each figure; the README's figures are generated from it |
 
 ## Phase 7 in detail
 Code: `apps/web/src/eventflow/` (`Workspace` loaded only in EventFlow or traveller mode, `frame`
@@ -503,3 +520,4 @@ Notes for the owner's machine:
 | 2026-12-06 | Phase 5 finished: network of 106 nodes snapped by name (four names not in the map, listed); labelled synthetic panel scaled to the two sourced totals; background forecast and event overlay; 15-minute simulator with nine interventions, ranking and break point; v1 API with contract and curl examples; simulator invariants 1.0, forecast MASE 0.68 on synthetic data |
 | 2026-12-06 | Phase 6 finished: 18-agent team with a LangGraph graph and an identical plain loop, typed proposals, critic C1-C7, stress tests, ranker, explainer and verifier in English and Hindi, messenger drafts, watcher and ask; seven agent eval suites and gold sets; gate passes; gate shown to fail with conservation and the verifier broken on purpose |
 | 2026-12-07 | Phase 7 finished: EventFlow workspace in the twin (rail, overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / after, AI team, break point, evidence, tables, brief, traveller and kiosk), offline snapshot (`make snapshot`), TypeScript types from the contract; Ramganj Chaupar restored to the network (#112) with data, evals and snapshot regenerated; gate passes; demo flow passes with the API down |
+| 2026-12-07 | Phase 8 finished: metrics report with a source for every figure, README results and credits generated, accessibility probe (axe, keyboard) passing after a global focus rule, full `make ui-test` 25 of 25, gate passes; Phase 9 prepared (`make deploy-prep`, headers, wrangler config) |

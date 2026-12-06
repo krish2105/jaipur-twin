@@ -1,0 +1,14 @@
+/scene/current.json
+  Cache-Control: no-cache
+/scene/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/cache/*
+  Cache-Control: public, max-age=3600
+/index.html
+  Cache-Control: no-cache
+/*
+  Content-Security-Policy: default-src 'self'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
