@@ -1,0 +1,43 @@
+{
+ "suite": "orchestration",
+ "git_sha": "90b4649",
+ "timestamp": "2026-12-06T18:12:50+05:30",
+ "models": [
+  "code policies (DEMO_MODE=offline)"
+ ],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "graph_equals_seq": 1.0
+ },
+ "n": 25,
+ "split": "demo scenarios",
+ "is_synthetic": true,
+ "seconds": 0.6,
+ "cases": {
+  "en01": true,
+  "en02": true,
+  "en03": true,
+  "en04": true,
+  "en05": true,
+  "en06": true,
+  "en07": true,
+  "en08": true,
+  "en09": true,
+  "en10": true,
+  "hi01": true,
+  "hi02": true,
+  "hi03": true,
+  "hi04": true,
+  "hi05": true,
+  "hi06": true,
+  "hi07": true,
+  "hi08": true,
+  "hi09": true,
+  "hi10": true,
+  "diwali2026_evening": true,
+  "ipl_sms_evening": true,
+  "jlf2027_d1": true,
+  "teej2026": true,
+  "amer_peak_day": true
+ }
+}

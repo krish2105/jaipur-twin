@@ -67,8 +67,9 @@ is in too: weather and rain, clickable places, roads and bridges, generated peop
 stations with trains that stop, and a street-level look-around with 360° image export. The EventFlow
 model (Phase 5) is in: network, synthetic demand, forecast, simulator and API (`make synth`,
 `make api`, `docs/API_EXAMPLES.md`), and so is the agent team (Phase 6: options proposed, simulated,
-criticised and explained in English and Hindi, with a human approving). The workspace in the 3D
-twin (Phase 7) is next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
+criticised and explained in English and Hindi, with a human approving), and so is the planning
+workspace inside the 3D twin (Phase 7: EventFlow mode, working offline from a saved snapshot).
+Proof and deployment (Phases 8 and 9) are next. See `STATUS.md`. Run `make install`, then `make test` and `make web`.
 
 ## Quick start
 

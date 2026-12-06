@@ -1,0 +1,99 @@
+{
+ "suite": "incidents",
+ "git_sha": "90b4649",
+ "timestamp": "2026-12-06T18:12:53+05:30",
+ "models": [
+  "code policies (DEMO_MODE=offline)"
+ ],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "deterministic": 1.0,
+  "never_easier": 1.0
+ },
+ "n": 10,
+ "split": "demo scenarios",
+ "is_synthetic": true,
+ "seconds": 1.1,
+ "cases": [
+  {
+   "event": "diwali2026_evening",
+   "incident": "gate_blocked",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 163,
+   "baseline": 153
+  },
+  {
+   "event": "diwali2026_evening",
+   "incident": "metro_fault_45min",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 153,
+   "baseline": 153
+  },
+  {
+   "event": "ipl_sms_evening",
+   "incident": "gate_blocked",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 107,
+   "baseline": 103
+  },
+  {
+   "event": "ipl_sms_evening",
+   "incident": "metro_fault_45min",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 103,
+   "baseline": 103
+  },
+  {
+   "event": "jlf2027_d1",
+   "incident": "gate_blocked",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 150,
+   "baseline": 146
+  },
+  {
+   "event": "jlf2027_d1",
+   "incident": "metro_fault_45min",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 152,
+   "baseline": 146
+  },
+  {
+   "event": "teej2026",
+   "incident": "gate_blocked",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 57,
+   "baseline": 56
+  },
+  {
+   "event": "teej2026",
+   "incident": "metro_fault_45min",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 61,
+   "baseline": 56
+  },
+  {
+   "event": "amer_peak_day",
+   "incident": "gate_blocked",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 34,
+   "baseline": 30
+  },
+  {
+   "event": "amer_peak_day",
+   "incident": "metro_fault_45min",
+   "deterministic": true,
+   "never_easier": true,
+   "over_line_node_bins": 35,
+   "baseline": 30
+  }
+ ]
+}

@@ -60,6 +60,7 @@ nodes:
   # ---- Walled City: squares ----
   - { id: badi_chaupar,    kind: chaupar, names: ["Badi Chaupar", "Bari Chaupar"] }
   - { id: chhoti_chaupar,  kind: chaupar, names: ["Chhoti Chaupar", "Choti Chaupar"] }
+  - { id: ramganj_chaupar, kind: chaupar, names: ["Ramganj Chaupar", "Ram Ganj Chaupar"] }   # mapped as "Ram Ganj Chaupar" (found 6 Dec 2026)
 
   # ---- Walled City: gates ----
   - { id: chandpole_gate, kind: gate, names: ["Chandpole Gate", "Chand Pol"] }
@@ -108,7 +109,6 @@ nodes:
 # Names searched in the map on 6 Dec 2026 (Overture places and segments, OSM extras) and not found
 # under any spelling. They stay out of the network until the map names them; never placed by guess.
 not_in_map:
-  - { id: ramganj_chaupar,    kind: chaupar,        names: ["Ramganj Chaupar"], checked: "2026-12-06" }
   - { id: ghat_gate,          kind: gate,           names: ["Ghat Gate"], checked: "2026-12-06", note: "Only 'Ghat Darwaja Bazaar Road' (a street) and a fire station carry the name" }
   - { id: surajpole_gate,     kind: gate,           names: ["Surajpole Gate", "Suraj Pol"], checked: "2026-12-06", note: "Mapped only as a bus stop; the 'Suraj Pol' city gate in the map is the one at Galta, 7.4 km away" }
   - { id: sireh_deori_bazaar, kind: bazaar_segment, names: ["Sireh Deori Bazaar", "Hawa Mahal Road", "Hawa Mahal Bazar"], checked: "2026-12-06" }

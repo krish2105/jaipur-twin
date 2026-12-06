@@ -447,9 +447,10 @@ DOM labels and post-processing bloom are not in the image.
 `scripts/build_network.py` reuses the landmark candidates of the scene bake (OSM extras, Overture
 places and buildings) and the road loader. Each kind trusts its own sources first (stations from
 the OSM metro layer, gates from the gates layer) and old-city kinds must lie within 2.5 km of Hawa
-Mahal. Ramganj Chaupar, Ghat Gate, the walled-city Surajpole Gate (mapped only as a bus stop; the
-"Suraj Pol" gate in the map is at Galta, 7.4 km away) and Sireh Deori Bazaar are not in the map
-under any spelling: they are listed under `not_in_map` with the date checked, not placed by guess.
+Mahal. Ghat Gate, the walled-city Surajpole Gate (mapped only as a bus stop; the "Suraj Pol" gate
+in the map is at Galta, 7.4 km away) and Sireh Deori Bazaar are not in the map under any spelling:
+they are listed under `not_in_map` with the date checked, not placed by guess. (Ramganj Chaupar was
+listed too, wrongly: see #112.)
 Map spellings were added where they exist (Mansarovar Metro Station, Kishanpole Bazar Road,
 Chandpol Bazaar, Jaipur Delhi Road, Jan Path).
 
@@ -532,3 +533,34 @@ safety questions in `eval/gold/` were written in the same session as the pattern
 one pattern bug they exposed was fixed ("track a specific person"). Scores of 1.0 there show the
 mechanism works, not that it generalises; eval/gold/README.md asks for cases written by someone
 else.
+
+**#107 The workspace works from a recorded snapshot when the API is down.** `make snapshot` calls
+the real API in-process (DEMO_MODE=offline) for the five demo scenarios and saves every answer the
+workspace needs, including the re-simulation for every combination of the top options, to
+`apps/web/public/cache/` (5.4 MB, regenerated, not committed). The client tries the live API with a
+2.5 s timeout and falls back to the saved answer, saying "Showing saved results". Offline
+approvals stay in the browser. Custom attendance needs the live service.
+
+**#108 Overlays are rebuilt per scenario, recoloured per bin.** The engine builds the columns,
+ribbons, arrows, procession and beacon once per scenario and only changes uniforms as the bin
+moves, so scrubbing costs no geometry. Over the line is hatched, the danger line cross-hatched, a
+closed road dashed, and every state also appears as text in the inspector and the table views.
+
+**#109 TypeScript types for the API are generated from the contract.** `scripts/write_contract.py`
+writes `contract/openapi.json` and `apps/web/src/eventflow/contract.gen.ts` (requests and
+envelopes); a test fails when either is stale. The `data` bodies are free-form in the contract and
+are described by hand in `eventflow/types.ts`, with docs/API_EXAMPLES.md as the reference.
+
+**#110 The comfort-line choice is applied in the browser.** The level-of-service band (C, D or E)
+re-judges the pedestrian nodes against the thresholds the API returns (`/nodes` pedestrian table);
+it does not re-run the simulation, so queues and waits stay those of band D (the model's line).
+
+**#111 Traveller advice reads the planner's forecast and draws no route.** The quietest 30 minutes
+to arrive and to leave are the windows with the lowest summed load at the access nodes within
+2.5 km of the venue; the access point is the one with the most headroom near the start, and the
+walk is straight-line distance x 1.3 at the network's free walking speed. Labelled synthetic.
+
+**#112 Correction: Ramganj Chaupar is in the map.** Phase 5 listed it as not in the map; the search
+compared "ramganj chaupar" with the mapped "Ram Ganj Chaupar" (an Overture place) and missed the
+space. Found in Phase 7 from a place label on screen. It is a node again (107 in all), and the
+synthetic panel, every eval and the snapshot were regenerated. Three names remain not in the map.

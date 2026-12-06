@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 6 December 2026 (Phase 4R, Phase 5 and Phase 6 finished).
+Last updated: 6 December 2026 (Phases 4R, 5, 6 and 7 finished).
 Update this file at the end of every working session.
 
 ## Summary
@@ -15,12 +15,15 @@ wet streets, 21,361 clickable places with cards and search, clickable roads, bri
 bridge decks with piers and parapets. **Phase 4R Session B is done:** generated vehicles in the
 configured mix (parked along the bazaars), people with umbrellas in rain, metro station models and
 trains that stop at stations, and a street-level look-around with a mini-map and watermarked 360°
-image export. **Phase 5 is done:** the EventFlow network (106 nodes snapped to named map features),
+image export. **Phase 5 is done:** the EventFlow network (107 nodes snapped to named map features),
 a labelled synthetic demand panel, the background forecast with event overlay, the 15-minute
 simulator with the nine interventions, ranking, break point and the v1 API. **Phase 6 is done:**
 the 18-agent team (LangGraph graph and an identical plain loop) proposes, simulates, criticises,
 stress-tests, ranks and explains options in English and Hindi, with a verifier on every number;
-the evaluation gate passes. Next: Phase 7 (the EventFlow workspace in the 3D twin).
+the evaluation gate passes. **Phase 7 is done:** the EventFlow workspace inside the 3D twin (rail,
+overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / after, AI team,
+break point, evidence, tables, brief, traveller and kiosk modes), working from a saved snapshot when
+the API is down. Next: Phase 8 (proof: metrics, performance, accessibility).
 
 **Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `25bf7492b1`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
@@ -42,9 +45,36 @@ emulation; the Hindi text needs a native reviewer.
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | **Done** (6 Dec 2026; buses wait for a licensed feed, #78; phone emulated) |
 | 5 | Network, forecast, simulator | API with tested invariants | **Done** (6 Dec 2026; demand synthetic, no bus stops, #78) |
 | 6 | Agent team | Verified plans, red-team and safety gates | **Done** (6 Dec 2026; offline code policies, no live model call yet) |
-| 7 | EventFlow workspace | Full demo flow, offline | Not started |
+| 7 | EventFlow workspace | Full demo flow, offline | **Done** (6 Dec 2026; offline snapshot; Hindi needs native review) |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 7 in detail
+Code: `apps/web/src/eventflow/` (`Workspace` loaded only in EventFlow or traveller mode, `frame`
+pure frame, heat-strip and traveller functions, `api` live client with the snapshot fallback,
+`store`, `brief`, `contract.gen.ts` generated from the contract, `workspace.css`); the mode switch,
+first-visit choice and kiosk in `App.tsx`; `packages/engine/src/overlay.ts` (`setOverlay`);
+`scripts/snapshot.py` (`make snapshot`); `/nodes` gains geometry and the LOS table, `/simulate` rows
+gain capacity and danger flags. Probe: `apps/web/e2e/eventflow.spec.ts`. Decisions #107-#112.
+
+### Acceptance (MASTER_BUILD_PROMPT Phase 7)
+| Check | Result |
+|---|---|
+| The docs/01 demo flow end to end with the network off and DEMO_MODE=offline | **Pass** (JLF 2027 Day 1 from the saved snapshot with no API running: node-bins over the line 146 before, 95 after approving two options; break point table, option cards with run ids, approval log and the brief all work, no console errors (`eval/results/ui/eventflow.json`, after the Ramganj Chaupar correction, #112)) |
+| Playwright screenshots of the workspace in English and Hindi | **Done:** `eval/results/ui/eventflow_jlf_en.png`, `eventflow_diwali_hi.png`, `eventflow_traveller_hi.png` (not committed; regenerate with the probe) |
+| Colour is never the only cue | **Pass.** Over-line heat-strip cells are hatched (0.47 of their pixels are hatching), the danger line cross-hatched, closed roads dotted or dashed; the legend says so in words; option states carry ✓ / ✕; the inspector shows the level letter and ▲ |
+| Kiosk | **Pass.** `?kiosk=1` opens "What brings you here?" with three choices, the smallest 48 px tall (its styles first loaded only with the workspace, giving it zero size; moved to app.css) |
+| Tests | Web 28 (8 new), Python 164, engine 110; `make lint` clean; the workspace probe 3 of 3 |
+
+### Remaining work (Phase 7)
+1. **Custom scenarios** (venue or route, date, hours, attendance slider) need the live API; with the
+   snapshot only the five demo scenarios at their configured attendance are available.
+2. **What-ifs in the rail** (weather, incident, "Orange Line open") are not wired to the simulator's
+   stress inputs yet; the stress tests run inside the agent team.
+3. **The overlay is not interpolated between bins**, and node columns carry no text label in 3D
+   (names are in the inspector, heat strip and tables).
+4. **The brief is PNG only** (no PDF).
+5. **Hindi strings need a native speaker's review**, as everywhere.
 
 ## Phase 6 in detail
 Code: `apps/api/jaipurtwin/agents/` (`engine` graph and sequential loop, `nodes` the agents,
@@ -104,10 +134,11 @@ Contract: `contract/openapi.json`. Examples: `docs/API_EXAMPLES.md`. Decisions #
 | Gate | scene and simulator **pass**; forecast, perf and ui (advisory) pass; agents, orchestration, critic, redteam and safety have no results until Phase 6 |
 
 ### What the data showed
-- The network: 11 stations, 5 gates, 2 squares, 9 bazaar streets (none long enough past a square
-  to split), 6 venues, 4 car parks, 69 road links from 10 corridors; 64 walk, 87 road and 10
-  transit links. Four configured names are not in the map (#91).
-- The panel: 106 nodes x 181 days x 96 bins = 1,841,856 rows, all `is_synthetic = true`. Scaling
+- The network: 11 stations, 5 gates, 3 squares, 9 bazaar streets (none long enough past a square
+  to split), 6 venues, 4 car parks, 69 road links from 10 corridors; 67 walk, 87 road and 10
+  transit links. Three configured names are not in the map (#91; Ramganj Chaupar, first listed
+  as missing, was found in Phase 7, #112).
+- The panel: 107 nodes x 181 days x 96 bins = 1,859,232 rows, all `is_synthetic = true`. Scaling
   error before scaling: metro -2.9 %, Amer Fort +33 % (#97).
 - Baselines: Diwali evening (150,000 assumed visitors) puts Johari, Chaura Rasta, Kishanpole and
   Chandpol bazaars over the comfort line (peak 2.6 people per m2); the Teej procession (50,000
@@ -471,3 +502,4 @@ Notes for the owner's machine:
 | 2026-12-06 | Phase 4R Session B finished: generated vehicles in the configured mix with parked ones along the bazaars, people with a baked vertex-animation figure and umbrellas in rain, metro station models and trains that dwell 30 s both ways, street-level look-around with mini-map, opt-in motion sensor and watermarked 4096 x 2048 image export, About lines; scene re-baked as 25bf7492b1; Session B acceptance passed |
 | 2026-12-06 | Phase 5 finished: network of 106 nodes snapped by name (four names not in the map, listed); labelled synthetic panel scaled to the two sourced totals; background forecast and event overlay; 15-minute simulator with nine interventions, ranking and break point; v1 API with contract and curl examples; simulator invariants 1.0, forecast MASE 0.68 on synthetic data |
 | 2026-12-06 | Phase 6 finished: 18-agent team with a LangGraph graph and an identical plain loop, typed proposals, critic C1-C7, stress tests, ranker, explainer and verifier in English and Hindi, messenger drafts, watcher and ask; seven agent eval suites and gold sets; gate passes; gate shown to fail with conservation and the verifier broken on purpose |
+| 2026-12-07 | Phase 7 finished: EventFlow workspace in the twin (rail, overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / after, AI team, break point, evidence, tables, brief, traveller and kiosk), offline snapshot (`make snapshot`), TypeScript types from the contract; Ramganj Chaupar restored to the network (#112) with data, evals and snapshot regenerated; gate passes; demo flow passes with the API down |

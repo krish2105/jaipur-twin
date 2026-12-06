@@ -73,7 +73,7 @@ export interface EngineError {
 }
 
 /** One 15-minute bin of simulator output for the 3D overlays. Defined in Phase 7 (docs/05 section 16). */
-export type EventFlowFrame = Readonly<Record<string, unknown>>;
+export type EventFlowFrame = import('./overlay').OverlayFrame;
 
 export const CAMERA_ACTIONS = ['overview', 'topDown', 'recentre', 'zoomIn', 'zoomOut', 'north'] as const;
 export type CameraAction = (typeof CAMERA_ACTIONS)[number];
@@ -89,7 +89,7 @@ export interface TimeInfo {
   solarNoon: number;
 }
 
-export type EngineEvent = 'camera' | 'progress' | 'pick' | 'tier' | 'error' | 'time' | 'street';
+export type EngineEvent = 'camera' | 'progress' | 'pick' | 'tier' | 'error' | 'time' | 'street' | 'overlay';
 
 /** Street-level look-around state (docs/16 section 7), sent with the 'street' event. */
 export interface StreetState {

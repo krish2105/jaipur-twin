@@ -5,13 +5,14 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phases 0 to 6 are done: data fetched, scene baked, and the 3D city
+Phases 0 to 7 are done: data fetched, scene baked, and the 3D city
 streams in the browser (`make web`) with light for any hour, weather and rain, facades, shadows,
 water, trees, generated vehicles and people (umbrellas in rain), metro stations and trains that
 stop at them, walls, landmark models, clickable places, roads and bridges with cards and search,
 a street-level look-around with 360° image export, labels in English and Hindi and an About panel.
 The EventFlow model, API (Phase 5) and agent team (Phase 6) run on synthetic demand, offline by
-default: `make synth`, then `make api`; `make eval` runs every suite and the gate. Baked scenes are not in the repo:
+default: `make synth`, then `make api`; `make eval` runs every suite and the gate. The EventFlow
+workspace (Phase 7) is in the web app; `make snapshot` saves the API answers it needs offline. Baked scenes are not in the repo:
 after `make fetch`, run `make scene` and `make scene-check` (about two minutes). The repo is public at
 `https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the measured results and the
 remaining work.
@@ -39,22 +40,21 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It builds the EventFlow workspace (Phase 7):
+Then paste this as the first message. It does the proof phase (Phase 8):
 
 ```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/09_UI_SPEC.md,
-docs/05_RENDERING_SPEC.md section 16, docs/01_PRD.md (the demo flow), docs/API_EXAMPLES.md
-and contract/openapi.json.
-Phases 0-6 are done. If data/processed/network.json or data/synthetic/node_bin.parquet is
-missing, run make fetch (if data/raw is empty), make synth, then make eval.
-1. Do Phase 7 from MASTER_BUILD_PROMPT.md: the Explore | EventFlow switch, the left rail,
-   the 3D overlays from the simulator, the heat-strip timeline, the inspector, Plan with AI
-   (option cards with Approve / Reject), the AI team tab, evidence, tables, the one-page brief,
-   SYNTHETIC badges, kiosk mode, and make snapshot for working with the API down.
-2. Check with make test, make lint, make eval, make ui-test and the Phase 7 acceptance.
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/11_EVAL_PLAN.md,
+docs/05_RENDERING_SPEC.md section 15 and docs/09_UI_SPEC.md "Accessibility".
+Phases 0-7 are done. If data/processed/network.json, data/synthetic/node_bin.parquet or
+apps/web/public/cache/ is missing, run make synth, make eval and make snapshot first.
+1. Do Phase 8 from MASTER_BUILD_PROMPT.md: make eval and make ui-test (it includes the a11y
+   probe), then python scripts/report_metrics.py --out docs/metrics.md --json docs/metrics.json,
+   the performance pass, the accessibility fixes, and the README project section with numbers
+   only from docs/metrics.json or manifest.json.
+2. Check that python -m eval.gate passes and that no number lacks a source.
 3. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Phase 7's acceptance checks.
+Stop after Phase 8's acceptance checks.
 ```
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from

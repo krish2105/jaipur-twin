@@ -42,6 +42,11 @@ export interface ShellState {
   aboutOpen: boolean;
   /** Phones: the layers sheet. */
   sheetOpen: boolean;
+  /** Explore the city, plan an event (EventFlow) or travel to one (docs/09). */
+  mode: 'explore' | 'eventflow' | 'traveller';
+  /** "What brings you here?" on a first visit and in kiosk mode. */
+  entryOpen: boolean;
+  kiosk: boolean;
   setLang: (lang: Lang) => void;
   set: (patch: Partial<ShellState>) => void;
 }
@@ -75,6 +80,9 @@ export const useShell = create<ShellState>((set) => ({
   about: null,
   aboutOpen: false,
   sheetOpen: false,
+  mode: 'explore',
+  entryOpen: false,
+  kiosk: false,
   setLang: (lang) => set({ lang }),
   set: (patch) => set(patch),
 }));

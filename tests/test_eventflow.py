@@ -220,6 +220,7 @@ def test_run_ids_depend_on_the_request_only() -> None:
 
 
 def test_the_contract_file_matches_the_app() -> None:
-    from scripts.write_contract import OUT, contract
+    from scripts.write_contract import OUT, TS_OUT, contract, typescript
 
     assert OUT.read_text(encoding="utf-8") == contract(), "run python -m scripts.write_contract"
+    assert TS_OUT.read_text(encoding="utf-8") == typescript(), "run scripts.write_contract"

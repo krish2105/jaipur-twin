@@ -29,6 +29,7 @@ import type {
   EngineError,
   EngineEvent,
   EngineStats,
+  EventFlowFrame,
   GeoTarget,
   GeoView,
   LandmarkChip,
@@ -100,6 +101,7 @@ import { poolSize, WorkerPool } from './workerPool';
 import { People, type PeopleConfig } from './people';
 import { alongStreet, buildStreetGraph, nearestNode, StreetView } from './street';
 import { exportPanorama } from './panorama';
+import { Overlay } from './overlay';
 import { Vehicles, VEHICLE_TYPES as VEHICLE_NAMES, type VehicleType } from './vehicles';
 
 interface LookConfig {
@@ -196,6 +198,8 @@ export class JaipurEngine implements Engine {
   private rainAmount = 0;
   /** Street-level look-around (docs/16 section 7) and the map view to return to. */
   private street: StreetView | null = null;
+  /** EventFlow overlays (docs/05 section 16). */
+  private overlay: Overlay | null = null;
   private beforeStreet: View | null = null;
   private readonly shadows = new SunShadows(this.light);
   private readonly shadowCentre = new Vector3();
@@ -1073,6 +1077,16 @@ export class JaipurEngine implements Engine {
     });
     canvas.addEventListener('pointerup', (e) => {
       if (!down || e.button !== 0 || this.street?.active) return;
+      if (this.overlay && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 5) {
+        const rect = canvas.getBoundingClientRect();
+        const ndc = new Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        const id = this.overlay.pick(ndc, this.camera);
+        if (id) {
+          down = null;
+          this.emit('overlay', { id });
+          return;
+        }
+      }
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const quick = performance.now() - down.t < 500;
       down = null;
@@ -1144,8 +1158,13 @@ export class JaipurEngine implements Engine {
     return this.resident.has(ty * nx + tx);
   }
 
-  setOverlay(): void {
-    // Phase 7 (docs/05 section 16).
+  setOverlay(frame: EventFlowFrame | null): void {
+    if (!this.terrain) return;
+    if (!this.overlay) {
+      this.overlay = new Overlay((x, z) => this.heightAt(x, z));
+      this.scene3.add(this.overlay.group);
+    }
+    this.overlay.update(frame);
   }
 
   // ---- frame loop ----
@@ -1190,6 +1209,7 @@ export class JaipurEngine implements Engine {
     this.light.time.value = this.reducedMotion ? 0 : now / 1000;
     if (this.lightDirty) this.applyLight();
     this.applyWeather(now / 1000, dt);
+    this.overlay?.tick(this.reducedMotion ? 0 : now / 1000);
     if (now - this.lastSchedule > SCHEDULE_MS) {
       this.schedule(now);
       this.lastSchedule = now;
@@ -1747,6 +1767,7 @@ export class JaipurEngine implements Engine {
     this.life?.dispose();
     this.vehicles?.dispose();
     this.street?.dispose();
+    this.overlay?.dispose();
     this.people?.dispose();
     this.places?.dispose();
     this.picker.dispose();

@@ -1,0 +1,387 @@
+/* EventFlow workspace (docs/09 screen 3). Panels are dark glass; risk states carry a pattern. */
+
+.ef {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ef > * {
+  pointer-events: auto;
+}
+
+.ef h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.ef h3 {
+  margin: 10px 0 6px;
+  font-size: 0.86rem;
+}
+
+.ef-dim {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.ef-rail,
+.ef-travel {
+  /* Below the title card with its mode switch, so the switch stays clickable. */
+  inset-block-start: 206px;
+  inset-inline-start: 16px;
+  inline-size: 300px;
+  max-block-size: calc(100vh - 440px);
+  overflow: auto;
+  padding: 12px;
+}
+
+.ef-scenarios {
+  display: grid;
+  gap: 6px;
+}
+
+.ef-scenarios button,
+.ef-tabs button,
+.ef-timeline button,
+.ef-decide button,
+.ef-plan,
+.ef-link {
+  min-block-size: 34px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: var(--ink-800);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 5px 10px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ef-scenarios button[aria-pressed='true'],
+.ef-tabs button[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.ef-attendance {
+  margin: 10px 0;
+  font-size: 0.84rem;
+}
+
+.ef fieldset {
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  margin: 8px 0;
+  padding: 6px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.82rem;
+}
+
+.synthetic {
+  margin: 10px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}
+
+.synthetic__badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(135deg, var(--highlight) 0 6px, #c78d22 6px 12px);
+  color: var(--accent-ink);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ef-inspector {
+  inset-block-start: 132px;
+  inset-inline-end: 16px;
+  inline-size: 360px;
+  max-block-size: calc(100vh - 360px);
+  overflow: auto;
+  padding: 12px;
+}
+
+.ef-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin: 8px 0;
+  font-size: 0.82rem;
+}
+
+.ef-facts dt {
+  color: var(--text-dim);
+}
+
+.ef-facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.ef-facts dd[data-state='over']::after,
+.ef-facts dd[data-state='danger']::after {
+  content: ' ▲';
+  color: var(--risk);
+}
+
+.ef-chart {
+  margin: 6px 0;
+}
+
+.ef-chart figcaption {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}
+
+.ef-chart svg {
+  inline-size: 100%;
+  block-size: auto;
+  background: rgba(255, 244, 235, 0.04);
+  border-radius: 6px;
+}
+
+.ef-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 6px;
+  flex-wrap: wrap;
+}
+
+.ef-plan {
+  inline-size: 100%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.ef-option {
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+  font-size: 0.82rem;
+}
+
+.ef-option[data-state='approved'] {
+  border-color: var(--ok);
+  box-shadow: inset 4px 0 0 var(--ok);
+}
+
+.ef-option[data-state='rejected'] {
+  opacity: 0.6;
+  background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255, 244, 235, 0.04) 8px 16px);
+}
+
+.ef-option header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ef-option h3 {
+  margin: 0;
+}
+
+.ef-rank {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.ef-decide {
+  display: flex;
+  gap: 6px;
+}
+
+.ef-approve {
+  background: var(--ok) !important;
+  color: var(--accent-ink) !important;
+  font-weight: 700;
+}
+
+.ef-source,
+.ef-source code {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.ef-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  margin: 6px 0;
+}
+
+.ef-table caption {
+  text-align: start;
+  color: var(--text-dim);
+  padding-block-end: 4px;
+}
+
+.ef-table th,
+.ef-table td {
+  border-block-end: 1px solid var(--glass-border);
+  padding: 3px 4px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.ef-score tr[data-better='true'] td:last-child {
+  color: var(--ok);
+}
+
+.ef-stream {
+  max-block-size: 300px;
+  overflow: auto;
+  padding-inline-start: 18px;
+  font-size: 0.76rem;
+}
+
+.ef-stream li[data-kind='objection'] {
+  color: var(--warn);
+}
+
+.ef-timeline {
+  inset-block-end: 12px;
+  inset-inline: 16px;
+  max-block-size: 210px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ef-timeline__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ef-timeline__bar input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.ef-clock {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.ef-after {
+  font-size: 0.8rem;
+}
+
+.ef-legend {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+.ef-swatch::before {
+  content: '';
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 10px;
+  margin-inline-end: 4px;
+  vertical-align: -1px;
+  border-radius: 2px;
+}
+
+.ef-swatch--ok::before { background: #3d5a4b; }
+.ef-swatch--watch::before { background: #e3a54a; }
+.ef-swatch--over::before { background: repeating-linear-gradient(135deg, #d9604e 0 3px, #14110f 3px 5px); }
+.ef-swatch--danger::before { background: repeating-linear-gradient(45deg, #b3203a 0 3px, #14110f 3px 5px), #b3203a; }
+.ef-swatch--closed::before { background: radial-gradient(circle, #14110f 1px, #8a8580 1.5px); }
+
+.ef-heat {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+}
+
+.ef-heat__names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 0 0 170px;
+}
+
+.ef-heat__names li {
+  block-size: 13px;
+  line-height: 13px;
+  font-size: 0.66rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ef-heat__names button {
+  all: unset;
+  cursor: pointer;
+}
+
+.ef-heat__names button[aria-pressed='true'] {
+  color: var(--highlight);
+}
+
+.ef-heat canvas {
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 360px;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+.ef-tablewrap {
+  overflow: auto;
+}
+
+.ef-offline,
+.ef-loading,
+.ef-error {
+  inset-block-start: 132px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+
+.ef-offline {
+  border-color: var(--warn);
+}
+
+.ef-handover li {
+  font-size: 0.76rem;
+}
+
+@media (max-width: 760px) {
+  .ef-rail,
+  .ef-travel,
+  .ef-inspector {
+    inset-inline: 8px;
+    inline-size: auto;
+    max-block-size: 34vh;
+  }
+
+  .ef-inspector {
+    inset-block-start: auto;
+    inset-block-end: 230px;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   CAMERA_ACTIONS,
   createEngine,
@@ -143,6 +143,58 @@ function CityCanvas() {
   );
 }
 
+const Workspace = lazy(() => import('./eventflow/Workspace'));
+
+type Mode = 'explore' | 'eventflow' | 'traveller';
+
+function ModeSwitch() {
+  const { lang, mode, set } = useShell();
+  return (
+    <div className="mode-switch" role="group" aria-label={t('mode_eventflow', lang)}>
+      {(['explore', 'eventflow', 'traveller'] as Mode[]).map((m) => (
+        <button key={m} type="button" aria-pressed={mode === m} data-testid={`mode-${m}`} onClick={() => set({ mode: m, card: null })}>
+          {t(`mode_${m}` as MessageKey, lang)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function EntryChoice() {
+  const { lang, entryOpen, set } = useShell();
+  if (!entryOpen) return null;
+  const choose = (mode: Mode) => {
+    safeStorage(false, '1');
+    set({ mode, entryOpen: false });
+  };
+  return (
+    <div className="entry" role="dialog" aria-modal="true" aria-label={t('entry_title', lang)} data-testid="entry">
+      <div className="panel entry__card">
+        <h2>{t('entry_title', lang)}</h2>
+        <button type="button" onClick={() => choose('explore')}>{t('entry_explore', lang)}</button>
+        <button type="button" onClick={() => choose('eventflow')}>{t('entry_plan', lang)}</button>
+        <button type="button" onClick={() => choose('traveller')}>{t('entry_travel', lang)}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Mode, kiosk and the first-visit choice from the address (?mode=, ?kiosk=1) and storage. */
+function useEntry(): void {
+  const set = useShell((s) => s.set);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const kiosk = params.get('kiosk') === '1';
+    const mode = params.get('mode');
+    const quiet = params.has('probe') || location.hash.length > 1 || mode !== null;
+    set({
+      kiosk,
+      mode: mode === 'eventflow' || mode === 'traveller' ? mode : 'explore',
+      entryOpen: kiosk || (!quiet && safeStorage(true) === null),
+    });
+  }, [set]);
+}
+
 function Wordmark() {
   return (
     <h1 className="wordmark">
@@ -165,6 +217,8 @@ function TitleCard() {
       {buildings !== null && (
         <p className="title-card__subtitle">{t('subtitle', lang).replace('{count}', indianNumber(buildings))}</p>
       )}
+      <p className="title-card__subtitle">{t('headline', lang)}</p>
+      <ModeSwitch />
     </header>
   );
 }
@@ -699,20 +753,36 @@ function ErrorPanel() {
 
 export function App() {
   const lang = useShell((s) => s.lang);
+  const mode = useShell((s) => s.mode);
+  const kiosk = useShell((s) => s.kiosk);
+  const stage = useShell((s) => s.stage);
+  useEntry();
+  const explore = mode === 'explore';
+  const placesOn = useShell((s) => s.placesOn);
+  // Place icons belong to Explore; the planning view shows the overlays instead.
+  useEffect(() => {
+    if (stage === 'ready') engine()?.setPlaceGroups(explore ? placesOn : []);
+  }, [explore, stage, placesOn]);
   return (
-    <main className="app" lang={lang}>
+    <main className={kiosk ? 'app kiosk' : 'app'} lang={lang} data-mode={mode}>
       <CityCanvas />
       <Notice />
       <TitleCard />
       <Controls />
-      <CameraButtons />
-      <PlacesBar />
-      <CardPanel />
-      <StreetBar />
-      <Readout />
-      <Dock />
-      <Hint />
+      {explore && <CameraButtons />}
+      {explore && <PlacesBar />}
+      {explore && <CardPanel />}
+      {explore && <StreetBar />}
+      {explore && <Readout />}
+      {explore && <Dock />}
+      {explore && <Hint />}
+      {!explore && stage === 'ready' && (
+        <Suspense fallback={null}>
+          <Workspace traveller={mode === 'traveller'} />
+        </Suspense>
+      )}
       <AboutPanel />
+      <EntryChoice />
       <Loading />
       <ErrorPanel />
     </main>

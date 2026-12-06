@@ -44,8 +44,11 @@ def test_a_task_is_either_runnable_or_assigned_to_a_phase() -> None:
         assert bool(task.commands) != bool(task.phase), name
 
 
-def test_unbuilt_task_says_so_and_does_not_exit_zero(capsys: pytest.CaptureFixture[str]) -> None:
-    assert tasks.run("snapshot") == tasks.NOT_IMPLEMENTED_EXIT != 0
+def test_unbuilt_task_says_so_and_does_not_exit_zero(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(tasks.TASKS, "later", tasks.Task("Something for a later phase", phase="9"))
+    assert tasks.run("later") == tasks.NOT_IMPLEMENTED_EXIT != 0
     assert "not implemented" in capsys.readouterr().out
 
 

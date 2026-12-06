@@ -1,0 +1,63 @@
+{
+ "suite": "simulator",
+ "git_sha": "90b4649",
+ "timestamp": "2026-12-06T18:11:42+05:30",
+ "models": [],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "conservation": 1.0,
+  "noop_equality": 1.0,
+  "monotonicity": 1.0,
+  "bounds": 1.0,
+  "determinism": 1.0
+ },
+ "n": 60,
+ "split": "seeded random scenarios on the built network",
+ "is_synthetic": true,
+ "config_hash": "ce901271638d",
+ "checks": {
+  "conservation": {
+   "passed": 60,
+   "of": 60
+  },
+  "noop_equality": {
+   "passed": 20,
+   "of": 20
+  },
+  "monotonicity": {
+   "passed": 60,
+   "of": 60
+  },
+  "bounds": {
+   "passed": 60,
+   "of": 60
+  },
+  "determinism": {
+   "passed": 60,
+   "of": 60
+  }
+ },
+ "failures": [],
+ "jlf2027_d1_baseline": {
+  "event": "jlf2027_d1",
+  "attendance": 40000,
+  "attendance_is_assumption": true,
+  "over_line_nodes": [
+   "pk_clarks",
+   "tonk_road_1",
+   "tonk_road_2",
+   "tonk_road_6",
+   "tonk_road_7"
+  ],
+  "summary": {
+   "over_line_node_bins": 146,
+   "excess_person_minutes": 0.4,
+   "peak_density": 0.332,
+   "peak_load_factor": 0.654,
+   "max_wait_min": 0.0,
+   "road_pressure_peak": 1.632,
+   "parking_overflow": 4453.3,
+   "cost_proxy": 0
+  }
+ }
+}

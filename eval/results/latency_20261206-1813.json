@@ -1,0 +1,22 @@
+{
+ "suite": "latency",
+ "git_sha": "90b4649",
+ "timestamp": "2026-12-06T18:13:34+05:30",
+ "models": [
+  "code policies (DEMO_MODE=offline)"
+ ],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "offline_p50_s": 0.0,
+  "offline_p95_s": 0.0,
+  "offline_p95_s_max": 0.0,
+  "live_p95_s_max": null,
+  "mission_offline_p50_s": 2.39,
+  "mission_offline_p95_s": 3.17
+ },
+ "n": 40,
+ "split": "demo scenarios",
+ "is_synthetic": true,
+ "seconds": 41.1,
+ "note": "Live calls not run: no API key in this session (DEMO_MODE=offline). Offline = the model layer's replay lookup; missions recompute every simulation."
+}

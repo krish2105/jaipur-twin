@@ -128,7 +128,10 @@ TASKS: dict[str, Task] = {
         "Playwright probe: fps, memory, payload, screenshots -> eval/results/ui/ (needs Chrome)",
         (("{npm}", "run", "ui-test", "--workspace", "@jaipur-twin/web"),),
     ),
-    "snapshot": Task("Build the offline API snapshot into apps/web/public/cache/", phase="7"),
+    "snapshot": Task(
+        "Build the offline API snapshot into apps/web/public/cache/",
+        (("{py}", "-m", "scripts.snapshot"),),
+    ),
     "test": Task(
         "Python and TypeScript unit tests",
         (("{py}", "-m", "pytest"), ("{npm}", "test")),

@@ -411,6 +411,7 @@ def evaluate(net: Network, inputs: SimInputs, flows: dict[str, Any], cost: float
                 "over_line": over,
                 "danger": density > danger,
                 "line": comfort,
+                "capacity": cap,
             }
         )
     for s in net.ids("metro_station"):
@@ -444,6 +445,7 @@ def evaluate(net: Network, inputs: SimInputs, flows: dict[str, Any], cost: float
                 "over_line": over,
                 "danger": np.zeros(n, bool),
                 "line": metro["comfort_load_factor"],
+                "capacity": cap,
             }
         )
     free_m_per_min = road["free_speed_kmh"] * 1000 / 60
@@ -479,6 +481,7 @@ def evaluate(net: Network, inputs: SimInputs, flows: dict[str, Any], cost: float
                 "over_line": over,
                 "danger": np.zeros(n, bool),
                 "line": spaces,
+                "capacity": np.full(n, spaces),
             }
         )
     rows += parking_rows
@@ -508,6 +511,7 @@ def evaluate(net: Network, inputs: SimInputs, flows: dict[str, Any], cost: float
                 "danger": np.zeros(n, bool),
                 "line": road["pressure_bands_vc"]["heavy"],
                 "closed": cap <= 0,
+                "capacity": cap,
             }
         )
     summary = {

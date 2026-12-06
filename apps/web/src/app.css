@@ -931,3 +931,67 @@ body {
     max-block-size: 45%;
   }
 }
+
+/* Mode switch, first-visit choice and kiosk (docs/09): global, needed before the workspace loads. */
+.mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  margin-block-start: 8px;
+}
+
+.mode-switch button {
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--ink-800);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.mode-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.entry {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 17, 15, 0.55);
+  z-index: 20;
+}
+
+.entry__card {
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+  inline-size: min(520px, calc(100vw - 32px));
+  position: static;
+}
+
+.entry__card button {
+  min-block-size: 56px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--ink-800);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.kiosk {
+  font-size: 20px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.kiosk button {
+  min-block-size: 48px;
+}
+

@@ -181,6 +181,9 @@ def nodes() -> Payload:
         "name",
         "lat",
         "lon",
+        "x",
+        "y",
+        "line",
         "length_m",
         "width_m",
         "area_m2",
@@ -200,6 +203,7 @@ def nodes() -> Payload:
             "links": net.links,
             "not_in_map": net.raw.get("not_in_map", []),
             "assumptions": net.raw.get("assumptions", {}),
+            "pedestrian": net.raw.get("pedestrian", {}),
         },
     )
 
@@ -284,8 +288,11 @@ def _run_payload(run, rid: str, detail: str) -> dict[str, Any]:
                 "demand": _r(r["demand"], 1),
                 "queue": _r(r["queue"], 1),
                 "wait_min": _r(r["wait_min"], 1),
+                "capacity": _r(r["capacity"], 1),
+                "served": _r(r["served"], 1),
                 "band": r["band"],
                 "over_line": [bool(x) for x in r["over_line"]],
+                "danger": [bool(x) for x in r["danger"]],
                 **({"closed": [bool(x) for x in r["closed"]]} if "closed" in r else {}),
             }
             for r in run.result["rows"]

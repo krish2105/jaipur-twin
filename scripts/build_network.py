@@ -325,9 +325,15 @@ def build(
         near = [p for p in lots if any(shapely.distance(p, a) <= node["radius_m"] for a in anchors)]
         spaces_per_lot = int(geo.get("parking_spaces_per_mapped_lot", 120))
         geom = shapely.MultiPoint(near).centroid if near else shapely.union_all(anchors).centroid
+        anchor_names = ", ".join(by_id[a]["name"] for a in node["near"] if a in by_id)
         add(
             node,
-            Placed(geom, "overture_place" if near else "anchors", f"{len(near)} lots", node["id"]),
+            Placed(
+                geom,
+                "overture_place" if near else "anchors",
+                f"{len(near)} lots",
+                f"Car parks near {anchor_names}",
+            ),
             {
                 "mapped_lots": len(near),
                 "spaces": len(near) * spaces_per_lot,
