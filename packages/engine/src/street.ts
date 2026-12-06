@@ -166,8 +166,9 @@ export class StreetView {
     this.mini.height = MINI_PX * 2;
     this.mini.setAttribute('role', 'img');
     this.mini.setAttribute('aria-label', 'Mini-map: streets around you and the way you face');
+    // The host page places the mini-map with the `jt-minimap` class (it knows its own panels).
     Object.assign(this.mini.style, {
-      position: 'absolute', left: '16px', top: '140px', width: `${MINI_PX}px`, height: `${MINI_PX}px`,
+      position: 'absolute', width: `${MINI_PX}px`, height: `${MINI_PX}px`,
       borderRadius: '50%', display: 'none', pointerEvents: 'none', zIndex: '3',
     });
     parent.appendChild(this.mini);

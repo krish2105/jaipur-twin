@@ -1,6 +1,6 @@
 {
   "suite": "realism_session_b",
-  "timestamp": "2026-12-07T03:46:15+05:30",
+  "timestamp": "2026-12-07T04:26:16+05:30",
   "rain_johari_high": {
     "viewport": "1600x900",
     "clear": {
@@ -55,7 +55,7 @@
       "labels_on_screen": 11
     },
     "traffic_rate_clear": 1,
-    "traffic_rate_rain": 0.8,
+    "traffic_rate_rain": 0.81,
     "headlights": 1,
     "street_level": {
       "entered": true,
@@ -72,7 +72,7 @@
     "steps": 5,
     "walked_m": 55,
     "fps_median": 59.9,
-    "fps_p5": 59.5,
+    "fps_p5": 59.9,
     "people_near": 207,
     "vehicles": {
       "two_wheeler": 1010,
@@ -86,7 +86,7 @@
       "file": "jaipur-twin-generated-view-26.92421-75.82629.png",
       "width": 4096,
       "height": 2048,
-      "bytes": 1185616
+      "bytes": 1185190
     },
     "watermark": "Generated view · Jaipur Twin · not a photograph",
     "back_to_map": true,
@@ -113,7 +113,7 @@
       "file": "jaipur-twin-generated-view-26.92359-75.82708.png",
       "width": 4096,
       "height": 2048,
-      "bytes": 1150429
+      "bytes": 1150982
     },
     "watermark": null,
     "back_to_map": true,
@@ -140,7 +140,7 @@
       "file": "jaipur-twin-generated-view-26.89488-75.80234.png",
       "width": 4096,
       "height": 2048,
-      "bytes": 997271
+      "bytes": 997110
     },
     "watermark": null,
     "back_to_map": true,
@@ -166,7 +166,7 @@
       },
       "low": {
         "fps_median": 59.9,
-        "fps_p5": 59.9,
+        "fps_p5": 59.5,
         "tier": "low",
         "vehicles_drawn": 150,
         "vehicle_budget": 150,
@@ -208,7 +208,7 @@
       },
       "ultra": {
         "fps_median": 59.9,
-        "fps_p5": 59.9,
+        "fps_p5": 59.5,
         "tier": "ultra",
         "vehicles_drawn": 2062,
         "vehicle_budget": 3000,

@@ -1,0 +1,24 @@
+{
+  "viewports": [
+    "390x844",
+    "768x1024",
+    "800x882",
+    "1024x768",
+    "1280x800",
+    "1440x900",
+    "1600x900"
+  ],
+  "states": [
+    "explore",
+    "explore_card",
+    "street_level",
+    "eventflow_options",
+    "travelling",
+    "travelling_hi",
+    "eventflow_hi",
+    "explore_hi"
+  ],
+  "checks": 56,
+  "with_problems": 0,
+  "problems": []
+}

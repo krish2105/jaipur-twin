@@ -63,11 +63,12 @@ project has no Git connection (the scene data is not in git). Decisions #116-#11
 | Check | Result |
 |---|---|
 | Public URL | https://jaipur-twin.vercel.app, public, no login wall |
-| Smoke test (docs/15 section 5) | **Pass** (`eval/results/live_20261207-0350.json`): desktop first building 2.25 s (2.5), first paint 1.06 MB (3), Walled City view 6.04 MB in 3.41 s (12 MB, 5 s); emulated phone Auto picks Lite, first building 2.10 s; About count equals the manifest; EventFlow on the snapshot with 2 options; 0 console errors |
+| Smoke test (docs/15 section 5) | **Pass** (`eval/results/live_20261207-0420.json`): desktop first building 2.25 s (2.5), first paint 1.05 MB (3), Walled City view 6.03 MB in 3.25 s (12 MB, 5 s); emulated phone Auto picks Lite, first building 2.04 s; About count equals the manifest; EventFlow on the snapshot with 2 options; 0 console errors |
 | Headers and compression | Cache rules, security policy and Brotli checked on the live site with `curl` |
 | Offline reload | **Not met**: no service worker yet (N-12; proposed change 2 below) |
 | `docs/WHAT_IS_DEPLOYED.md` | Written |
 | Found in the deploy preview and fixed | The saved-results notice over the mode switch; the look-around mini-map left over EventFlow (#117); `/scene/current.json` matching the immutable rule on Cloudflare (#118) |
+| Layout at every size (after the owner's screenshot) | **Pass** on the live site: 0 overlapping or off-screen panels in 56 views (`e2e/layout.spec.ts`, #119); before the fix 24 of 35 views had one |
 
 ## Phase 8 in detail
 `scripts/report_metrics.py` writes `docs/metrics.md` and `docs/metrics.json` (30 figures, each with
@@ -540,3 +541,4 @@ Notes for the owner's machine:
 | 2026-12-07 | Phase 7 finished: EventFlow workspace in the twin (rail, overlays, heat strip, inspector, Plan with AI with Approve / Reject, before / after, AI team, break point, evidence, tables, brief, traveller and kiosk), offline snapshot (`make snapshot`), TypeScript types from the contract; Ramganj Chaupar restored to the network (#112) with data, evals and snapshot regenerated; gate passes; demo flow passes with the API down |
 | 2026-12-07 | Phase 8 finished: metrics report with a source for every figure, README results and credits generated, accessibility probe (axe, keyboard) passing after a global focus rule, full `make ui-test` 25 of 25, gate passes; Phase 9 prepared (`make deploy-prep`, headers, wrangler config) |
 | 2026-12-07 | Phase 9 finished: deploy build previewed under the local Workers runtime and walked through (both options approved: node-bins over the line 146 to 95); two layout bugs fixed (#117); deployed to Vercel at the owner's request (#118) with headers from `_headers` and the Git connection removed; live smoke test on desktop and an emulated phone passes every first-view budget; `docs/WHAT_IS_DEPLOYED.md` written |
+| 2026-12-07 | Layout fix from the owner's screenshot: a probe found overlapping panels in 24 of 35 views; panels now follow measured edges (`src/hudLayout.ts`, #119); the probe passes 56 views on the production build and on the live site; redeployed; `make ui-test` 26 tests |

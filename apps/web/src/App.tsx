@@ -24,6 +24,7 @@ import {
   type TimeInfo,
 } from './engine';
 import { clock, distance, formatLink, indianNumber, latLon, parseLink } from './format';
+import { useHudLayout } from './hudLayout';
 import { t, type Lang, type MessageKey } from './i18n';
 import { useShell, WEATHERS, type TimePreset, type WeatherId } from './store';
 
@@ -756,7 +757,9 @@ export function App() {
   const mode = useShell((s) => s.mode);
   const kiosk = useShell((s) => s.kiosk);
   const stage = useShell((s) => s.stage);
+  const mainRef = useRef<HTMLElement>(null);
   useEntry();
+  useHudLayout(mainRef);
   const explore = mode === 'explore';
   const placesOn = useShell((s) => s.placesOn);
   // Place icons belong to Explore; the planning view shows the overlays instead.
@@ -768,7 +771,7 @@ export function App() {
     if (stage === 'ready') engine()?.setLookAroundAllowed(explore);
   }, [explore, stage]);
   return (
-    <main className={kiosk ? 'app kiosk' : 'app'} lang={lang} data-mode={mode}>
+    <main ref={mainRef} className={kiosk ? 'app kiosk' : 'app'} lang={lang} data-mode={mode}>
       <CityCanvas />
       <Notice />
       <TitleCard />

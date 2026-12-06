@@ -105,8 +105,8 @@ flowchart LR
 |---|---|---|---|---|
 | Buildings placed from the map | 8,56,203 |  |  | `apps/web/public/scene/25bf7492b1/manifest.json` |
 | First paint payload (MB, 20 Mbit/s) | 1.01 |  | production build, throttled | `eval/results/ui/first_view.json` |
-| Time to first building (s) | 1.91 |  | production build, throttled | `eval/results/ui/first_view.json` |
-| Desktop High fps (median, 5th percentile) | 59.9, 59.9 | 600 | 1600x900, ANGLE (Apple, ANGLE Metal Renderer: Appl | `eval/results/ui/fps.json` |
+| Time to first building (s) | 1.95 |  | production build, throttled | `eval/results/ui/first_view.json` |
+| Desktop High fps (median, 5th percentile) | 59.9, 59.5 | 600 | 1600x900, ANGLE (Apple, ANGLE Metal Renderer: Appl | `eval/results/ui/fps.json` |
 | Place cards within 150 ms with a source line | 30 of 30 | 30 |  | `eval/results/ui/realism.json` |
 | Network nodes / links | 107 / 164 |  |  | `eval/results/network_20261206-1811.json` |
 | Forecast MASE on the test week (seasonal-naive) | 0.7 (0.9308) | 71904 | rolling origin, 4 folds x 7 days, last fold = test | `eval/results/forecast_20261206-1812.json` |

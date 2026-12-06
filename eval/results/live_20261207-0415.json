@@ -1,0 +1,40 @@
+{
+  "suite": "live",
+  "git_sha": "ba83b6c",
+  "timestamp": "2026-12-07T04:15:47+05:30",
+  "models": [],
+  "dataset_version": "25bf7492b1",
+  "is_synthetic": false,
+  "url": "https://jaipur-twin.vercel.app",
+  "metrics": {
+    "desktop_time_to_first_building_s": 4.27,
+    "desktop_first_paint_mb": 1.05,
+    "desktop_first_view_complete_mb": 6.03,
+    "phone_time_to_first_building_s": 2.09,
+    "phone_first_paint_mb": 1.03
+  },
+  "n": 2,
+  "split": "public URL; desktop 1600x900 and emulated Pixel 7 on a desktop GPU; 20 Mbit/s, 40 ms added latency; cold cache",
+  "desktop": {
+    "first_paint_s": 3.09,
+    "time_to_first_building_s": 4.27,
+    "first_view_complete_s": 6.03,
+    "first_paint_mb": 1.05,
+    "first_view_complete_mb": 6.03,
+    "tier": "medium",
+    "auto": true,
+    "console_errors": [],
+    "about_count_matches_manifest": true,
+    "eventflow_options": 2
+  },
+  "phone_emulated": {
+    "first_paint_s": 1.05,
+    "time_to_first_building_s": 2.09,
+    "first_view_complete_s": 2.77,
+    "first_paint_mb": 1.03,
+    "first_view_complete_mb": 4.72,
+    "tier": "lite",
+    "auto": true,
+    "console_errors": []
+  }
+}

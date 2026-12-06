@@ -6,7 +6,7 @@ Keep this file true: update it with every deploy (docs/15 section 6).
 
 | Item | Value |
 |---|---|
-| Deployed | 7 Dec 2026, Vercel production deployment `dpl_3w3NR4xX37HPHEtY5gURJRUG1L5T` |
+| Deployed | 7 Dec 2026, Vercel production deployment `dpl_Cgh3EtUTCELFPCR52m5PsaQWvNUB` (the layout fix, decision #119; first deploy `dpl_3w3NR4xX37HPHEtY5gURJRUG1L5T`) |
 | Host | Vercel (Hobby), project `jaipur-twin`, prebuilt static output (`make deploy-vercel`, docs/15 section 1a, decision #118) |
 | Code | The commit that adds this file |
 | Scene | `25bf7492b1`, baked 6 Dec 2026 04:18 IST, 8,56,203 buildings |
@@ -18,18 +18,22 @@ Keep this file true: update it with every deploy (docs/15 section 6).
 
 ## Smoke test (measured, not estimated)
 `npx playwright test -c playwright.live.config.ts` in `apps/web`, results in
-`eval/results/live_20261207-0350.json`. Cold cache, Chrome throttled to 20 Mbit/s with 40 ms added
+`eval/results/live_20261207-0420.json`. Cold cache, Chrome throttled to 20 Mbit/s with 40 ms added
 latency on top of the real network to Vercel.
 
 | Check | Desktop 1600x900 | Phone (emulated Pixel 7, desktop GPU) | Budget (docs/05 section 15) |
 |---|---|---|---|
-| First paint | 1.30 s, 1.06 MB | 1.08 s, 1.06 MB | 3 MB |
-| Time to first building | 2.25 s | 2.10 s | 2.5 s |
-| Opening Walled City view complete | 3.41 s, 6.04 MB | 2.87 s, 4.75 MB | 12 MB; under 5 s (docs/15) |
+| First paint | 1.10 s, 1.05 MB | 1.01 s, 1.06 MB | 3 MB |
+| Time to first building | 2.25 s | 2.04 s | 2.5 s |
+| Opening Walled City view complete | 3.25 s, 6.03 MB | 2.74 s, 4.75 MB | 12 MB; under 5 s (docs/15) |
 | Tier picked by Auto | Medium | Lite | Lite on a phone |
 | Console errors (incl. blocked by the security policy) | 0 | 0 | 0 |
 | About panel count equals the manifest | Yes | | |
 | EventFlow JLF Day 1 on the snapshot, Plan with AI | 2 options, saved-results notice shown | | |
+
+Layout on the live site: `e2e/layout.spec.ts` with `LAYOUT_URL=https://jaipur-twin.vercel.app`
+found no overlapping or off-screen panel in 56 views (390 to 1600 px wide; Explore, a place card,
+street level, EventFlow with options, Travelling; three in Hindi).
 
 Headers checked with `curl` on the live site: `index.html` and `scene/current.json` no-cache;
 `assets/*` and `scene/<hash>/*` immutable for a year; `cache/*` one hour; the content security

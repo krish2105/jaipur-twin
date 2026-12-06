@@ -134,12 +134,16 @@ body {
   inset-block-end: 16px;
   inset-inline-start: 16px;
   padding: 8px 14px;
-  max-inline-size: calc(100% - 32px);
+  /* The dock starts at 340px from the left (see .dock), so the readout never runs under it. */
+  max-inline-size: 308px;
 }
 
 .readout p {
   margin: 0;
   line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .readout__place {
@@ -235,16 +239,6 @@ body {
 }
 
 @media (max-width: 640px) {
-  .title-card {
-    inset-block-start: 52px;
-  }
-
-  .controls {
-    inset-block-start: auto;
-    inset-block-end: 84px;
-    inset-inline-end: 16px;
-  }
-
   .notice {
     font-size: 0.7rem;
   }
@@ -336,10 +330,13 @@ body {
   inset: 0;
 }
 
+/* Panels below are placed from the measured edges of the title card, the top controls, the places
+   bar and the dock or timeline (src/hudLayout.ts sets the --*-bottom variables on .app), so they
+   stay apart however the controls wrap. The fallbacks are the 1600 px desktop values. */
 .controls {
   flex-wrap: wrap;
   justify-content: flex-end;
-  max-inline-size: calc(100% - 380px);
+  max-inline-size: calc(100% - var(--tl-right, 352px) - 28px);
 }
 
 .compass {
@@ -363,12 +360,12 @@ body {
   display: none;
 }
 
+/* Centred, with 340px kept clear on each side for the readout (left) and the camera buttons. */
 .dock {
   inset-block-end: 16px;
   inset-inline: 50%;
   translate: -50% 0;
-  inline-size: min(880px, calc(100% - 640px));
-  min-inline-size: 520px;
+  inline-size: min(880px, calc(100% - 680px));
   padding: 8px 10px;
   display: grid;
   gap: 8px;
@@ -447,8 +444,11 @@ body {
 
 .camera {
   inset-inline-end: 16px;
-  inset-block-start: 50%;
-  translate: 0 -50%;
+  /* Centred on the right edge, but never above the bottom of the places bar. */
+  inset-block-start: max(
+    calc(max(var(--places-bottom, 192px), var(--tr-bottom, 98px)) + 12px),
+    calc(50% - 158px)
+  );
   display: grid;
   gap: 6px;
   padding: 6px;
@@ -569,8 +569,13 @@ body {
 /* Phones (docs/09): the top bar collapses into a Layers button and a sheet; the dock becomes
    two rows; chips scroll; everything within one thumb. */
 @media (max-width: 760px) {
+  /* Top: the title card, and the folded controls beside it. A right-hand column below them holds
+     the camera buttons; the left one the places bar, the readout and the mini-map. The card and
+     the street bar rise from the dock. */
   .title-card {
-    inset-inline-end: 64px;
+    inset-block-start: calc(var(--notice-bottom, 48px) + 6px);
+    inset-inline: 8px calc(100% - var(--tr-left, 297px) + 8px);
+    max-inline-size: none;
   }
 
   .title-card .wordmark {
@@ -578,12 +583,12 @@ body {
   }
 
   .controls {
-    inset-block-start: auto;
-    inset-block-end: 168px;
+    inset-block-start: calc(var(--notice-bottom, 48px) + 6px);
     inset-inline-end: 8px;
     max-inline-size: calc(100% - 16px);
     flex-direction: column;
     align-items: stretch;
+    z-index: 4;
   }
 
   .controls > :not(.controls__sheet):not(.compass) {
@@ -599,8 +604,7 @@ body {
   }
 
   .camera {
-    inset-block-start: 120px;
-    translate: none;
+    inset-block-start: calc(var(--tr-bottom, 160px) + 8px);
     inset-inline-end: 8px;
   }
 
@@ -608,7 +612,6 @@ body {
     inset-inline: 8px;
     translate: none;
     inline-size: auto;
-    min-inline-size: 0;
     inset-block-end: 8px;
   }
 
@@ -620,7 +623,7 @@ body {
 
   .readout {
     inset-block-end: auto;
-    inset-block-start: 164px;
+    inset-block-start: calc(max(var(--places-bottom, 296px), var(--tl-bottom, 200px)) + 8px);
     inset-inline-start: 8px;
     max-inline-size: calc(100% - 72px);
     padding: 6px 10px;
@@ -633,7 +636,7 @@ body {
 
 /* ---- Phase 4R: places bar, place icons, cards (docs/09 Explore, docs/16 section 3.4) ---- */
 .places-bar {
-  inset-block-start: 104px;
+  inset-block-start: calc(var(--tr-bottom, 98px) + 8px);
   inset-inline-end: 16px;
   inline-size: min(560px, calc(100% - 400px));
   padding: 8px 10px;
@@ -781,11 +784,14 @@ body {
 .jt-place--parks { background: #3c8d3c; }
 
 .card {
-  inset-block-start: 196px;
+  /* Below the places bar, left of the camera buttons, above the dock. */
+  inset-block-start: calc(max(var(--places-bottom, 192px), var(--tr-bottom, 98px)) + 8px);
   inset-inline-end: 72px;
   inline-size: min(340px, calc(100% - 96px));
   padding: 12px 14px 14px;
-  max-block-size: calc(100% - 330px);
+  max-block-size: calc(
+    100% - max(var(--places-bottom, 192px), var(--tr-bottom, 98px)) - var(--bottom-h, 148px) - 16px
+  );
   overflow-y: auto;
   font-size: 0.85rem;
   line-height: 1.5;
@@ -867,16 +873,39 @@ body {
 
 /* Street-level look-around (docs/16 section 7). */
 .street-bar {
-  /* Above the dock, clear of the layer buttons and the places bar. */
-  inset-block-end: 150px;
+  /* Just above the dock, whatever its height, and as wide as the dock's lane. */
+  inset-block-end: calc(var(--bottom-h, 148px) + 8px);
   inset-inline-start: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
-  max-inline-size: min(760px, calc(100vw - 32px));
+  inline-size: max-content;
+  max-inline-size: min(760px, calc(100% - 680px));
   z-index: 4;
+}
+
+/* The engine's look-around mini-map (packages/engine/src/street.ts): under the title card. */
+.jt-minimap {
+  inset-inline-start: 16px;
+  inset-block-start: calc(var(--tl-bottom, 181px) + 12px);
+}
+
+/* Tablets and small laptops: no room to centre the dock between the readout and the camera
+   buttons, so the dock and the street bar take the lane between them. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .dock,
+  .street-bar {
+    inset-inline: 340px 72px;
+    translate: none;
+    inline-size: auto;
+    max-inline-size: none;
+  }
+
+  .street-bar {
+    flex-wrap: wrap;
+  }
 }
 
 .street-bar__title {
@@ -911,24 +940,38 @@ body {
 
 @media (max-width: 760px) {
   .street-bar {
-    inset-block-end: auto;
-    inset-block-start: 8px;
-    inset-inline: 8px;
-    transform: none;
+    inset-block-end: calc(var(--bottom-h, 208px) + 8px);
+    inset-inline: 8px 64px;
+    translate: none;
+    inline-size: auto;
+    max-inline-size: none;
     flex-wrap: wrap;
   }
 
   .places-bar {
-    inset-block-start: 164px;
+    inset-block-start: calc(var(--tl-bottom, 200px) + 8px);
     inset-inline: 8px 64px;
     inline-size: auto;
   }
 
   .card {
-    inset-inline: 8px;
-    inset-block: auto 180px;
+    inset-inline: 8px 64px;
+    inset-block: auto calc(var(--bottom-h, 208px) + 8px);
     inline-size: auto;
-    max-block-size: 45%;
+    max-block-size: calc(
+      100% - max(var(--tl-bottom, 200px), var(--places-bottom, 296px), var(--readout-bottom, 0px)) -
+        var(--bottom-h, 208px) - 16px
+    );
+  }
+
+  /* Inline size from the engine is 168px; a phone has room for 120px. */
+  .jt-minimap {
+    inset-inline-start: 8px;
+    inset-block-start: calc(
+      max(var(--tl-bottom, 200px), var(--places-bottom, 296px), var(--readout-bottom, 0px)) + 8px
+    );
+    inline-size: 120px !important;
+    block-size: 120px !important;
   }
 }
 

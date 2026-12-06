@@ -1,9 +1,9 @@
 {
   "link": "20 Mbit/s, 40 ms latency, gzip for .js .css .html .json .bin (apps/web/scripts/serve.mjs)",
   "viewport": "1600x900",
-  "first_paint_s": 0.89,
-  "time_to_first_building_s": 1.91,
-  "first_view_complete_s": 3.11,
+  "first_paint_s": 0.92,
+  "time_to_first_building_s": 1.95,
+  "first_view_complete_s": 3.14,
   "first_paint_mb": 1.01,
   "first_view_complete_mb": 6.11,
   "files_before_first_paint": [
@@ -12,8 +12,8 @@
       "kb": 293.6
     },
     {
-      "file": "/assets/index-DVMYIFji.js",
-      "kb": 281.3
+      "file": "/assets/index-CIZknZF8.js",
+      "kb": 281.8
     },
     {
       "file": "scene/height_lo.png",
@@ -52,8 +52,8 @@
       "kb": 6.3
     },
     {
-      "file": "/assets/index-DNmtUI7U.css",
-      "kb": 3.8
+      "file": "/assets/index-DVG8Xo2g.css",
+      "kb": 4
     },
     {
       "file": "/",
@@ -118,8 +118,8 @@
       "kb": 293.6
     },
     {
-      "file": "/assets/index-DVMYIFji.js",
-      "kb": 281.3
+      "file": "/assets/index-CIZknZF8.js",
+      "kb": 281.8
     },
     {
       "file": "scene/height_lo.png",

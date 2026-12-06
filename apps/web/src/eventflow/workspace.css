@@ -27,11 +27,11 @@
 
 .ef-rail,
 .ef-travel {
-  /* Below the title card with its mode switch, so the switch stays clickable. */
-  inset-block-start: 206px;
+  /* Below the title card with its mode switch, above the timeline (edges from src/hudLayout.ts). */
+  inset-block-start: calc(var(--tl-bottom, 181px) + 12px);
   inset-inline-start: 16px;
   inline-size: 300px;
-  max-block-size: calc(100vh - 440px);
+  max-block-size: calc(100% - var(--tl-bottom, 181px) - var(--bottom-h, 188px) - 24px);
   overflow: auto;
   padding: 12px;
 }
@@ -99,10 +99,11 @@
 }
 
 .ef-inspector {
-  inset-block-start: 132px;
+  /* Below the top controls however many rows they wrap onto, above the timeline. */
+  inset-block-start: calc(var(--tr-bottom, 98px) + 8px);
   inset-inline-end: 16px;
   inline-size: 360px;
-  max-block-size: calc(100vh - 360px);
+  max-block-size: calc(100% - var(--tr-bottom, 98px) - var(--bottom-h, 188px) - 20px);
   overflow: auto;
   padding: 12px;
 }
@@ -377,17 +378,38 @@
   font-size: 0.76rem;
 }
 
+/* Phones: the rail under the title card, the inspector rising from the timeline into the space
+   the rail leaves. */
 @media (max-width: 760px) {
   .ef-rail,
   .ef-travel,
   .ef-inspector {
     inset-inline: 8px;
     inline-size: auto;
-    max-block-size: 34vh;
+  }
+
+  .ef-rail,
+  .ef-travel {
+    inset-block-start: calc(var(--tl-bottom, 200px) + 8px);
+  }
+
+  .ef-rail {
+    max-block-size: 26vh;
+  }
+
+  .ef-travel {
+    max-block-size: calc(100% - var(--tl-bottom, 200px) - var(--bottom-h, 208px) - 16px);
   }
 
   .ef-inspector {
-    inset-block-start: auto;
-    inset-block-end: 230px;
+    inset-block: auto calc(var(--bottom-h, 208px) + 8px);
+    max-block-size: calc(
+      100% - max(var(--rail-bottom, 0px), var(--tl-bottom, 200px)) - var(--bottom-h, 208px) - 16px
+    );
+  }
+
+  .ef-timeline {
+    inset-inline: 8px;
+    inset-block-end: 8px;
   }
 }

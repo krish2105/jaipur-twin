@@ -601,3 +601,21 @@ scene data is not in git, so a Git build could only fail or replace the site wit
 The Cloudflare config stays as an alternative. Fixed on the way: `/scene/*` also matched
 `/scene/current.json`, and Cloudflare joins the values of every matching rule, so the scene
 pointer would have been sent as both no-cache and immutable; the rule is now `/scene/*/*`.
+
+**#119 Panels are placed from measured edges, and a probe fails on any overlap.** The owner's
+screenshot at about 810 px showed the look-around mini-map on the title card, the street bar on
+the dock, the readout under the dock and the places bar hiding Detail, About and the language
+buttons. A new probe (`e2e/layout.spec.ts`) found the same kind of fault in 24 of 35 views from
+390 px to 1600 px. The cause: fixed offsets (places bar at 104 px, rail at 206 px, street bar
+150 px up) while the top controls wrap onto one to three rows and the dock grows as it narrows.
+`src/hudLayout.ts` now measures the title card, controls, places bar, readout, camera buttons and
+dock or timeline (resize and mount observers, no per-frame work) and sets `--*-bottom` variables
+that `app.css` and `workspace.css` place every other panel with. Between 761 and 1199 px the dock
+and street bar take the lane between the readout and the camera buttons; on phones the controls
+sit beside the title card, the camera buttons below them, and the card and street bar rise from
+the dock. The engine no longer positions its mini-map; the page does, through `.jt-minimap`. The
+probe checks 56 views (seven sizes; Explore, a place card, street level, EventFlow with options,
+Travelling; and three of them in Hindi) and writes `eval/results/ui/layout.json`. It runs on the
+production build: the first redeploy showed the dock still shifted at 768-1024 px because the
+minifier dropped `translate: none` from a rule that also set `transform: none`, which the
+unminified dev server never showed. Both panels now use `translate` only.

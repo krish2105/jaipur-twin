@@ -20,9 +20,9 @@ demand: they check the method, not the city.
 | Metric | Value | n | Split | Source | Note |
 |---|---|---|---|---|---|
 | First paint payload (MB, 20 Mbit/s) | 1.01 |  | production build, throttled | `eval/results/ui/first_view.json` |  |
-| Time to first building (s) | 1.91 |  | production build, throttled | `eval/results/ui/first_view.json` |  |
+| Time to first building (s) | 1.95 |  | production build, throttled | `eval/results/ui/first_view.json` |  |
 | Walled City view fully loaded (MB) | 6.11 |  |  | `eval/results/ui/first_view.json` |  |
-| Desktop High fps (median, 5th percentile) | 59.9, 59.9 | 600 | 1600x900, ANGLE (Apple, ANGLE Metal Renderer: Appl | `eval/results/ui/fps.json` |  |
+| Desktop High fps (median, 5th percentile) | 59.9, 59.5 | 600 | 1600x900, ANGLE (Apple, ANGLE Metal Renderer: Appl | `eval/results/ui/fps.json` |  |
 | Phone profile Lite fps (median) | 59.9 | 600 |  | `eval/results/ui/fps.json` | emulated phone on a desktop GPU, not a real phone |
 | fps per tier in rain with people and vehicles (Lite/Low/Medium/High/Ultra) | 59.9 / 59.9 / 59.9 / 59.9 / 59.9 |  | 1600x900 desktop | `eval/results/ui/realism_b.json` |  |
 

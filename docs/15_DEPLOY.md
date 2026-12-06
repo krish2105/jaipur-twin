@@ -92,7 +92,10 @@ name with the app version; delete old caches on activate.
 3. About panel: counts equal the manifest; every dataset is credited.
 4. EventFlow: load the JLF scenario; the snapshot notice appears if the API is off.
 5. Reload with the network off: Explore still works for areas already visited.
-6. Record first-view bytes and time to first building in `docs/WHAT_IS_DEPLOYED.md`.
+6. Record first-view bytes and time to first building in `docs/WHAT_IS_DEPLOYED.md`
+   (`npx playwright test -c playwright.live.config.ts` in `apps/web`).
+7. Layout: `LAYOUT_URL=<public url> npx playwright test e2e/layout.spec.ts` finds no overlapping or
+   off-screen panel at seven sizes.
 
 ## 6. `docs/WHAT_IS_DEPLOYED.md` (write it, keep it true)
 Scene hash and build date; Overture release; what is live (static site only, or site + API);
