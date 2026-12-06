@@ -5,12 +5,13 @@ different account. Read `CONTEXT.md` first (what and why), then `STATUS.md` (whe
 This file is the "how to pick it up".
 
 ## 1. Where things stand
-Phases 0 to 5 are done: data fetched, scene baked, and the 3D city
+Phases 0 to 6 are done: data fetched, scene baked, and the 3D city
 streams in the browser (`make web`) with light for any hour, weather and rain, facades, shadows,
 water, trees, generated vehicles and people (umbrellas in rain), metro stations and trains that
 stop at them, walls, landmark models, clickable places, roads and bridges with cards and search,
 a street-level look-around with 360° image export, labels in English and Hindi and an About panel.
-The EventFlow model and API (Phase 5) run on synthetic demand: `make synth`, then `make api`. Baked scenes are not in the repo:
+The EventFlow model, API (Phase 5) and agent team (Phase 6) run on synthetic demand, offline by
+default: `make synth`, then `make api`; `make eval` runs every suite and the gate. Baked scenes are not in the repo:
 after `make fetch`, run `make scene` and `make scene-check` (about two minutes). The repo is public at
 `https://github.com/krish2105/jaipur-twin`. `STATUS.md` has the measured results and the
 remaining work.
@@ -38,20 +39,22 @@ On the owner's machine the folder already exists (`jaipur-twin-kit`): skip the c
 ```bash
 claude
 ```
-Then paste this as the first message. It builds the agent team (Phase 6):
+Then paste this as the first message. It builds the EventFlow workspace (Phase 7):
 
 ```
-Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/08_AGENTS_SPEC.md,
-docs/07_MODELING_SPEC.md, docs/11_EVAL_PLAN.md, docs/API_EXAMPLES.md and config/agents.yaml.
-Phases 0-5 are done. If data/processed/network.json or data/synthetic/node_bin.parquet is
+Read CONTEXT.md, STATUS.md, HANDOFF.md and CLAUDE.md, then docs/09_UI_SPEC.md,
+docs/05_RENDERING_SPEC.md section 16, docs/01_PRD.md (the demo flow), docs/API_EXAMPLES.md
+and contract/openapi.json.
+Phases 0-6 are done. If data/processed/network.json or data/synthetic/node_bin.parquet is
 missing, run make fetch (if data/raw is empty), make synth, then make eval.
-1. Do Phase 6 from MASTER_BUILD_PROMPT.md in apps/api/jaipurtwin/agents/. The agents call the
-   Phase 5 tools (forecast, simulate, rank, breakpoint); numbers come only from those tools.
-   Check current Claude model ids before setting LLM_MODEL; keep DEMO_MODE=offline the default.
-2. Check with make test, make lint, make eval (the gate must pass) and the Phase 6 acceptance.
+1. Do Phase 7 from MASTER_BUILD_PROMPT.md: the Explore | EventFlow switch, the left rail,
+   the 3D overlays from the simulator, the heat-strip timeline, the inspector, Plan with AI
+   (option cards with Approve / Reject), the AI team tab, evidence, tables, the one-page brief,
+   SYNTHETIC badges, kiosk mode, and make snapshot for working with the API down.
+2. Check with make test, make lint, make eval, make ui-test and the Phase 7 acceptance.
 3. Update STATUS.md and docs/14_DECISIONS.md, then commit and push.
 Git rules: commit as me, no Co-Authored-By line, no "Generated with" line, no session link.
-Stop after Phase 6's acceptance checks.
+Stop after Phase 7's acceptance checks.
 ```
 
 After each phase passes its acceptance checks: commit, push, then paste the next block from
@@ -78,8 +81,9 @@ when newer models appear.
 
 The models the *app* calls are a separate setting, needed only from Phase 6 and only with
 `DEMO_MODE=live`. In `.env`: `LLM_MODEL=claude-opus-5-5`, `LLM_MODEL_FAST=claude-haiku-5-5`.
-Before Phase 6, remove `temperature: 0` from `config/agents.yaml` (Opus 5.5 rejects that parameter)
-and have the agents use structured outputs, not forced tool calls, which it also rejects.
+Done in Phase 6: `temperature` is gone from `config/agents.yaml` and the agents use structured
+outputs (`output_config.format`), not forced tool calls. To record answers for the offline demo:
+`DEMO_MODE=live RECORD_AGENTS=1` with a key (`ant auth login` or `ANTHROPIC_API_KEY`).
 
 ## 3. Order of phases
 0 → 1 → 2 → 3 → 4 → **4R** → 5 → 6 → 7 → 8 → 9.

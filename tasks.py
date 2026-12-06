@@ -44,12 +44,23 @@ def install_commands() -> tuple[tuple[str, ...], ...]:
     """uv when present (uses uv.lock), else a plain venv with pip."""
     if shutil.which("uv"):
         python_steps: tuple[tuple[str, ...], ...] = (
-            ("uv", "sync", "--extra", "dev", "--extra", "scene", "--extra", "model"),
+            (
+                "uv",
+                "sync",
+                "--extra",
+                "dev",
+                "--extra",
+                "scene",
+                "--extra",
+                "model",
+                "--extra",
+                "agents",
+            ),
         )
     else:
         python_steps = (
             (sys.executable, "-m", "venv", ".venv"),
-            ("{py}", "-m", "pip", "install", "-e", ".[dev,scene,model]"),
+            ("{py}", "-m", "pip", "install", "-e", ".[dev,scene,model,agents]"),
         )
     return (*python_steps, ("{npm}", "install"))
 
@@ -97,18 +108,20 @@ TASKS: dict[str, Task] = {
         ),
     ),
     "eval": Task(
-        "Run every eval suite (simulator, forecast with the LightGBM backtest), then the gate",
+        "Run every eval suite (simulator, forecast with LightGBM, the agent suites), then the gate",
         (
             ("{py}", "-m", "eval.suites.simulator"),
             ("{py}", "-m", "eval.suites.forecast"),
+            ("{py}", "-m", "eval.suites.agents"),
             ("{py}", "-m", "eval.gate"),
         ),
     ),
     "eval-fast": Task(
-        "Run the fast eval suites (simulator, forecast without LightGBM)",
+        "Fast eval suites: simulator, forecast (no LightGBM), critic, red team, safety, incidents",
         (
             ("{py}", "-m", "eval.suites.simulator", "--cases", "20"),
             ("{py}", "-m", "eval.suites.forecast", "--no-lgbm"),
+            ("{py}", "-m", "eval.suites.agents", "--only", "critic,redteam,safety,incidents"),
         ),
     ),
     "ui-test": Task(

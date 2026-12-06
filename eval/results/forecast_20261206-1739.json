@@ -1,0 +1,142 @@
+{
+ "suite": "forecast",
+ "git_sha": "886344c",
+ "timestamp": "2026-12-06T17:39:41+05:30",
+ "models": [
+  "quantile background (served)",
+  "lightgbm 4.7 quantile (backtested, not served)"
+ ],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "mase_test": 0.6824,
+  "mase_test_max": 0.6824,
+  "mase_naive_test": 0.9195,
+  "smape_test": 10.97,
+  "coverage80": 0.7267,
+  "coverage80_min": 0.7267,
+  "coverage80_max": 0.7267,
+  "report_event_days_separately": true,
+  "lgbm_mase_test": 0.7025,
+  "lgbm_coverage80_test": 0.747,
+  "lgbm_beats_background": false
+ },
+ "n": 71232,
+ "split": "rolling origin, 4 folds x 7 days, last fold = test",
+ "is_synthetic": true,
+ "note": "Synthetic panel: these numbers validate the method, not the city (docs/07 7.9).",
+ "folds": [
+  {
+   "mase": 0.6969,
+   "mase_naive": 0.9373,
+   "smape": 11.2631,
+   "coverage80": 0.7264,
+   "from": "2027-02-01",
+   "to": "2027-02-07"
+  },
+  {
+   "mase": 0.6782,
+   "mase_naive": 0.9257,
+   "smape": 10.9623,
+   "coverage80": 0.7341,
+   "from": "2027-02-08",
+   "to": "2027-02-14"
+  },
+  {
+   "mase": 0.6835,
+   "mase_naive": 0.9173,
+   "smape": 11.0467,
+   "coverage80": 0.7276,
+   "from": "2027-02-15",
+   "to": "2027-02-21"
+  },
+  {
+   "mase": 0.6824,
+   "mase_naive": 0.9195,
+   "smape": 10.9747,
+   "coverage80": 0.7267,
+   "from": "2027-02-22",
+   "to": "2027-02-28"
+  }
+ ],
+ "lgbm_folds": [
+  {
+   "mase": 0.7266,
+   "mase_naive": 0.9373,
+   "smape": 27.0916,
+   "coverage80": 0.737
+  },
+  {
+   "mase": 0.7042,
+   "mase_naive": 0.9257,
+   "smape": 26.9269,
+   "coverage80": 0.7467
+  },
+  {
+   "mase": 0.6993,
+   "mase_naive": 0.9173,
+   "smape": 26.8262,
+   "coverage80": 0.7491
+  },
+  {
+   "mase": 0.7025,
+   "mase_naive": 0.9195,
+   "smape": 26.848,
+   "coverage80": 0.747
+  }
+ ],
+ "by_kind_test": {
+  "bazaar_segment": {
+   "mase": 0.6063,
+   "mase_naive": 0.801,
+   "smape": 11.4789,
+   "coverage80": 0.7259
+  },
+  "chaupar": {
+   "mase": 0.6827,
+   "mase_naive": 0.9562,
+   "smape": 11.7556,
+   "coverage80": 0.7374
+  },
+  "gate": {
+   "mase": 0.622,
+   "mase_naive": 0.8255,
+   "smape": 11.7266,
+   "coverage80": 0.7051
+  },
+  "metro_station": {
+   "mase": 0.7388,
+   "mase_naive": 0.9664,
+   "smape": 8.1139,
+   "coverage80": 0.7948
+  },
+  "parking": {
+   "mase": 0.4279,
+   "mase_naive": 0.5804,
+   "smape": 9.2224,
+   "coverage80": 0.7548
+  },
+  "road_link": {
+   "mase": 0.7088,
+   "mase_naive": 0.9594,
+   "smape": 11.9118,
+   "coverage80": 0.7024
+  },
+  "venue_gate": {
+   "mase": 0.6097,
+   "mase_naive": 0.8441,
+   "smape": 4.9688,
+   "coverage80": 0.8777
+  }
+ },
+ "event_days": {
+  "mase": 153201105.0399,
+  "mase_naive": 153201088.0,
+  "smape": 23.7009,
+  "coverage80": 0.5213,
+  "dates": [
+   "2026-11-08",
+   "2026-12-27",
+   "2027-01-14"
+  ]
+ }
+}

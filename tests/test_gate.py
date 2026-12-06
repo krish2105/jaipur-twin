@@ -37,8 +37,9 @@ def test_missing_required_suite_fails_the_gate(tmp_path: Path) -> None:
     assert gate.missing_required(statuses) == ["simulator"]
 
 
-def test_gate_fails_while_required_suites_have_no_results() -> None:
-    assert gate.main() == 1  # simulator, agents and others arrive in later phases
+def test_gate_fails_when_a_required_suite_has_no_results(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(gate, "RESULTS_DIR", tmp_path)
+    assert gate.main() == 1
 
 
 SCENE_RULES = gate.load_thresholds()["scene"]

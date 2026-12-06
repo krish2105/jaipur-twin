@@ -70,6 +70,18 @@ def plateau_bins(start_min: float, end_min: float, ramp_min: float) -> np.ndarra
     return y / y.sum() if y.sum() else y
 
 
+def shift_shares(shares: dict[str, float], metro_delta: float) -> dict[str, float]:
+    """Mode shares with the metro share moved by `metro_delta` (to or from the car share), for
+    stress tests. Shares stay non-negative and sum to the same total. Pure."""
+    if not metro_delta:
+        return shares
+    out = dict(shares)
+    move = max(-out.get("metro", 0.0), min(metro_delta, out.get("car", 0.0)))
+    out["metro"] = out.get("metro", 0.0) + move
+    out["car"] = out.get("car", 0.0) - move
+    return out
+
+
 def event_by_id(event_id: str) -> dict[str, Any]:
     for event in load_config("events")["events"]:
         if event["id"] == event_id:
@@ -140,7 +152,12 @@ def vehicles_pcu(people: np.ndarray, shares: dict[str, float]) -> tuple[np.ndarr
 
 
 def venue_overlay(
-    sc: Scenario, net: Network, event: dict[str, Any], attendance: float, spread_min: float
+    sc: Scenario,
+    net: Network,
+    event: dict[str, Any],
+    attendance: float,
+    spread_min: float,
+    metro_delta: float = 0.0,
 ) -> None:
     prof = profile_of(event)
     venue = event["venue"]
@@ -159,7 +176,7 @@ def venue_overlay(
         leave = normal_bins(end + prof["lag_out_min"], prof["sigma_out_min"] + spread_min / 2)
     arr = trips * arrive[w]
     dep = trips * leave[w]
-    shares = prof["mode_share"]
+    shares = shift_shares(prof["mode_share"], metro_delta)
     tag = f"event:{event['id']}"
     # Metro: alight at the access stations, walk to the venue; walk back and board.
     if shares.get("metro"):
@@ -197,7 +214,9 @@ def venue_overlay(
     sc.car_people = arr * shares.get("car", 0)
 
 
-def area_overlay(sc: Scenario, net: Network, event: dict[str, Any], attendance: float) -> None:
+def area_overlay(
+    sc: Scenario, net: Network, event: dict[str, Any], attendance: float, metro_delta: float = 0.0
+) -> None:
     prof = profile_of(event)
     zone = net.zone_nodes(event["zone"])
     walkers = [n for n in zone if net.kind(n) in ("chaupar", "bazaar_segment")]
@@ -209,7 +228,7 @@ def area_overlay(sc: Scenario, net: Network, event: dict[str, Any], attendance: 
     leave = plateau_bins(start + prof.get("ramp_min", 60), end, prof.get("ramp_min", 60))
     arr = attendance * arrive[w]
     dep = attendance * leave[w]
-    shares = prof["mode_share"]
+    shares = shift_shares(prof["mode_share"], metro_delta)
     tag = f"event:{event['id']}"
     # Circulation: each visitor walks through a few squares and bazaar stretches (by area).
     from .network import effective_area
@@ -346,6 +365,7 @@ def build_overlay(
     attendance: float | None,
     bins: np.ndarray,
     spread_min: float = 0.0,
+    metro_delta: float = 0.0,
 ) -> Scenario:
     sc = Scenario(bins=bins)
     if event is None:
@@ -365,9 +385,9 @@ def build_overlay(
         if people <= 0 and shape != "procession":
             continue
         if shape == "venue":
-            venue_overlay(sc, net, ev, people, spread_min)
+            venue_overlay(sc, net, ev, people, spread_min, metro_delta)
         elif shape == "area":
-            area_overlay(sc, net, ev, people)
+            area_overlay(sc, net, ev, people, metro_delta)
         elif shape == "procession":
             procession_overlay(sc, net, ev, people)
     return sc

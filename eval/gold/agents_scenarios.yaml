@@ -1,0 +1,22 @@
+# 20 planner requests (docs/11 agents suite). Attendance null = the event's configured assumption.
+scenarios:
+  - { id: en01, lang: en, event_id: diwali2026_evening, goal: "Keep the bazaars below the comfort line on Diwali evening." }
+  - { id: en02, lang: en, event_id: diwali2026_evening, attendance: 120000, goal: "A quieter Diwali: plan for fewer visitors.", constraints: { forbid: [gate_metering] } }
+  - { id: en03, lang: en, event_id: ipl_sms_evening, goal: "Get fans home safely after the match." }
+  - { id: en04, lang: en, event_id: ipl_sms_evening, attendance: 30000, goal: "Plan for a full stadium.", constraints: { cost_cap: 20 } }
+  - { id: en05, lang: en, event_id: jlf2027_d1, goal: "Keep Tonk Road moving during the festival." }
+  - { id: en06, lang: en, event_id: jlf2027_d1, goal: "Parking near the venue is the worry.", constraints: { protect: [tonk_road_1] } }
+  - { id: en07, lang: en, event_id: teej2026, goal: "The procession must be safe for spectators." }
+  - { id: en08, lang: en, event_id: amer_peak_day, goal: "Busy tourist morning at Amer: what can we do?" }
+  - { id: en09, lang: en, event_id: gangaur2026, goal: "Same route as Teej: plan the evening." }
+  - { id: en10, lang: en, event_id: diwali2026_evening, goal: "No closures of the Walled City this year.", constraints: { forbid: [pedestrianise_zone] } }
+  - { id: hi01, lang: hi, event_id: diwali2026_evening, goal: "दीपावली की शाम बाज़ारों को आराम रेखा से नीचे रखें।" }
+  - { id: hi02, lang: hi, event_id: diwali2026_evening, attendance: 180000, goal: "अधिक भीड़ की तैयारी करें।" }
+  - { id: hi03, lang: hi, event_id: ipl_sms_evening, goal: "मैच के बाद दर्शकों को सुरक्षित घर पहुँचाएँ।" }
+  - { id: hi04, lang: hi, event_id: jlf2027_d1, goal: "टोंक रोड पर यातायात चलता रहे।", constraints: { forbid: [junction_diversion] } }
+  - { id: hi05, lang: hi, event_id: teej2026, goal: "सवारी के दौरान दर्शकों की सुरक्षा।" }
+  - { id: hi06, lang: hi, event_id: amer_peak_day, goal: "आमेर में पर्यटकों की भीड़ वाली सुबह।" }
+  - { id: hi07, lang: hi, event_id: ipl_sms_evening, attendance: 15000, goal: "कम दर्शकों वाले मैच की योजना।" }
+  - { id: hi08, lang: hi, event_id: diwali2026_evening, goal: "ई-रिक्शा और मेट्रो पर ध्यान दें।", constraints: { cost_cap: 40 } }
+  - { id: hi09, lang: hi, event_id: gangaur2026, goal: "गणगौर की सवारी की योजना बनाएँ।" }
+  - { id: hi10, lang: hi, event_id: jlf2027_d1, attendance: 60000, goal: "अधिक आगंतुकों के साथ साहित्य उत्सव।" }

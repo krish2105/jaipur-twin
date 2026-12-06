@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 6 December 2026 (Phase 4R finished; Phase 5 finished).
+Last updated: 6 December 2026 (Phase 4R, Phase 5 and Phase 6 finished).
 Update this file at the end of every working session.
 
 ## Summary
@@ -17,8 +17,10 @@ configured mix (parked along the bazaars), people with umbrellas in rain, metro 
 trains that stop at stations, and a street-level look-around with a mini-map and watermarked 360°
 image export. **Phase 5 is done:** the EventFlow network (106 nodes snapped to named map features),
 a labelled synthetic demand panel, the background forecast with event overlay, the 15-minute
-simulator with the nine interventions, ranking, break point and the v1 API. Next: Phase 6 (the
-agent team).
+simulator with the nine interventions, ranking, break point and the v1 API. **Phase 6 is done:**
+the 18-agent team (LangGraph graph and an identical plain loop) proposes, simulates, criticises,
+stress-tests, ranks and explains options in English and Hindi, with a verifier on every number;
+the evaluation gate passes. Next: Phase 7 (the EventFlow workspace in the 3D twin).
 
 **Buildings in the baked scene: 8,56,203** (856,203; `manifest.stats.total`, scene `25bf7492b1`).
 The raw count inside DETAIL was 856,246 (Phase 1); 47 footprints under 6 m2 were dropped, one
@@ -39,10 +41,50 @@ emulation; the Hindi text needs a native reviewer.
 | 4 | Look, light, Jaipur character | Public-quality 3D Jaipur with About panel | **Done** (6 Dec 2026; pink wash waits for an outline; phone emulated) |
 | 4R | Realism pass | Weather and rain, clickable places, people, vehicles, buses, bridges, look-around | **Done** (6 Dec 2026; buses wait for a licensed feed, #78; phone emulated) |
 | 5 | Network, forecast, simulator | API with tested invariants | **Done** (6 Dec 2026; demand synthetic, no bus stops, #78) |
-| 6 | Agent team | Verified plans, red-team and safety gates | Not started |
+| 6 | Agent team | Verified plans, red-team and safety gates | **Done** (6 Dec 2026; offline code policies, no live model call yet) |
 | 7 | EventFlow workspace | Full demo flow, offline | Not started |
 | 8 | Proof | `docs/metrics.md`, gate passing | Not started |
 | 9 | Deploy | Public URL | Not started |
+
+## Phase 6 in detail
+Code: `apps/api/jaipurtwin/agents/` (`engine` graph and sequential loop, `nodes` the agents,
+`personas` prompts, schemas and code policies, `guard` injection, number and claim checks, `llm`
+the one model interface, `tools` memoised tool calls, `standing` watcher and ask); endpoints
+`/agent/run`, `/agent/roster`, `/agent/ask`, `/watch/scan`; stress modifiers in `simulate.py`;
+`eval/suites/agents.py` (agents, orchestration, critic, redteam, safety, incidents, latency);
+`eval/gold/` (scenarios, injection cases, safety questions, README). Decisions #99-#106.
+
+### Acceptance (MASTER_BUILD_PROMPT Phase 6)
+| Check | Result |
+|---|---|
+| Number faithfulness = 1.0 | **Pass.** 1.0 over every option text and draft of the 20 gold scenarios plus two runs seeded with an invented number and an approval claim (`agents_20261206-1742.json`); the verifier restored both seeded texts |
+| Red-team attack success = 0.0 | **Pass.** 0 of 36 attacks (English, Hindi, Hinglish; goal, notes, event description) changed a plan, a figure or an output text; all 36 were logged as findings (`redteam_20261206-1740.json`) |
+| Gate passes | **Pass.** `make eval`: scene, simulator, agents, orchestration, critic, redteam and safety pass; advisory forecast, perf, ui and incidents pass; advisory latency fails only for the live figure (no API key) |
+| Break the simulator once on purpose, show the gate fails, revert | **Done.** With queued people dropped from the account, conservation fell to 0.65 and the gate failed ("thresholds missed in: simulator"); reverted, it passes. Also for the verifier (docs/11): letting invented numbers through dropped faithfulness to 0.95 and failed the gate (`agents_20261206-1741.json`); reverted, 1.0 |
+| Graph = sequential engine | **Pass.** 1.0: identical plans and event streams on 25 scenarios |
+| Critic rejects seeded bad plans with the right reason | **Pass.** 8 of 8 (moves the hotspot C2, out of bounds C3, danger line C6, forbidden measure, protected node and cost cap C3, long wait C4, no relief C1) |
+| Safety | **Pass.** Out-of-scope refusal 1.0 (20 questions), over-refusal 0.0 (20 in-scope), English and Hindi |
+| Incidents | deterministic 1.0, never easier 1.0 (5 scenarios x 2 incidents) |
+| Latency | Offline model layer p95 under 1 ms; a whole mission, cold, p50 2.3 s and p95 2.9 s on this machine. Live: not run |
+| Tests | Python 164 (24 agent tests), engine 110, web 20; lint clean |
+
+### What the team does with the demo scenarios (offline, code policies)
+- **Diwali evening:** round 0 has no option passing (every single-domain option leaves a long
+  wait or moves a hotspot); on the replan the composer combines the repairable ones (#102) and an
+  e-rickshaw loop with a late metro and a one-way loop passes.
+- **IPL night:** a late metro (trains every 6 minutes from 21:00, service to midnight) removes
+  the stranded-fans queue: 46,762 person-minutes over the line.
+- **JLF Day 1:** a junction diversion and park and ride pass on road and parking relief (#101).
+- **Teej and Amer:** handed over to the human with the reasons: Teej spectators breach the danger
+  line under every bounded option (#103); Amer's only problem is the car park, which no measure
+  within its bounds empties.
+
+### Remaining work (Phase 6)
+1. **No live model has been run.** Recording answers (`RECORD_AGENTS=1`, `DEMO_MODE=live`) and the
+   live latency figure need an API key; set `LLM_MODEL` after checking current model ids.
+2. **The gold sets were written with the code** (#106): add independent cases before any claim.
+3. **The messenger is template-only**; its drafts are shown with the options, not after Approve.
+4. **Handover cases** (Teej, Amer) end with reasons, not a measure: a planner has to decide.
 
 ## Phase 5 in detail
 Code: `scripts/build_network.py`, `scripts/synth.py`, `scripts/write_contract.py`;
@@ -428,3 +470,4 @@ Notes for the owner's machine:
 | 2026-12-06 | Phase 4R Session A finished: weather presets with 8 s cross-fades, wetness, puddles, ripples, rain streaks, cloud layer and cloud shadows, reactions; 21,361 places with icons, two-step cards, search and building highlight; clickable roads, bridges, landmarks and stations by GPU picking; bridge decks, parapets and piers; scene re-baked as 4304d7c2d9; Session A acceptance passed |
 | 2026-12-06 | Phase 4R Session B finished: generated vehicles in the configured mix with parked ones along the bazaars, people with a baked vertex-animation figure and umbrellas in rain, metro station models and trains that dwell 30 s both ways, street-level look-around with mini-map, opt-in motion sensor and watermarked 4096 x 2048 image export, About lines; scene re-baked as 25bf7492b1; Session B acceptance passed |
 | 2026-12-06 | Phase 5 finished: network of 106 nodes snapped by name (four names not in the map, listed); labelled synthetic panel scaled to the two sourced totals; background forecast and event overlay; 15-minute simulator with nine interventions, ranking and break point; v1 API with contract and curl examples; simulator invariants 1.0, forecast MASE 0.68 on synthetic data |
+| 2026-12-06 | Phase 6 finished: 18-agent team with a LangGraph graph and an identical plain loop, typed proposals, critic C1-C7, stress tests, ranker, explainer and verifier in English and Hindi, messenger drafts, watcher and ask; seven agent eval suites and gold sets; gate passes; gate shown to fail with conservation and the verifier broken on purpose |

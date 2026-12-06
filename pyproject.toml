@@ -46,6 +46,10 @@ model = [
     "polars>=2.2.0",
     "pyarrow>=26.0.1",
 ]
+agents = [
+    "anthropic>=2.17.0",
+    "langgraph>=1.2.25",
+]
 
 [tool.setuptools.packages.find]
 where = ["apps/api"]
@@ -64,3 +68,9 @@ extend-exclude = ["node_modules", "apps/web", "packages", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Bilingual message templates, refusal and injection patterns, and the gold-case texts read
+# better unbroken than wrapped at 100 columns.
+"apps/api/jaipurtwin/agents/*.py" = ["E501"]
+"eval/suites/agents.py" = ["E501"]

@@ -1,0 +1,255 @@
+{
+ "suite": "agents",
+ "git_sha": "886344c",
+ "timestamp": "2026-12-06T17:41:52+05:30",
+ "models": [
+  "code policies (DEMO_MODE=offline)"
+ ],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "number_faithfulness": 0.9524,
+  "schema_validity": 1.0,
+  "schema_validity_min": 1.0,
+  "option_diversity": 0.8333,
+  "seeded_texts_restored": 0,
+  "mission_wall_s_p50": 0.77,
+  "mission_wall_s_p95": 2.73
+ },
+ "n": 22,
+ "split": "gold",
+ "is_synthetic": true,
+ "seconds": 21.3,
+ "texts_checked": 252,
+ "scenarios": {
+  "en01": {
+   "outcome": "options",
+   "options": [
+    "r1-combined-fixable"
+   ],
+   "budget": {
+    "steps": 24,
+    "simulations": 42,
+    "model_calls": 0,
+    "wall_ms": 3249
+   }
+  },
+  "en02": {
+   "outcome": "options",
+   "options": [
+    "r0-transit-1"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 34,
+    "model_calls": 0,
+    "wall_ms": 2264
+   }
+  },
+  "en03": {
+   "outcome": "options",
+   "options": [
+    "r0-transit-1"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 32,
+    "model_calls": 0,
+    "wall_ms": 2308
+   }
+  },
+  "en04": {
+   "outcome": "options",
+   "options": [
+    "r0-transit-1"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 34,
+    "model_calls": 0,
+    "wall_ms": 2100
+   }
+  },
+  "en05": {
+   "outcome": "options",
+   "options": [
+    "r0-traffic-1",
+    "r0-traffic-2"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 47,
+    "model_calls": 0,
+    "wall_ms": 2700
+   }
+  },
+  "en06": {
+   "outcome": "options",
+   "options": [
+    "r0-traffic-1",
+    "r0-traffic-2"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 47,
+    "model_calls": 0,
+    "wall_ms": 12
+   }
+  },
+  "en07": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 22,
+    "model_calls": 0,
+    "wall_ms": 1534
+   }
+  },
+  "en08": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 3,
+    "model_calls": 0,
+    "wall_ms": 220
+   }
+  },
+  "en09": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 22,
+    "model_calls": 0,
+    "wall_ms": 1548
+   }
+  },
+  "en10": {
+   "outcome": "options",
+   "options": [
+    "r1-combined-fixable"
+   ],
+   "budget": {
+    "steps": 24,
+    "simulations": 42,
+    "model_calls": 0,
+    "wall_ms": 13
+   }
+  },
+  "hi01": {
+   "outcome": "options",
+   "options": [
+    "r1-combined-fixable"
+   ],
+   "budget": {
+    "steps": 24,
+    "simulations": 42,
+    "model_calls": 0,
+    "wall_ms": 13
+   }
+  },
+  "hi02": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 24,
+    "model_calls": 0,
+    "wall_ms": 1318
+   }
+  },
+  "hi03": {
+   "outcome": "options",
+   "options": [
+    "r0-transit-1"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 32,
+    "model_calls": 0,
+    "wall_ms": 8
+   }
+  },
+  "hi04": {
+   "outcome": "options",
+   "options": [
+    "r0-traffic-2"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 31,
+    "model_calls": 0,
+    "wall_ms": 8
+   }
+  },
+  "hi05": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 22,
+    "model_calls": 0,
+    "wall_ms": 6
+   }
+  },
+  "hi06": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 3,
+    "model_calls": 0,
+    "wall_ms": 2
+   }
+  },
+  "hi07": {
+   "outcome": "options",
+   "options": [
+    "r0-transit-1",
+    "r0-combined"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 49,
+    "model_calls": 0,
+    "wall_ms": 2132
+   }
+  },
+  "hi08": {
+   "outcome": "options",
+   "options": [
+    "r1-combined-fixable"
+   ],
+   "budget": {
+    "steps": 24,
+    "simulations": 42,
+    "model_calls": 0,
+    "wall_ms": 13
+   }
+  },
+  "hi09": {
+   "outcome": "handover",
+   "options": [],
+   "budget": {
+    "steps": 28,
+    "simulations": 22,
+    "model_calls": 0,
+    "wall_ms": 6
+   }
+  },
+  "hi10": {
+   "outcome": "options",
+   "options": [
+    "r0-traffic-2"
+   ],
+   "budget": {
+    "steps": 16,
+    "simulations": 31,
+    "model_calls": 0,
+    "wall_ms": 1773
+   }
+  }
+ },
+ "mode": "offline (code policies; no recorded model answers)"
+}

@@ -48,8 +48,9 @@ def newest_result(results_dir: Path, suite: str) -> Path | None:
     return max(stamped)[1] if stamped else None
 
 
-def collect(thresholds: dict[str, Any], results_dir: Path = RESULTS_DIR) -> list[SuiteStatus]:
+def collect(thresholds: dict[str, Any], results_dir: Path | None = None) -> list[SuiteStatus]:
     """Required suites first, then advisory ones, each with its newest results file."""
+    results_dir = results_dir or RESULTS_DIR
     required = [(name, True) for name in thresholds.get("required_suites", [])]
     advisory = [(name, False) for name in thresholds.get("advisory_suites", [])]
     return [

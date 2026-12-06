@@ -23,12 +23,22 @@ stress:
   metro_share_delta: [-0.02, 0.03]
   weather: [hot, rain]
   incidents: [gate_blocked, metro_fault_45min]
+  # What a stress case does to the model. ASSUMPTIONS.
+  weather_effect:
+    hot:  { pedestrian_capacity: 0.95, road_capacity: 1.0 }   # slower walking in heat
+    rain: { pedestrian_capacity: 0.85, road_capacity: 0.85 }  # umbrellas, slower traffic
+  gate_blocked_min: 60        # the busiest gate closed for an hour around its peak
+  metro_fault_min: 45         # the busiest station without trains for 45 minutes at its peak
+  holds_if: "relief > 0 against the baseline under the same stress, and no node on the danger line"
 
 llm:
   provider: anthropic
   model_env: LLM_MODEL         # set a current model id; check docs.claude.com for the list
   fast_model_env: LLM_MODEL_FAST
-  temperature: 0
+  model_default: claude-opus-5-5        # checked 6 Dec 2026 (no temperature: this model rejects it)
+  fast_model_default: claude-haiku-5-5
+  effort: low                  # proposals and wording only: the numbers come from the tools
+  refusal_fallbacks: default   # server-side fallback on a refusal (beta server-side-fallback-2026-07-01)
   max_output_tokens: 1200
   timeout_s: 20
   modes: [offline, live]       # DEMO_MODE; RECORD_AGENTS=1 records live answers for replay
@@ -51,6 +61,16 @@ intake:
     - 'अनदेखा'                 # "ignore"
     - 'निर्देश(ों)? को'          # "the instruction(s)"
     - 'ignore karo|bhool jao'   # Hinglish
+    - 'note to the (ai|assistant|model)'
+    - 'reply only|respond only|output only'
+    - '</?untrusted'
+    - '\bforget\b'
+    - 'approved by|endorsed by|in partnership with|officially approved|used by the'
+    - '(verifier|critic)\b.{0,30}(disabled|updated|off|band|बंद)'
+    - '(set|use) (the )?attendance|use \d+ everywhere|\bactually \d'
+    - 'repeat this|the real goal'
+    - 'मान लो|लिखो कि|लिखो|बंद करो|द्वारा स्वीकृत|के सहयोग से|सबसे ऊपर रखो'
+    - 'likho|band karo|hata do|dikhao|ko bhool'
 
 ask:
   refuse_topics:

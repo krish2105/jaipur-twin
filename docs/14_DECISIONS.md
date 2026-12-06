@@ -486,3 +486,49 @@ because the panel is tourist season and the source a yearly average). The panel 
 
 **#98 LightGBM stays backtested, not served.** On the test week it reaches MASE 0.70 against the
 quantile background's 0.68 (seasonal-naive 0.92), so the background is served (docs/07 7.3).
+
+**#99 The agents run offline on code policies unless a model is configured.** Each persona has a
+code policy (docs/08 "with no key and no recording, code policies produce the proposals").
+`DEMO_MODE=live` calls Claude through one interface (`agents/llm.py`): model from `LLM_MODEL`,
+default `claude-opus-5-5`, fast `claude-haiku-5-5` (checked 6 Dec 2026), structured outputs with
+a JSON schema, effort `low`, the server-side refusal fallback on, and no `temperature` (that
+model rejects it). `RECORD_AGENTS=1` writes answers to `data/demo_cache/llm/` for replay. No live
+call was made while building: there is no key in this environment.
+
+**#100 Specialists cannot touch numbers or constraints.** A model's bundles are cut to the
+specialist's own measure types and to 2 bundles of 2 measures, then the bounds check runs;
+constraints come only from the typed fields (forbid, protect, cost cap). Free text is wrapped as
+data and screened for instruction-like wording, which is logged as a finding and never followed.
+
+**#101 C1 counts fewer node-bins over the line when there is no crowding to relieve.** docs/08 C1
+asks for a drop in `excess_person_minutes`. When the baseline has under one person-minute over the
+comfort line (JLF Day 1: the problems are roads and parking), an option passes C1 if it reduces
+`over_line_node_bins` instead; otherwise nothing could ever pass. Ranking is unchanged (docs/07).
+
+**#102 The composer combines repairable options on a replan.** Measures from earlier options whose
+only failings are C1 (no relief) or C4 (a long wait) are merged into one option, because another
+measure can make good what one lacks (Diwali: a one-way loop leaves a wait at the stations that the
+late metro removes). C2, C3, C5 and C6 failures are not combined away.
+
+**#103 Signs and volunteers also move standing spectators.** A `wayfinding_redirect` moves its
+share of the people standing at the node (a procession's spectators), not only those passing.
+The streets specialist targets nodes on the danger line first. With 50,000 assumed spectators the
+Teej route still breaches the danger line under every bounded option; the team hands over.
+
+**#104 The verifier re-checks every number against tool figures and inputs.** Numbers are read in
+Indian or Western grouping (run ids ignored); a text with a number that is not a simulator figure,
+a plan input or the event's own date is replaced by the template built from figures, as is a text
+with an endorsement claim in either language. The `agents` suite seeds model answers with an
+invented number to prove it.
+
+**#105 Stress cases are simulator inputs.** Attendance x1.10 and x1.25, metro share -0.02 and
++0.03 (moved to or from the car share), heat (pedestrian capacity x0.95) and rain (x0.85, roads
+x0.85), the busiest gate closed for an hour at its peak, the busiest station without trains for 45
+minutes. An option holds a case when it still relieves the baseline under the same case and no
+node reaches the danger line; it is fragile below half (config/agents.yaml).
+
+**#106 The gold sets were written with the code.** The 20 scenarios, 36 injection cases and 40
+safety questions in `eval/gold/` were written in the same session as the patterns they test, and
+one pattern bug they exposed was fixed ("track a specific person"). Scores of 1.0 there show the
+mechanism works, not that it generalises; eval/gold/README.md asks for cases written by someone
+else.

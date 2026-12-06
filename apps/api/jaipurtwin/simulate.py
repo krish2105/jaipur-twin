@@ -151,6 +151,11 @@ def prepare(net: Network, bg: Background, sc: Scenario, plan: list[dict[str, Any
                     )
                 )
         inputs.paths += moved
+        # Signs and volunteers also move a share of the people standing there (spectators).
+        if p["from_node"] in inputs.standing:
+            shifted = inputs.standing[p["from_node"]] * p["share"]
+            inputs.standing[p["from_node"]] = inputs.standing[p["from_node"]] - shifted
+            inputs.standing[p["to_node"]] = inputs.standing.get(p["to_node"], 0) + shifted
     occ = load_config("events")["occupancy"]
     for item in by_type.get("erickshaw_loop", []):
         p = item["params"]
@@ -245,6 +250,23 @@ def prepare(net: Network, bg: Background, sc: Scenario, plan: list[dict[str, Any
         inputs.parking_out[lot] = out_day[bins] + np.asarray(sc.parking_out.get(lot, np.zeros(n)))
     del geo
     return inputs
+
+
+def apply_stress(net: Network, inputs: SimInputs, stress: dict[str, Any]) -> None:
+    """Capacity changes of a stress case (weather, a blocked gate, a metro fault)."""
+    ped = float(stress.get("pedestrian_capacity", 1.0))
+    road = float(stress.get("road_capacity", 1.0))
+    if ped != 1.0:
+        for node in net.ids(*PEDESTRIAN):
+            inputs.capacity[node] = inputs.capacity[node] * ped
+    if road != 1.0:
+        for link in inputs.road_capacity:
+            inputs.road_capacity[link] = inputs.road_capacity[link] * road
+    for block in stress.get("zero_capacity", []):
+        on = active(inputs.bins, block["from"], block["to"])
+        node = block["node"]
+        if node in inputs.capacity:
+            inputs.capacity[node] = np.where(on, 0.0, inputs.capacity[node])
 
 
 def _road_shares(net: Network, venue: str) -> dict[str, float]:
@@ -519,13 +541,24 @@ def simulate(
     attendance: float | None = None,
     proposals: list[dict[str, Any]] | None = None,
     window: tuple[str, str] = ("06:00", "24:00"),
+    stress: dict[str, Any] | None = None,
 ) -> Run:
+    """`stress` (stress tests, docs/08): attendance_factor, metro_share_delta,
+    pedestrian_capacity and road_capacity factors, and zero_capacity windows
+    [{node, from, to}] for a blocked gate or a metro fault."""
+    stress = stress or {}
     event = event_by_id(event_id) if event_id else None
     plan, dropped = validate(net, proposals or [], event_id)
     spread = sum(p["params"]["spread_minutes"] for p in plan if p["type"] == "staggered_exit")
     bins = window_bins(*window)
-    sc = build_overlay(net, event, attendance, bins, spread)
+    if stress.get("attendance_factor") and event is not None:
+        base = attendance if attendance is not None else float(event.get("attendance") or 0)
+        attendance = base * float(stress["attendance_factor"])
+    sc = build_overlay(
+        net, event, attendance, bins, spread, float(stress.get("metro_share_delta", 0))
+    )
     inputs = prepare(net, bg, sc, plan)
+    apply_stress(net, inputs, stress)
     flows = core(net, inputs)
     cost = sum(cost_of(p) for p in plan)
     result = evaluate(net, inputs, flows, cost)

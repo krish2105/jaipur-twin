@@ -1,6 +1,76 @@
 {
  "components": {
   "schemas": {
+   "AgentRunRequest": {
+    "properties": {
+     "attendance": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attendance"
+     },
+     "constraints": {
+      "$ref": "#/components/schemas/Constraints"
+     },
+     "engine": {
+      "anyOf": [
+       {
+        "enum": [
+         "graph",
+         "seq"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     },
+     "goal": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Goal",
+      "type": "string"
+     },
+     "notes": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Notes",
+      "type": "string"
+     }
+    },
+    "required": [
+     "event_id"
+    ],
+    "title": "AgentRunRequest",
+    "type": "object"
+   },
+   "AskRequest": {
+    "properties": {
+     "question": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "AskRequest",
+    "type": "object"
+   },
    "BreakpointRequest": {
     "properties": {
      "event_id": {
@@ -42,6 +112,39 @@
      "event_id"
     ],
     "title": "BreakpointRequest",
+    "type": "object"
+   },
+   "Constraints": {
+    "description": "Typed constraints: the only way a planner limits the team (free text never does).",
+    "properties": {
+     "cost_cap": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Cap"
+     },
+     "forbid": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Forbid",
+      "type": "array"
+     },
+     "protect": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Protect",
+      "type": "array"
+     }
+    },
+    "title": "Constraints",
     "type": "object"
    },
    "Decision": {
@@ -468,6 +571,37 @@
     ],
     "title": "ValidationError",
     "type": "object"
+   },
+   "WatchRequest": {
+    "properties": {
+     "attendance": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attendance"
+     },
+     "clock": {
+      "default": "17:00",
+      "pattern": "^\\d{2}:\\d{2}$",
+      "title": "Clock",
+      "type": "string"
+     },
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "event_id"
+    ],
+    "title": "WatchRequest",
+    "type": "object"
    }
   }
  },
@@ -477,6 +611,100 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/agent/ask": {
+   "post": {
+    "operationId": "agent_ask_agent_ask_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AskRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agent Ask"
+   }
+  },
+  "/agent/roster": {
+   "get": {
+    "operationId": "agent_roster_agent_roster_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Agent Roster"
+   }
+  },
+  "/agent/run": {
+   "post": {
+    "operationId": "agent_run_agent_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentRunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agent Run"
+   }
+  },
   "/breakpoint": {
    "post": {
     "operationId": "breakpoint_endpoint_breakpoint_post",
@@ -755,6 +983,44 @@
      }
     },
     "summary": "Simulate Endpoint"
+   }
+  },
+  "/watch/scan": {
+   "post": {
+    "operationId": "watch_scan_watch_scan_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WatchRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Payload"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Watch Scan"
    }
   }
  }

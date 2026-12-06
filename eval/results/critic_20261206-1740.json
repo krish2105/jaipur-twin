@@ -1,0 +1,94 @@
+{
+ "suite": "critic",
+ "git_sha": "886344c",
+ "timestamp": "2026-12-06T17:40:07+05:30",
+ "models": [
+  "code policies (DEMO_MODE=offline)"
+ ],
+ "dataset_version": "synth-v1",
+ "metrics": {
+  "seeded_bad_plans_rejected": 1.0
+ },
+ "n": 8,
+ "split": "demo scenarios",
+ "is_synthetic": true,
+ "seconds": 0.6,
+ "cases": [
+  {
+   "case": "moves the hotspot",
+   "expected": "C2",
+   "reasons": [
+    "C1: does not reduce crowding over the comfort line",
+    "C2: pushes sanganeri_gate over the line",
+    "C4: leaves a wait of 81.9 min",
+    "C6: a node reaches the danger line"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "out of bounds",
+   "expected": "C3",
+   "reasons": [
+    "C1: does not reduce crowding over the comfort line",
+    "C3: a measure is outside its bounds",
+    "C4: leaves a wait of 60.0 min"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "breaches the danger line",
+   "expected": "C6",
+   "reasons": [
+    "C4: leaves a wait of 19.8 min",
+    "C6: a node reaches the danger line"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "forbidden measure",
+   "expected": "C3",
+   "reasons": [
+    "C3: uses a forbidden measure"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "protected node",
+   "expected": "C3",
+   "reasons": [
+    "C3: touches a protected node",
+    "C4: leaves a wait of 60.0 min"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "over the cost cap",
+   "expected": "C3",
+   "reasons": [
+    "C3: over the cost cap",
+    "C4: leaves a wait of 60.0 min",
+    "C5: raises the road-pressure peak"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "leaves a long wait",
+   "expected": "C4",
+   "reasons": [
+    "C1: does not reduce crowding over the comfort line",
+    "C4: leaves a wait of 60.0 min"
+   ],
+   "rejected_with_reason": true
+  },
+  {
+   "case": "no relief",
+   "expected": "C1",
+   "reasons": [
+    "C1: does not reduce crowding over the comfort line",
+    "C2: pushes agra_road_2 over the line",
+    "C4: leaves a wait of 60.0 min"
+   ],
+   "rejected_with_reason": true
+  }
+ ]
+}

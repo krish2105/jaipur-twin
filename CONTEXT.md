@@ -35,8 +35,8 @@ the browser with sun and sky for any time of day, facades with lit windows, shad
 trees, traffic, the metro, walls, landmark models, labels in English and Hindi, and an About panel
 read from the manifest. Phase 4R added weather and rain, clickable places, roads and bridges,
 generated people and vehicles, metro stations with trains that stop, and the street-level
-look-around. Phase 5 built the EventFlow model and API on synthetic demand; the agent team and
-the planning workspace (Phases 6 and 7) are not built yet. The
+look-around. Phase 5 built the EventFlow model and API on synthetic demand and Phase 6 the agent
+team (offline code policies by default); the planning workspace (Phase 7) is not built yet. The
 repo is public at `github.com/krish2105/jaipur-twin`.** See `STATUS.md`
 for the checklist and `HANDOFF.md` for what to do next.
 

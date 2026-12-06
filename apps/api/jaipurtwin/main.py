@@ -425,3 +425,84 @@ def evidence() -> Payload:
             },
         },
     )
+
+
+# ---- the agent team (docs/08) ----
+
+
+class Constraints(BaseModel):
+    """Typed constraints: the only way a planner limits the team (free text never does)."""
+
+    forbid: list[str] = Field(default_factory=list)
+    protect: list[str] = Field(default_factory=list)
+    cost_cap: float | None = Field(None, ge=0)
+
+
+class AgentRunRequest(BaseModel):
+    event_id: str
+    attendance: float | None = Field(None, ge=0)
+    goal: str = Field("", max_length=2000)
+    notes: str = Field("", max_length=2000)
+    constraints: Constraints = Field(default_factory=Constraints)
+    engine: Literal["graph", "seq"] | None = None
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class WatchRequest(BaseModel):
+    event_id: str
+    clock: str = Field("17:00", pattern=r"^\d{2}:\d{2}$")
+    attendance: float | None = Field(None, ge=0)
+
+
+@app.post("/agent/run")
+def agent_run(req: AgentRunRequest) -> Payload:
+    from .agents.engine import run_mission
+
+    net = _network()
+    _event(req.event_id)
+    _background(event_by_id(req.event_id)["date"])
+    result = run_mission(net, req.model_dump(exclude={"engine"}), req.engine)
+    return Payload(
+        run_id=result["run_id"],
+        is_synthetic=True,
+        source=f"agent team {result['run_id']} (figures from simulate)",
+        data=result,
+    )
+
+
+@app.get("/agent/roster")
+def agent_roster() -> Payload:
+    from .agents.engine import roster
+
+    return Payload(
+        run_id=settings.run_id("roster", None),
+        source="agents/engine.py (compiled graph)",
+        data=roster(),
+    )
+
+
+@app.post("/agent/ask")
+def agent_ask(req: AskRequest) -> Payload:
+    from .agents.standing import ask
+
+    out = ask(_network(), req.question)
+    return Payload(
+        run_id=out.get("run_id"),
+        is_synthetic=not out["refused"],
+        source=out.get("source", "ask"),
+        data=out,
+    )
+
+
+@app.post("/watch/scan")
+def watch_scan(req: WatchRequest) -> Payload:
+    from .agents.standing import watch
+
+    _event(req.event_id)
+    out = watch(_network(), req.event_id, req.clock, req.attendance)
+    return Payload(
+        run_id=out["run_id"], is_synthetic=True, source=f"simulate {out['run_id']}", data=out
+    )
