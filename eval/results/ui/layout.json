@@ -16,9 +16,15 @@
     "travelling",
     "travelling_hi",
     "eventflow_hi",
-    "explore_hi"
+    "explore_hi",
+    "street_level_hi"
   ],
-  "checks": 56,
+  "checks": 63,
   "with_problems": 0,
-  "problems": []
+  "phone_street_visible_pct": {
+    "street_level": 68.6,
+    "street_level_hi": 68
+  },
+  "problems": [],
+  "phone_street_cluttered": []
 }

@@ -623,7 +623,9 @@ body {
 
   .readout {
     inset-block-end: auto;
-    inset-block-start: calc(max(var(--places-bottom, 296px), var(--tl-bottom, 200px)) + 8px);
+    inset-block-start: calc(
+      max(var(--places-bottom, 296px), var(--tl-bottom, 200px), var(--notice-bottom, 48px)) + 8px
+    );
     inset-inline-start: 8px;
     max-inline-size: calc(100% - 72px);
     padding: 6px 10px;
@@ -972,6 +974,47 @@ body {
     );
     inline-size: 120px !important;
     block-size: 120px !important;
+  }
+
+  /* Street level on a phone gives the street the screen. The title card, search, camera buttons
+     and layer controls only act on the map, so they wait behind "Back to map"; the dock keeps the
+     time slider and the weather; the place readout and the mini-map share the top line. The
+     notice and the "generated, stylised view" label stay. */
+  .app[data-street] :is(.title-card, .places-bar, .camera, .controls, .hint),
+  .app[data-street] .dock :is(.dock__chips, .dock__presets, .dock__dates) {
+    display: none;
+  }
+
+  .app[data-street] .readout {
+    max-inline-size: calc(100% - 128px);
+  }
+
+  .app[data-street] .jt-minimap {
+    inset-inline: auto 8px;
+    inset-block-start: calc(var(--notice-bottom, 48px) + 6px);
+    inline-size: 104px !important;
+    block-size: 104px !important;
+  }
+
+  .app[data-street] .dock {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .app[data-street] .street-bar {
+    inset-inline: 8px;
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+
+  .app[data-street] .street-bar__title {
+    font-size: 0.8rem;
+  }
+
+  .app[data-street] .street-bar__actions button {
+    min-block-size: 30px;
+    padding: 2px 8px;
+    font-size: 0.78rem;
   }
 }
 

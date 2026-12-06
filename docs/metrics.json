@@ -48,7 +48,7 @@
   {
    "area": "Performance",
    "metric": "Time to first building (s)",
-   "value": 1.95,
+   "value": 1.91,
    "n": null,
    "split": "production build, throttled",
    "source": "eval/results/ui/first_view.json",
@@ -66,7 +66,7 @@
   {
    "area": "Performance",
    "metric": "Desktop High fps (median, 5th percentile)",
-   "value": "59.9, 59.5",
+   "value": "59.9, 59.9",
    "n": 600,
    "split": "1600x900, ANGLE (Apple, ANGLE Metal Renderer: Appl",
    "source": "eval/results/ui/fps.json",

@@ -162,6 +162,7 @@
     "card_look_around": "Look around",
     "street_title": "Street level · a generated, stylised view",
     "street_hint": "Drag to look around · click a direction or press ↑ to step · Esc to go back",
+    "street_hint_touch": "Drag to look around · tap where you want to go to step",
     "street_back": "Back to map",
     "street_panorama": "Save 360° image",
     "street_saving": "Saving…",

@@ -669,7 +669,8 @@ function StreetBar() {
   const { street, lang } = useShell();
   const [saving, setSaving] = useState(false);
   if (!street?.active) return null;
-  const canGyro = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
+  const touch = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const canGyro = touch && 'DeviceOrientationEvent' in window;
   const save = async () => {
     setSaving(true);
     try {
@@ -689,7 +690,7 @@ function StreetBar() {
     <section className="panel street-bar" aria-label={t('street_title', lang)} data-testid="street-bar">
       <div>
         <p className="street-bar__title">{t('street_title', lang)}</p>
-        <p className="street-bar__hint">{t('street_hint', lang)}</p>
+        <p className="street-bar__hint">{t(touch ? 'street_hint_touch' : 'street_hint', lang)}</p>
       </div>
       <div className="street-bar__actions">
         <button type="button" onClick={() => engine()?.exitLookAround()} data-testid="street-back">
@@ -757,6 +758,8 @@ export function App() {
   const mode = useShell((s) => s.mode);
   const kiosk = useShell((s) => s.kiosk);
   const stage = useShell((s) => s.stage);
+  // Street level: on phones app.css hides the map-only panels so the street has the screen.
+  const street = useShell((s) => s.street?.active === true);
   const mainRef = useRef<HTMLElement>(null);
   useEntry();
   useHudLayout(mainRef);
@@ -771,7 +774,7 @@ export function App() {
     if (stage === 'ready') engine()?.setLookAroundAllowed(explore);
   }, [explore, stage]);
   return (
-    <main ref={mainRef} className={kiosk ? 'app kiosk' : 'app'} lang={lang} data-mode={mode}>
+    <main ref={mainRef} className={kiosk ? 'app kiosk' : 'app'} lang={lang} data-mode={mode} data-street={street || undefined}>
       <CityCanvas />
       <Notice />
       <TitleCard />

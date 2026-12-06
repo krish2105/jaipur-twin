@@ -619,3 +619,16 @@ Travelling; and three of them in Hindi) and writes `eval/results/ui/layout.json`
 production build: the first redeploy showed the dock still shifted at 768-1024 px because the
 minifier dropped `translate: none` from a rule that also set `transform: none`, which the
 unminified dev server never showed. Both panels now use `translate` only.
+
+**#120 A phone at street level gives the street the screen.** At 390x844 the street showed in
+21.4% of the screen behind nine panels. At street level on a phone (760 px and below) the title
+card, search, camera buttons, layer controls and the map hint now wait behind "Back to map": they
+only act on the map. The dock keeps the time slider and the weather (rain is the point of the
+street view) and drops the landmark chips and the time and date presets; the place readout and a
+104 px mini-map share the top line; the street bar is one line of smaller buttons. The notice and
+the "generated, stylised view" label stay. Result: five panels and 70.9% street on an emulated
+touch phone (68.6% in English and 68.0% in Hindi in the probe, which has no touch and so shows
+the longer keyboard hint). On a touch screen
+the hint says "tap where you want to go" instead of naming keys, and a tap may drift 10 px (a
+mouse click 5 px) before it counts as a drag. `e2e/layout.spec.ts` fails if a phone at street
+level shows under 60% street or any of the map-only panels.

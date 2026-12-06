@@ -1,7 +1,9 @@
 /**
  * Layout probe (docs/09): at phone, tablet and desktop sizes, no two panels overlap and none runs
  * off the screen, in Explore (with a place card and at street level), EventFlow (with the option
- * cards) and Travelling. Writes eval/results/ui/layout.json with every overlap it finds.
+ * cards) and Travelling. Writes eval/results/ui/layout.json with every overlap it finds, and how
+ * much of the screen shows the city or street (not covered by a panel). On a phone at street level
+ * at least 60% must be street, with the map-only panels hidden (decision #120).
  * Runs on the production build (the server on 4173 that playwright.config.ts starts), because the
  * minifier can change what a rule means: it once dropped `translate: none` (decision #119).
  */
@@ -38,6 +40,7 @@ interface Finding {
   overlaps: string[];
   offscreen: string[];
   boxes: string[];
+  scene_visible_pct: number;
 }
 
 async function measure(page: Page, panels: string[]) {
@@ -66,7 +69,17 @@ async function measure(page: Page, panels: string[]) {
     const offscreen = boxes
       .filter(({ r }) => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
       .map(box);
-    return { overlaps, offscreen, boxes: boxes.map(box) };
+    // Share of the screen not under any panel, sampled every 4 px.
+    let free = 0;
+    let total = 0;
+    for (let y = 2; y < innerHeight; y += 4) {
+      for (let x = 2; x < innerWidth; x += 4) {
+        total++;
+        if (!boxes.some(({ r }) => x >= r.left && x < r.right && y >= r.top && y < r.bottom)) free++;
+      }
+    }
+    const scene_visible_pct = Math.round((1000 * free) / total) / 10;
+    return { overlaps, offscreen, boxes: boxes.map(box), scene_visible_pct };
   }, panels);
 }
 
@@ -84,7 +97,7 @@ async function settled(page: Page) {
   return measure(page, PANELS);
 }
 
-test('panels never overlap or leave the screen, at seven sizes and eight views (English and Hindi)', async ({ page }) => {
+test('panels never overlap or leave the screen, at seven sizes and nine views (English and Hindi)', async ({ page }) => {
   test.setTimeout(600_000);
   const findings: Finding[] = [];
   await page.setViewportSize(VIEWPORTS.at(-1)!);
@@ -94,8 +107,8 @@ test('panels never overlap or leave the screen, at seven sizes and eight views (
   const record = async (state: string) => {
     for (const v of VIEWPORTS) {
       await page.setViewportSize(v);
-      const { overlaps, offscreen, boxes } = await settled(page);
-      findings.push({ viewport: `${v.width}x${v.height}`, state, overlaps, offscreen, boxes });
+      const { overlaps, offscreen, boxes, scene_visible_pct } = await settled(page);
+      findings.push({ viewport: `${v.width}x${v.height}`, state, overlaps, offscreen, boxes, scene_visible_pct });
     }
   };
 
@@ -134,15 +147,32 @@ test('panels never overlap or leave the screen, at seven sizes and eight views (
   await page.getByTestId('mode-explore').click();
   await expect(page.locator('.dock')).toBeVisible({ timeout: 30_000 });
   await record('explore_hi');
+  await page.setViewportSize(VIEWPORTS.at(-1)!);
+  expect(await page.evaluate(() => (window as unknown as { __jaipurTwin: Probe }).__jaipurTwin.lookAround())).toBe(true);
+  await expect(page.getByTestId('street-bar')).toBeVisible();
+  await record('street_level_hi');
+  await page.evaluate(() => (window as unknown as { __jaipurTwin: Probe }).__jaipurTwin.exitLookAround());
+
+  // A phone at street level gives the street the screen: the map-only panels wait behind
+  // "Back to map" and at least 60% of the screen is street.
+  const phoneStreet = findings.filter((f) => f.viewport === '390x844' && f.state.startsWith('street_level'));
+  const mapOnly = ['.title-card', '.places-bar', '.camera', '.controls'];
 
   const bad = findings.filter((f) => f.overlaps.length || f.offscreen.length);
+  const cluttered = phoneStreet.filter(
+    (f) => f.scene_visible_pct < 60 || f.boxes.some((b) => mapOnly.some((m) => b.startsWith(`${m} `))),
+  );
   mkdirSync(UI, { recursive: true });
   writeFileSync(resolve(UI, 'layout.json'), `${JSON.stringify({
     viewports: VIEWPORTS.map((v) => `${v.width}x${v.height}`),
     states: [...new Set(findings.map((f) => f.state))],
     checks: findings.length,
     with_problems: bad.length,
+    phone_street_visible_pct: Object.fromEntries(phoneStreet.map((f) => [f.state, f.scene_visible_pct])),
     problems: bad,
+    phone_street_cluttered: cluttered,
   }, null, 2)}\n`);
   expect(bad, JSON.stringify(bad, null, 1)).toEqual([]);
+  expect(phoneStreet.length).toBe(2);
+  expect(cluttered, JSON.stringify(cluttered, null, 1)).toEqual([]);
 });

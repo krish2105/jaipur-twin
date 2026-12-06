@@ -297,7 +297,8 @@ export class StreetView {
 
   private up(e: PointerEvent): void {
     if (!this.active || !this.drag) return;
-    const click = this.drag.moved < 5;
+    // A fingertip drifts a few pixels during a tap; a mouse click hardly moves.
+    const click = this.drag.moved < (e.pointerType === 'touch' ? 10 : 5);
     this.drag = null;
     if (!click) return;
     // A click steps towards where it points (horizontally).
